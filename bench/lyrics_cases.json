@@ -1,0 +1,13 @@
+{
+ "_comment": "Lyrics bench cases, read by bench/lyrics.py. Paths are relative to the music root (the directory that holds omr-service, singakademie, ...). 'staff_boxes' is a staff position file as homr writes it with --write-staff-positions (lines 'class cx cy w h', shares of the page; class 1 is the box around all staves of a system); bench/run.py puts it into bench/out/, which is not in git. 'truth' is a LilyPond file with one \\lyricmode block per verse. 'language' is the Tesseract language of the text.",
+ "cases": [
+  {
+   "name": "aennchen",
+   "title": "Ännchen von Tharau: four systems of two staves, four verses between the staves",
+   "image": "singakademie/lieder/photo/PXL_20261129_064254840.jpg",
+   "staff_boxes": "omr-service/bench/out/homr@5949126502/aennchen/page.txt",
+   "truth": "singakademie/lieder/aennchen.ly",
+   "language": "deu"
+  }
+ ]
+}

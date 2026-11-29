@@ -1,0 +1,593 @@
+{
+ "reader": "tesseract-5.5.4",
+ "reader_does": [
+  "Page: the photo as it is, read as grey values (OpenCV, EXIF rotation applied). No deskewing, no dewarping, no removal of music ink.",
+  "Staff boxes: taken from the case's staff position file as given (class 1 lines, `cx cy w h` as shares of the page), sorted top to bottom; each is one system.",
+  "Band: per system one rectangle, from 23 % to 69 % of the box height below the box top, and 10 % of the box height wider than the box on each side (cut at the page edge). These shares were set by hand on the Ännchen page (two staves of about 17 % of the box each, four verse lines between them, less room below than above because the lower staff's notes reach higher); nothing is found per page.",
+  "Image: the grey values of the band are spread so that percentile 1 becomes black and percentile 99 white, then it is enlarged 1.5x (bicubic) and handed over as PNG.",
+  "Tesseract: `tesseract stdin stdout -l LANGUAGE --psm 6 tsv` with the case's language, the installed language model, OMP_THREAD_LIMIT=2, no other settings, no word list, no resolution given. The words of one TSV line joined by single spaces are one text line.",
+  "Verses: a text line is a verse line if a number of one or two digits followed by a period begins within its first four characters; that start is cut off. The verse lines of a band, top to bottom, are verses 1, 2, 3, ... The number as read is recorded but not used; where it differs from the count the line is flagged `stanza_number`. Every other text line is unassigned.",
+  "Confidence: the mean of Tesseract's word confidences is recorded for each line; nothing is corrected or dropped because of it."
+ ],
+ "results": [
+  {
+   "inputs": {
+    "image": {
+     "path": "singakademie/lieder/photo/PXL_20261129_064254840.jpg",
+     "sha256": "41a1b17a7db1aed22f3a64a2887e5cb6d4147b7a456e4b44eb2ff60c02b20187"
+    },
+    "staff_boxes": {
+     "path": "omr-service/bench/out/homr@5949126502/aennchen/page.txt",
+     "sha256": "c10dad7383046d20dc7e409d6bbd9bfa8e7391288ec746a9bf331dec1bc70d63"
+    },
+    "truth": {
+     "path": "singakademie/lieder/aennchen.ly",
+     "sha256": "55577fb839530a99e13c38deb4b515681e6e1ea1dab030efea643c4f242dd0a3"
+    }
+   },
+   "measure": {
+    "letters": {
+     "matched": 777,
+     "percent": 96.8,
+     "truth": 803
+    },
+    "unassigned_lines": 7,
+    "verses": {
+     "1": {
+      "letters": {
+       "matched": 195,
+       "percent": 98.0,
+       "read": 196,
+       "truth": 199
+      },
+      "words": {
+       "matched": 24,
+       "missed": [
+        "von",
+        "tharau",
+        "die",
+        "mir",
+        "sie",
+        "ist",
+        "mein",
+        "und",
+        "mein",
+        "geld",
+        "ännchen",
+        "von",
+        "liebe",
+        "und",
+        "ännchen",
+        "von",
+        "du",
+        "meine",
+        "seele",
+        "mein",
+        "fleisch"
+       ],
+       "percent": 53.3,
+       "read": 34,
+       "truth": 45
+      }
+     },
+     "2": {
+      "letters": {
+       "matched": 199,
+       "percent": 98.5,
+       "read": 201,
+       "truth": 202
+      },
+      "words": {
+       "matched": 32,
+       "missed": [
+        "uns",
+        "zu",
+        "schlahn",
+        "soll",
+        "ännchen",
+        "von",
+        "mein",
+        "fleisch"
+       ],
+       "percent": 80.0,
+       "read": 36,
+       "truth": 40
+      }
+     },
+     "3": {
+      "letters": {
+       "matched": 200,
+       "percent": 99.0,
+       "read": 202,
+       "truth": 202
+      },
+      "words": {
+       "matched": 22,
+       "missed": [
+        "recht",
+        "als",
+        "ein",
+        "hat",
+        "ihn",
+        "erst",
+        "regen",
+        "und",
+        "wird",
+        "die",
+        "nach",
+        "manchem",
+        "leiden",
+        "und",
+        "ännchen",
+        "von",
+        "reichtum",
+        "du",
+        "meine",
+        "fleisch",
+        "und",
+        "mein"
+       ],
+       "percent": 50.0,
+       "read": 32,
+       "truth": 44
+      }
+     },
+     "4": {
+      "letters": {
+       "matched": 183,
+       "percent": 91.5,
+       "read": 191,
+       "truth": 200
+      },
+      "words": {
+       "matched": 29,
+       "missed": [
+        "würdest",
+        "du",
+        "sonne",
+        "kaum",
+        "kennt",
+        "folgen",
+        "durch",
+        "ännchen",
+        "von",
+        "sonn",
+        "sich",
+        "um",
+        "deines",
+        "herum"
+       ],
+       "percent": 67.4,
+       "read": 39,
+       "truth": 43
+      }
+     }
+    },
+    "verses_not_in_truth": [],
+    "words": {
+     "matched": 107,
+     "percent": 62.2,
+     "truth": 172
+    }
+   },
+   "name": "aennchen",
+   "reading": {
+    "detail": {
+     "language": "deu",
+     "systems": [
+      {
+       "band": [
+        627,
+        789,
+        2807,
+        1093
+       ],
+       "lines": [
+        {
+         "box": [
+          722,
+          789,
+          2694,
+          863
+         ],
+         "conf": 28,
+         "flags": [],
+         "number_read": null,
+         "raw": "ee | ee Wr Mn",
+         "text": "ee | ee Wr Mn",
+         "verse": null
+        },
+        {
+         "box": [
+          845,
+          823,
+          2732,
+          910
+         ],
+         "conf": 81,
+         "flags": [
+          "stanza_number"
+         ],
+         "number_read": 4,
+         "raw": "4. Ännchen von’Tha-rau ist, diemir ge-fällt, sieistmein Leben mein",
+         "text": "Ännchen von’Tha-rau ist, diemir ge-fällt, sieistmein Leben mein",
+         "verse": 1
+        },
+        {
+         "box": [
+          848,
+          890,
+          2730,
+          964
+         ],
+         "conf": 90,
+         "flags": [],
+         "number_read": 2,
+         "raw": "2. Käm al-les Wet-ter gleich auf unszuschlahn,wir sind gesinnt bei ein-",
+         "text": "Käm al-les Wet-ter gleich auf unszuschlahn,wir sind gesinnt bei ein-",
+         "verse": 2
+        },
+        {
+         "box": [
+          850,
+          950,
+          2715,
+          1014
+         ],
+         "conf": 92,
+         "flags": [],
+         "number_read": 3,
+         "raw": "3. Rechtalsein Palmenbaum ü-ber sich steigt, hatihnerst Re-genund",
+         "text": "Rechtalsein Palmenbaum ü-ber sich steigt, hatihnerst Re-genund",
+         "verse": 3
+        },
+        {
+         "box": [
+          852,
+          1008,
+          2708,
+          1093
+         ],
+         "conf": 85,
+         "flags": [],
+         "number_read": 4,
+         "raw": "4. Würdestdu gleich ein-mal von mir ge-trennt, lebtest da, wo man die",
+         "text": "Würdestdu gleich ein-mal von mir ge-trennt, lebtest da, wo man die",
+         "verse": 4
+        },
+        {
+         "box": [
+          1129,
+          1064,
+          2667,
+          1093
+         ],
+         "conf": 39,
+         "flags": [],
+         "number_read": null,
+         "raw": "Ä R | 1 1",
+         "text": "Ä R | 1 1",
+         "verse": null
+        }
+       ],
+       "system": 1
+      },
+      {
+       "band": [
+        422,
+        1580,
+        2806,
+        1883
+       ],
+       "lines": [
+        {
+         "box": [
+          524,
+          1580,
+          2533,
+          1641
+         ],
+         "conf": 23,
+         "flags": [],
+         "number_read": null,
+         "raw": "ae u er: LH 2 bike Au |",
+         "text": "ae u er: LH 2 bike Au |",
+         "verse": null
+        },
+        {
+         "box": [
+          594,
+          1616,
+          2627,
+          1688
+         ],
+         "conf": 81,
+         "flags": [],
+         "number_read": 1,
+         "raw": "1. Gut undmeinGeld. Änn-chenvon Tha-rau hat wie-der ihr Herz",
+         "text": "Gut undmeinGeld. Änn-chenvon Tha-rau hat wie-der ihr Herz",
+         "verse": 1
+        },
+        {
+         "box": [
+          593,
+          1676,
+          2619,
+          1748
+         ],
+         "conf": 90,
+         "flags": [],
+         "number_read": 2,
+         "raw": "2. an-der zu stahn. Krankheit,Ver - fol-gung, Be -trüb -nis und Pein",
+         "text": "an-der zu stahn. Krankheit,Ver - fol-gung, Be -trüb -nis und Pein",
+         "verse": 2
+        },
+        {
+         "box": [
+          594,
+          1731,
+          2625,
+          1811
+         ],
+         "conf": 84,
+         "flags": [
+          "stanza_number"
+         ],
+         "number_read": 2,
+         "raw": "2.Sturmwind ge-beugt, so wirddie Lieb in uns mäch-tig und groß",
+         "text": "Sturmwind ge-beugt, so wirddie Lieb in uns mäch-tig und groß",
+         "verse": 3
+        },
+        {
+         "box": [
+          599,
+          1789,
+          2650,
+          1870
+         ],
+         "conf": 93,
+         "flags": [],
+         "number_read": 4,
+         "raw": "4. Son-nekaumkennt, ich will dir fol-gendurch Wäl-der und Meer,",
+         "text": "Son-nekaumkennt, ich will dir fol-gendurch Wäl-der und Meer,",
+         "verse": 4
+        }
+       ],
+       "system": 2
+      },
+      {
+       "band": [
+        423,
+        2356,
+        2774,
+        2656
+       ],
+       "lines": [
+        {
+         "box": [
+          532,
+          2356,
+          2652,
+          2433
+         ],
+         "conf": 27,
+         "flags": [],
+         "number_read": null,
+         "raw": ". m Te Mel RR 0",
+         "text": ". m Te Mel RR 0",
+         "verse": null
+        },
+        {
+         "box": [
+          627,
+          2395,
+          2740,
+          2476
+         ],
+         "conf": 89,
+         "flags": [
+          "stanza_number"
+         ],
+         "number_read": 4,
+         "raw": "4. auf mich ge -rich-tet in Lie-beund Schmerz. Ännchenvon Tharau,mein",
+         "text": "auf mich ge -rich-tet in Lie-beund Schmerz. Ännchenvon Tharau,mein",
+         "verse": 1
+        },
+        {
+         "box": [
+          566,
+          2451,
+          2740,
+          2527
+         ],
+         "conf": 79,
+         "flags": [
+          "stanza_number"
+         ],
+         "number_read": 3,
+         "raw": ". 3. soN uns-rer Lie-be Ver- kno-tigung sein. Ännehenvon Tharau,mein",
+         "text": "soN uns-rer Lie-be Ver- kno-tigung sein. Ännehenvon Tharau,mein",
+         "verse": 2
+        },
+        {
+         "box": [
+          628,
+          2507,
+          2745,
+          2586
+         ],
+         "conf": 82,
+         "flags": [],
+         "number_read": 3,
+         "raw": "3. nachmanchem Lei-denund trau-rigem Los. Annchenvon Tharau,mein",
+         "text": "nachmanchem Lei-denund trau-rigem Los. Annchenvon Tharau,mein",
+         "verse": 3
+        },
+        {
+         "box": [
+          629,
+          2569,
+          2748,
+          2656
+         ],
+         "conf": 91,
+         "flags": [],
+         "number_read": 4,
+         "raw": "4. Ei-sen und Ker-ker und feind-li-ches Heer. Annchenvon Tharau,mein",
+         "text": "Ei-sen und Ker-ker und feind-li-ches Heer. Annchenvon Tharau,mein",
+         "verse": 4
+        },
+        {
+         "box": [
+          1369,
+          2632,
+          2696,
+          2656
+         ],
+         "conf": 52,
+         "flags": [],
+         "number_read": null,
+         "raw": "“ . r - q 1 N 1",
+         "text": "“ . r - q 1 N 1",
+         "verse": null
+        }
+       ],
+       "system": 3
+      },
+      {
+       "band": [
+        439,
+        3146,
+        2837,
+        3443
+       ],
+       "lines": [
+        {
+         "box": [
+          550,
+          3146,
+          2663,
+          3243
+         ],
+         "conf": 77,
+         "flags": [],
+         "number_read": 1,
+         "raw": "3 1. Reichtum) mein Gut, da ne See - lemeinFleisch und mein Blut.",
+         "text": "Reichtum) mein Gut, da ne See - lemeinFleisch und mein Blut.",
+         "verse": 1
+        },
+        {
+         "box": [
+          1181,
+          3146,
+          2550,
+          3169
+         ],
+         "conf": 22,
+         "flags": [],
+         "number_read": null,
+         "raw": "z 4 x \\ r | ke",
+         "text": "z 4 x \\ r | ke",
+         "verse": null
+        },
+        {
+         "box": [
+          610,
+          3223,
+          2668,
+          3296
+         ],
+         "conf": 80,
+         "flags": [],
+         "number_read": 2,
+         "raw": "2. Reichtum, mein Gut, du mei-ne See- le,meinFleisch und mein Blut.",
+         "text": "Reichtum, mein Gut, du mei-ne See- le,meinFleisch und mein Blut.",
+         "verse": 2
+        },
+        {
+         "box": [
+          614,
+          3280,
+          2664,
+          3354
+         ],
+         "conf": 87,
+         "flags": [],
+         "number_read": 3,
+         "raw": "3. Reieh-tum, mein Gut, dumei-ne See- le,meinFleischund mein Blut.",
+         "text": "Reieh-tum, mein Gut, dumei-ne See- le,meinFleischund mein Blut.",
+         "verse": 3
+        },
+        {
+         "box": [
+          615,
+          3341,
+          2648,
+          3443
+         ],
+         "conf": 62,
+         "flags": [],
+         "number_read": 4,
+         "raw": "4. Licht, meine Br mein Le-ben schließt ang pi = - n her- “e",
+         "text": "Licht, meine Br mein Le-ben schließt ang pi = - n her- “e",
+         "verse": 4
+        },
+        {
+         "box": [
+          784,
+          3412,
+          2459,
+          3443
+         ],
+         "conf": 35,
+         "flags": [],
+         "number_read": null,
+         "raw": "2 - re n R N I",
+         "text": "2 - re n R N I",
+         "verse": null
+        }
+       ],
+       "system": 4
+      }
+     ],
+     "traineddata_sha256": "19d219bbb6672c869d20a9636c6816a81eb9a71796cb93ebe0cb1530e2cdb22d"
+    },
+    "unassigned": [
+     "ee | ee Wr Mn",
+     "Ä R | 1 1",
+     "ae u er: LH 2 bike Au |",
+     ". m Te Mel RR 0",
+     "“ . r - q 1 N 1",
+     "z 4 x \\ r | ke",
+     "2 - re n R N I"
+    ],
+    "verses": {
+     "1": [
+      "Ännchen von’Tha-rau ist, diemir ge-fällt, sieistmein Leben mein",
+      "Gut undmeinGeld. Änn-chenvon Tha-rau hat wie-der ihr Herz",
+      "auf mich ge -rich-tet in Lie-beund Schmerz. Ännchenvon Tharau,mein",
+      "Reichtum) mein Gut, da ne See - lemeinFleisch und mein Blut."
+     ],
+     "2": [
+      "Käm al-les Wet-ter gleich auf unszuschlahn,wir sind gesinnt bei ein-",
+      "an-der zu stahn. Krankheit,Ver - fol-gung, Be -trüb -nis und Pein",
+      "soN uns-rer Lie-be Ver- kno-tigung sein. Ännehenvon Tharau,mein",
+      "Reichtum, mein Gut, du mei-ne See- le,meinFleisch und mein Blut."
+     ],
+     "3": [
+      "Rechtalsein Palmenbaum ü-ber sich steigt, hatihnerst Re-genund",
+      "Sturmwind ge-beugt, so wirddie Lieb in uns mäch-tig und groß",
+      "nachmanchem Lei-denund trau-rigem Los. Annchenvon Tharau,mein",
+      "Reieh-tum, mein Gut, dumei-ne See- le,meinFleischund mein Blut."
+     ],
+     "4": [
+      "Würdestdu gleich ein-mal von mir ge-trennt, lebtest da, wo man die",
+      "Son-nekaumkennt, ich will dir fol-gendurch Wäl-der und Meer,",
+      "Ei-sen und Ker-ker und feind-li-ches Heer. Annchenvon Tharau,mein",
+      "Licht, meine Br mein Le-ben schließt ang pi = - n her- “e"
+     ]
+    }
+   }
+  }
+ ]
+}
