@@ -264,7 +264,7 @@ def complete_voices(bars):
                     e = group[0]
                     el = copy.deepcopy(e.el)
                     new.append(Ev(t, el, e.staff, other, True, e.dur, False, False,
-                                  10 ** 6 + len(new)))
+                                  COPIED + len(new)))
                 elif len(group) == 2:
                     # two notes on one stem: the far one belongs to the other voice
                     e = (min if voice == upper else max)(group, key=lambda g: g.midi)
@@ -400,6 +400,60 @@ def _signals(bar):
                         "x": pos[0] if pos else None, "y": pos[1] if pos else None,
                         "detail": " ".join(f"{k}={v}" for k, v in sorted(check.items()))})
     return out
+
+
+COPIED = 10 ** 6          # seq of notes complete_voices added: not in the engine's reading
+
+
+def _manifest(parts, rows, job, div):
+    """What the checker needs to look at every bar on its page image: per page the
+    bars of each staff with clef, key and the notes as the reader gave them (format:
+    e11_homr_check.py --manifest). Notes this stage copied into a second voice are
+    left out; the checker judges the reading, not our completion of it."""
+    images = {(p["page"], t["take"]): t["image"] for p in job["pages"] for t in p.get("takes", [])}
+    where = {(r["part"], r["bar"]): (r["page"], r["take"]) for r in rows if r["shown"]}
+    pages = {}
+    for pi, part in enumerate(parts):
+        clef, key = {}, 0
+        for k, bar in enumerate(part.bars):
+            def attributes(el):
+                nonlocal key
+                for c in el.findall("clef"):
+                    clef[int(c.get("number", "1"))] = musicxml._clef(c)
+                for c in el.findall("key"):
+                    key = int(c.findtext("fifths") or 0)
+            for el in bar.lead:
+                if el.tag == "attributes":
+                    attributes(el)
+            staffs = {}
+            for e in sorted(bar.evs, key=lambda e: e.seq):
+                if not e.note:
+                    if e.el.tag == "attributes":
+                        attributes(e.el)
+                    continue
+                if e.seq >= COPIED or e.grace:
+                    continue
+                pos = musicxml._position(e.el)[0]
+                pitch = e.el.find("pitch")
+                entry = staffs.setdefault(e.staff, {"clef": clef.get(e.staff, clef.get(1, "G2")),
+                                                    "key": key, "notes": []})
+                entry["notes"].append({
+                    "x": pos[0] if pos else None, "y": pos[1] if pos else None,
+                    "rest": pitch is None,
+                    "step": pitch.findtext("step") if pitch is not None else None,
+                    "alter": int(float(pitch.findtext("alter") or 0)) if pitch is not None else 0,
+                    "octave": int(pitch.findtext("octave")) if pitch is not None else None,
+                    "dur": str(Fraction(e.dur, div)), "voice": e.voice, "chord": e.chord,
+                    "tie": any(t.get("type") == "start" for t in e.el.findall("tie"))})
+            place = where.get((pi + 1, k + 1))
+            if place not in images:
+                continue
+            for staff, entry in sorted(staffs.items()):
+                if any(not n["rest"] for n in entry["notes"]):
+                    pages.setdefault(images[place], []).append(
+                        {"id": f"P{pi + 1}/s{staff}/b{k + 1}", **entry})
+    return {"version": 1, "pages": [{"image": os.path.join("..", image), "bars": bars}
+                                    for image, bars in sorted(pages.items())]}
 
 
 def _time_of(bar):
@@ -589,7 +643,8 @@ def assemble(job, base="."):
              "pages": page_info, "joins": joins, "layout": layout}
     report = {"parts": names, "bars": rows, "flags": flags, "divisions": div, "layout": layout,
               "passed_through": {k: v for k, v in sorted(passed.items()) if v},
-              "pages": [{"page": p, "take": t} for p, t, _l, _r in sources], "score": score}
+              "pages": [{"page": p, "take": t} for p, t, _l, _r in sources], "score": score,
+              "manifest": _manifest(parts, rows, job, div)}
     return root, report
 
 
@@ -608,8 +663,8 @@ def main(job_dir):
     out = os.path.join(job_dir, "out")
     os.makedirs(out, exist_ok=True)
     write_xml(root, os.path.join(out, "score.musicxml"))
-    score = report.pop("score")
-    for name, obj in (("bars.json", report), ("score.json", score)):
+    score, manifest = report.pop("score"), report.pop("manifest")
+    for name, obj in (("bars.json", report), ("score.json", score), ("manifest.json", manifest)):
         with open(os.path.join(out, name), "w", encoding="utf-8") as f:
             json.dump(obj, f, indent=1, sort_keys=True, ensure_ascii=False)
             f.write("\n")

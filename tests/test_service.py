@@ -197,8 +197,9 @@ class Service(unittest.TestCase):
         self.assertEqual((job["state"], job["error"], job["warnings"]), ("done", "", 0))
         self.assertEqual([s["state"] for s in job["stages"]],
                          ["skipped", "done", "done", "done", "done", "done"])
-        self.assertEqual(job["outputs"], ["bars.json", "provenance.json", "result.zip", "review.json",
-                                          "score.json", "score.ly", "score.musicxml", "score.pdf"])
+        self.assertEqual(job["outputs"], ["bars.json", "manifest.json", "provenance.json", "result.zip",
+                                          "review.json", "score.json", "score.ly", "score.musicxml",
+                                          "score.pdf"])
         status, review = self.call("GET", f"/v1/jobs/{job['id']}/review.json")
         self.assertEqual(status, 200)
         bars = [i for i in review["items"] if i["kind"] == "bar"]
