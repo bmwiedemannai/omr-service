@@ -85,6 +85,7 @@ Recorded:
 
 | File | What |
 |---|---|
+| [pipeline@38e620987d](bench/results/pipeline@38e620987d-homr@2ea28773f2-e11@250308c61a.md) | homr with layout, assemble, the checker and review on all 23 cases: what the service returns for one page, and how well the bars with a sign of doubt match the wrong bars. |
 | [homr@47a7dbf7df](bench/results/homr@47a7dbf7df.md) | The local homr branch on all 23 cases. Ännchen: 236 of 236 printed noteheads plus one phantom, 240 of 241 voice-line notes. |
 | [homr@5949126502](bench/results/homr@5949126502.md) | The branch before the element-order change; same notes. |
 | [homr@e719508810](bench/results/homr@e719508810.md) | Upstream homr with its newer model on the six photos: worse (Ännchen 177 of 241), so not adopted. |
