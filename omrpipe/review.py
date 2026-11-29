@@ -129,7 +129,7 @@ def review(job_dir):
         page = flag.get("page")
         if page is None and "bar" in flag:
             page = next((r["page"] for r in bars["bars"] if r["bar"] == flag["bar"]), None)
-        items.append({"kind": kind, "page": page, "risk": None,
+        items.append({"kind": kind, "page": page, "risk": flag.get("risk"),
                       **({"bar": flag["bar"]} if "bar" in flag else {}),
                       **({"part": f"P{flag['part']}", "part_name": names[flag["part"] - 1]}
                          if "part" in flag and 0 < flag["part"] <= len(names) else
@@ -223,6 +223,13 @@ def review(job_dir):
                           + f". Used: take {takes['used']}"
                           + ("" if takes["used"] == takes["carrier"] else
                              f" (the rest of the page is from take {takes['carrier']})")})
+        if row.get("system_disputed"):
+            # a reason, no risk: on the two bench pages with such systems the bars that
+            # were read are wrong as often as elsewhere (4 of 40); the bars that were
+            # not read are the wrong ones (layout.part_not_read)
+            reasons.append({"code": "layout.system_disputed",
+                            "detail": row["system_disputed"] + "; the bars of this system could "
+                                      "not be laid side by side"})
         second = row.get("second") if row.get("second", {}).get("used") else None
         if second and not second["agrees"]:
             found = True

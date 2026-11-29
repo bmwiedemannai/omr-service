@@ -503,7 +503,7 @@ CLOSING = ("light-heavy", "heavy-heavy", "heavy")
 def _second_reader(parts, rows, job, base, div, flags):
     """Lay the second reader's bars beside the carrier's (vote.py) and note in every
     row whether it agrees. Returns what score.json says about it, or None."""
-    results, engine = {}, None
+    results, engine, disputed = {}, None, {}
     for page in job["pages"]:
         take = next((t for t in page.get("takes", []) if t.get("second")), None)
         if not take:
@@ -539,8 +539,9 @@ def _second_reader(parts, rows, job, base, div, flags):
             flags.append({"code": "engine.failed", "page": page["page"],
                           "detail": f"the second reading could not be read ({type(e).__name__})"})
             continue
-        found, notes = vote.compare_page(carrier, second)
+        found, notes, apart = vote.compare_page(carrier, second)
         results.update(found)
+        disputed.update({(page["page"], system): n for system, n in apart.items()})
         for note in notes:
             flags.append({"code": "vote.second_reader_layout", "page": page["page"],
                           "detail": f"{engine}: {note}"})
@@ -551,6 +552,29 @@ def _second_reader(parts, rows, job, base, div, flags):
         if (r["part"], r["bar"]) in results:
             agrees, text = results[(r["part"], r["bar"])]
             r["second"] = {"agrees": agrees, "reading": text, "used": r["part"] not in out}
+    if set(share) - out:
+        # a second reader that reads this score well enough to count sees another number
+        # of staffs in a system: one of the two has misread the system, and every bar of
+        # it is in doubt
+        for r in rows:
+            if r["shown"] and (r["page"], r["system"]) in disputed:
+                theirs, ours = disputed[(r["page"], r["system"])]
+                r["system_disputed"] = (f"{engine} sees {theirs} staffs in this system, the first "
+                                        f"reader {ours}")
+        # where it sees more staffs, the parts that have no staff of their own there
+        # stand in the score as rests: most likely they were not read
+        for (page_no, system), (theirs, ours) in sorted(disputed.items()):
+            here = [r for r in rows if r["shown"] and (r["page"], r["system"]) == (page_no, system)]
+            if theirs <= ours or not here:
+                continue
+            for part in range(1, len(parts) + 1):
+                if any(r["part"] == part for r in here):
+                    continue
+                for bar in sorted({r["bar"] for r in here}):
+                    flags.append({"code": "layout.part_not_read", "part": part, "bar": bar,
+                                  "page": page_no, "risk": 0.6,
+                                  "detail": f"this part has only rests here, and {engine} sees {theirs} "
+                                            f"staffs in this system where the first reader read {ours}"})
     for part in sorted(out):
         flags.append({"code": "engine.gated_out", "part": part,
                       "detail": f"{engine} agrees with the first reader in {round(float(share[part]) * 100)} % "

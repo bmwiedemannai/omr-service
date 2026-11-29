@@ -295,6 +295,33 @@ class Takes(Assemble):
         self.assertEqual([f["code"] for f in bars["flags"]], ["vote.takes_disagree"])
 
 
+class SecondReader(unittest.TestCase):
+    def test_a_system_where_the_second_reader_sees_more_staffs_lists_the_parts_not_read(self):
+        from types import SimpleNamespace as NS
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as tmp:
+            open(os.path.join(tmp, "second.mxl"), "w").close()
+            bars = lambda n: [NS(evs=[]) for _ in range(n)]
+            score = [NS(nstaves=1, bars=bars(4)), NS(nstaves=1, bars=bars(4))]
+            row = lambda part, bar, system, shown=True: {"page": 1, "system": system, "part": part,
+                                                          "bar": bar, "shown": shown}
+            # system 0 was read with one staff (part 1, bars 1-2), system 1 with two (bars 3-4)
+            rows = [row(1, 1, 0), row(1, 2, 0), row(2, 1, None, False), row(2, 2, None, False),
+                    row(1, 3, 1), row(1, 4, 1), row(2, 3, 1), row(2, 4, 1)]
+            job = {"pages": [{"page": 1, "takes": [{"take": 1, "second": ["second.mxl"],
+                                                    "second_engine": "Audiveris"}]}]}
+            flags = []
+            two_staffs = [[(), ()], [(), ()]]              # a system: two staffs of two empty bars
+            with mock.patch.object(assemble.vote, "second_systems", return_value=[two_staffs, two_staffs]):
+                report = assemble._second_reader(score, rows, job, tmp, 2, flags)
+        self.assertEqual(report["agreement"], {"P1": 1.0, "P2": 1.0})
+        self.assertEqual([(f["code"], f.get("part"), f.get("bar"), f.get("risk")) for f in flags],
+                         [("vote.second_reader_layout", None, None, None),
+                          ("layout.part_not_read", 2, 1, 0.6), ("layout.part_not_read", 2, 2, 0.6)])
+        self.assertEqual([("system_disputed" in r, "second" in r) for r in rows],
+                         [(True, False)] * 2 + [(False, False)] * 2 + [(False, True)] * 4)
+
+
 def single(measures, clef="G", line=2, divisions=2, time=(2, 4)):
     """A one-staff part as its own MusicXML file."""
     head = (f"<attributes><divisions>{divisions}</divisions><key><fifths>1</fifths></key>"

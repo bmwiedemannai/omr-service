@@ -48,16 +48,19 @@ def compare_page(carrier, second):
     """carrier: [(system id, [(part, staffs of the part, [(bar number, key per staff
     of the part)])])] for the systems of one page, top to bottom; second: the output
     of second_systems for the same page.
-    Returns ({(part, bar number): (agrees, the second reading as text)}, [notes])."""
-    out, notes = {}, []
+    Returns ({(part, bar number): (agrees, the second reading as text)}, [notes],
+    {system id: (staffs the second reader has, staffs the carrier has)} for the systems
+    whose number of staffs the two do not agree on)."""
+    out, notes, disputed = {}, [], {}
     if len(carrier) != len(second):
         notes.append(f"{len(second)} systems where the first reader has {len(carrier)}; "
                      "the page is not compared")
-        return out, notes
+        return out, notes, disputed
     for k, ((system, parts), staffs) in enumerate(zip(carrier, second)):
         if sum(n for _p, n, _b in parts) != len(staffs):
             notes.append(f"system {k + 1}: {len(staffs)} staffs where the first reader has "
                          f"{sum(n for _p, n, _b in parts)}; not compared")
+            disputed[system] = (len(staffs), sum(n for _p, n, _b in parts))
             continue
         slot = 0
         for part, nstaves, bars in parts:
@@ -78,7 +81,7 @@ def compare_page(carrier, second):
                 if mi in pairs:
                     other = theirs[pairs[mi]]
                     out[(part, number)] = (key == other, fmt(other))
-    return out, notes
+    return out, notes, disputed
 
 
 def gate(results, parts):
