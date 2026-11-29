@@ -233,10 +233,20 @@ class Sections(Assemble):
         q = lambda step: note(step, 4, 2, 1, 1)
         end = '<barline location="right"><bar-style>light-heavy</bar-style></barline>'
         new_key = "<attributes><key><fifths>2</fifths></key></attributes>"
-        one = parts(single([q("G") + q("A") + end, new_key + q("D") + q("E")]))
-        _, _, rev = self.sectioned_job(one, parts(single([q("D") + q("E")])))
+        one = parts(single([q("G") + q("A") + end, new_key + q("D") + q("E")], clef="F", line=4))
+        score, bars, rev = self.sectioned_job(one, parts(single([q("D") + q("E")], clef="F", line=4)))
         self.assertEqual([(i["bar"], i["reasons"][0]["code"]) for i in rev["items"]
                           if i["reasons"][0]["code"].startswith("layout.")], [(2, "layout.new_piece")])
+        out = os.path.join(self.tmp.name, "out")
+        first, second = (musicxml.read(os.path.join(out, f"piece-{n}.musicxml")) for n in (1, 2))
+        self.assertEqual((score.bars, first.bars, second.bars), ([3], [1], [2]))
+        # the second piece starts with the clef that was in force and with its own key
+        self.assertEqual(sorted((a.kind, a.value) for a in second.attrs if a.bar == 0),
+                         [("clef", "F4"), ("key", "2"), ("time", "2/4")])
+        self.assertEqual([(r["bar"], r["piece"], r["piece_bar"]) for r in bars["bars"]],
+                         [(1, 1, 1), (2, 2, 1), (3, 2, 2)])
+        self.assertEqual({(i["bar"], i["piece"], i["piece_bar"]) for i in rev["items"] if "piece" in i},
+                         {(1, 1, 1), (2, 2, 1), (3, 2, 2)})
 
 
 if __name__ == "__main__":

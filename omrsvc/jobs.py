@@ -26,7 +26,7 @@ from . import runner
 
 STAGES = ["pdf", "ingest", "read", "assemble", "check", "engrave", "review"]
 ACTIVE = ("queued", "running")
-OPTION_KEYS = ("title", "layout", "part_names", "joins")
+OPTION_KEYS = ("title", "layout", "part_names", "joins", "split_pieces")
 LAYOUTS = ("asis", "choir")
 TAKE = re.compile(r"p(\d{3})-t(\d)\.(jpg|png|tif|pdf)$")
 
@@ -372,12 +372,15 @@ class Pipeline:
                 self._write_json("job.json", spec)
         else:
             self.store.set_stage(self.id, "check", "skipped")
+        # the whole score and, where the pages hold several pieces, each piece
+        scores = ["out/score.musicxml"] + self._files("out", "piece-[0-9]*.musicxml")
         err = self.stage("musicxml2ly", "musicxml2ly",
-                         ["--no-stem-directions", "--output=out/score.ly", "{}"],
-                         ["out/score.musicxml"], ["out/score.ly"], stage_name="engrave")
+                         ["--no-stem-directions", "--output={path_stem}.ly", "{}"],
+                         scores, ["{path_stem}.ly"], stage_name="engrave")
         if not err:
-            err = self.stage("lilypond", "lilypond", ["-o", "out/score", "{}"],
-                             ["out/score.ly"], ["out/score.pdf"], stage_name="engrave")
+            err = self.stage("lilypond", "lilypond", ["-o", "{path_stem}", "{}"],
+                             [s[:-9] + ".ly" for s in scores], ["{path_stem}.pdf"],
+                             stage_name="engrave")
         if err:
             spec["problems"] = self.problems = self.problems + [{
                 "code": "engine.failed",

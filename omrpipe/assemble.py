@@ -495,6 +495,110 @@ def _reconcile_time(parts, div, flags):
                             f"from bar {at + 1}; the first bars fit {second[0]}/{second[1]}, so that is used"})
 
 
+CLOSING = ("light-heavy", "heavy-heavy", "heavy")
+
+
+def _check_time(bars, piece, div, flags):
+    """Most bars of a stretch are as long as its time signature says. Where they are
+    not, the signature was most likely not read (a new piece under the old one)."""
+    current, run = None, []
+
+    def close(first):
+        if current and len(run) >= 3:
+            want = Fraction(4 * current[0], current[1]) * div
+            common = max(sorted(set(run)), key=run.count)
+            if common != want and run.count(common) * 2 > len(run):
+                flags.append({
+                    "code": "attr.time_uncertain", "bar": first,
+                    "detail": f"the time signature in force is {current[0]}/{current[1]}, but "
+                              f"{run.count(common)} of {len(run)} bars from here are "
+                              f"{Fraction(common, div)} quarters long"})
+    first = piece["first_bar"]
+    for i in range(piece["first_bar"] - 1, piece["last_bar"]):
+        t = _time_of(bars[i])
+        if t:
+            close(first)
+            current, run, first = t, [], i + 1
+        elif current is None and i > 0:
+            # a piece that starts without a signature of its own keeps the one before
+            for b in reversed(bars[:i]):
+                if _time_of(b):
+                    current = _time_of(b)
+                    break
+        run.append(bars[i].length)
+    close(first)
+
+
+def _piece_starts(parts):
+    """Bar indices where a piece starts: after a closing barline, when the next bar
+    brings a new key or time (repeated attributes were dropped before, so what is
+    left is a change)."""
+    starts, bars = [0], parts[0].bars
+    for i in range(len(bars) - 1):
+        closing = any(el.tag == "barline" and el.findtext("bar-style") in CLOSING
+                      for el in bars[i].trail)
+        change = any(el.tag == "attributes" and (el.find("key") is not None or el.find("time") is not None)
+                     for el in bars[i + 1].lead)
+        if closing and change:
+            starts.append(i + 1)
+    return starts
+
+
+def _state_before(part, lo):
+    """The clef(s), key, time and divisions in force at bar index lo, as elements."""
+    state = {}
+    for bar in part.bars[:lo]:
+        for el in bar.lead + [e.el for e in sorted(bar.evs, key=lambda e: e.seq) if not e.note]:
+            if el.tag == "attributes":
+                for child in el:
+                    if child.tag in ("divisions", "key", "time", "clef", "staves", "part-symbol"):
+                        state[(child.tag, child.get("number"))] = child
+    return state
+
+
+def _build_root(parts, names, header, title, group, lo, hi):
+    """The bars lo..hi-1 of all parts as a score. A score that starts in the middle
+    gets the clef, key and time that were in force there."""
+    root = ET.Element("score-partwise", {"version": "4.0"})
+    if title:
+        ET.SubElement(ET.SubElement(root, "work"), "work-title").text = title
+    enc = ET.SubElement(ET.SubElement(root, "identification"), "encoding")
+    for software in sorted({s.text for s in header.iter("software") if s.text}):
+        ET.SubElement(enc, "software").text = software
+    ET.SubElement(enc, "software").text = f"omr-service {VERSION}"
+    if header.find("defaults") is not None:
+        root.append(copy.deepcopy(header.find("defaults")))
+    plist = ET.SubElement(root, "part-list")
+    if group:
+        g = ET.SubElement(plist, "part-group", {"type": "start", "number": "1"})
+        ET.SubElement(g, "group-symbol").text = "bracket"
+        ET.SubElement(g, "group-barline").text = "yes"
+    for i, name in enumerate(names):
+        ET.SubElement(ET.SubElement(plist, "score-part", {"id": f"P{i + 1}"}), "part-name").text = name
+    if group:
+        ET.SubElement(plist, "part-group", {"type": "stop", "number": "1"})
+    order = ("divisions", "key", "time", "staves", "part-symbol", "clef")
+    for i, part in enumerate(parts):
+        el = ET.SubElement(root, "part", {"id": f"P{i + 1}"})
+        for k, bar in enumerate(part.bars[lo:hi]):
+            measure = bar.element(k + 1)
+            if k == 0 and lo:
+                own = {(c.tag, c.get("number")) for a in measure.findall("attributes") for c in a}
+                missing = [copy.deepcopy(c) for key, c in sorted(
+                    _state_before(part, lo).items(), key=lambda kv: (order.index(kv[0][0]), kv[0][1] or ""))
+                    if key not in own]
+                if missing:
+                    first = measure.find("attributes")
+                    if first is None:
+                        first = ET.Element("attributes")
+                        prints = len(measure.findall("print"))
+                        measure.insert(prints, first)
+                    first[:] = sorted(missing + list(first), key=lambda c: order.index(c.tag)
+                                      if c.tag in order else len(order))
+            el.append(measure)
+    return root
+
+
 def assemble(job, base="."):
     """Returns (score root element, bars report dict)."""
     layout = job.get("layout", "asis")
@@ -588,30 +692,27 @@ def assemble(job, base="."):
     header = roots[0]
     wanted = job.get("part_names") or []
     names = [wanted[i] if i < len(wanted) else part.name for i, part in enumerate(parts)]
-    root = ET.Element("score-partwise", {"version": "4.0"})
-    if job.get("title"):
-        ET.SubElement(ET.SubElement(root, "work"), "work-title").text = job["title"]
-    enc = ET.SubElement(ET.SubElement(root, "identification"), "encoding")
-    for software in sorted({s.text for s in header.iter("software") if s.text}):
-        ET.SubElement(enc, "software").text = software
-    ET.SubElement(enc, "software").text = f"omr-service {VERSION}"
-    if header.find("defaults") is not None:
-        root.append(header.find("defaults"))
-    plist = ET.SubElement(root, "part-list")
     group = len(parts) > 1 and all(p.nstaves == 1 for p in parts) and \
         (layout == "choir" or any(f["code"] == "layout.staff_count_changes" for f in flags))
-    if group:
-        g = ET.SubElement(plist, "part-group", {"type": "start", "number": "1"})
-        ET.SubElement(g, "group-symbol").text = "bracket"
-        ET.SubElement(g, "group-barline").text = "yes"
-    for i, name in enumerate(names):
-        ET.SubElement(ET.SubElement(plist, "score-part", {"id": f"P{i + 1}"}), "part-name").text = name
-    if group:
-        ET.SubElement(plist, "part-group", {"type": "stop", "number": "1"})
-    for i, part in enumerate(parts):
-        el = ET.SubElement(root, "part", {"id": f"P{i + 1}"})
-        for k, bar in enumerate(part.bars):
-            el.append(bar.element(k + 1))
+    total = len(parts[0].bars)
+    starts = _piece_starts(parts) if job.get("split_pieces", True) else [0]
+    root = _build_root(parts, names, header, job.get("title"), group, 0, total)
+    pieces = []
+    for n, lo in enumerate(starts):
+        hi = starts[n + 1] if n + 1 < len(starts) else total
+        pieces.append({"piece": n + 1, "first_bar": lo + 1, "last_bar": hi})
+        if n:
+            flags.append({"code": "layout.new_piece", "bar": lo + 1,
+                          "detail": f"a closing barline, then a new key or time: piece {n + 1} starts "
+                                    f"here; it is also written on its own as piece-{n + 1}.musicxml"})
+    for p in pieces:
+        _check_time(parts[0].bars, p, div, flags)
+    piece_roots = [] if len(pieces) == 1 else [
+        _build_root(parts, names, header, None, group, p["first_bar"] - 1, p["last_bar"])
+        for p in pieces]
+    for r in rows:
+        p = next(p for p in pieces if p["first_bar"] <= r["bar"] <= p["last_bar"])
+        r["piece"], r["piece_bar"] = p["piece"], r["bar"] - p["first_bar"] + 1
     rows.sort(key=lambda r: (r["part"], r["bar"]))
     passed = {tag: sum(1 for el in root.iter(tag) if el.get("type", "start") == "start")
               for tag in ("slur", "tuplet", "ending", "wedge")}
@@ -640,11 +741,11 @@ def assemble(job, base="."):
                         "key": (first.get((i, "key")) or [None])[0],
                         "time": (first.get((i, "time")) or [None])[0], "bars": len(part.bars)}
                        for i, part in enumerate(parts)],
-             "pages": page_info, "joins": joins, "layout": layout}
+             "pages": page_info, "joins": joins, "layout": layout, "pieces": pieces}
     report = {"parts": names, "bars": rows, "flags": flags, "divisions": div, "layout": layout,
               "passed_through": {k: v for k, v in sorted(passed.items()) if v},
               "pages": [{"page": p, "take": t} for p, t, _l, _r in sources], "score": score,
-              "manifest": _manifest(parts, rows, job, div)}
+              "manifest": _manifest(parts, rows, job, div), "piece_roots": piece_roots}
     return root, report
 
 
@@ -664,6 +765,8 @@ def main(job_dir):
     os.makedirs(out, exist_ok=True)
     write_xml(root, os.path.join(out, "score.musicxml"))
     score, manifest = report.pop("score"), report.pop("manifest")
+    for n, piece in enumerate(report.pop("piece_roots"), 1):
+        write_xml(piece, os.path.join(out, f"piece-{n}.musicxml"))
     for name, obj in (("bars.json", report), ("score.json", score), ("manifest.json", manifest)):
         with open(os.path.join(out, name), "w", encoding="utf-8") as f:
             json.dump(obj, f, indent=1, sort_keys=True, ensure_ascii=False)

@@ -42,6 +42,8 @@ OUTPUTS = {"result.zip": "application/zip", "score.musicxml": "application/vnd.r
            "review.json": "application/json", "provenance.json": "application/json",
            "score.json": "application/json"}
 EXT = {"jpeg": "jpg", "png": "png", "tiff": "tif"}
+PIECE = re.compile(r"piece-\d+\.(musicxml|ly|pdf)")
+PIECE_TYPES = {"musicxml": OUTPUTS["score.musicxml"], "ly": OUTPUTS["score.ly"], "pdf": OUTPUTS["score.pdf"]}
 DRAIN_LIMIT = 512 * 2 ** 20      # a refused body up to this size is read and dropped
 
 
@@ -139,7 +141,8 @@ class Handler(BaseHTTPRequestHandler):
         return job
 
     def _options(self, data, base=None):
-        opts = dict(base or {"title": "", "layout": "asis", "part_names": [], "joins": {}})
+        opts = dict(base or {"title": "", "layout": "asis", "part_names": [], "joins": {},
+                             "split_pieces": True})
         if "title" in data:
             if not isinstance(data["title"], str) or len(data["title"]) > 200:
                 raise Refused(400, "title must be a string of at most 200 characters")
@@ -154,6 +157,10 @@ class Handler(BaseHTTPRequestHandler):
                     not all(isinstance(n, str) and len(n) <= 80 for n in names):
                 raise Refused(400, "part_names must be a list of short strings")
             opts["part_names"] = [n.strip() for n in names]
+        if "split_pieces" in data:
+            if not isinstance(data["split_pieces"], bool):
+                raise Refused(400, "split_pieces must be true or false")
+            opts["split_pieces"] = data["split_pieces"]
         if "joins" in data:
             joins = data["joins"]
             if not isinstance(joins, dict) or len(joins) > 100 or not all(
@@ -222,6 +229,11 @@ class Handler(BaseHTTPRequestHandler):
                 if job["state"] in jobs.ACTIVE or not os.path.exists(p):
                     raise Refused(404, "no such image")
                 return self._file(p, "image/png")
+            if method == "GET" and PIECE.fullmatch(rest):
+                p = self.server.store.path(job["id"], "out", rest)
+                if job["state"] in jobs.ACTIVE or not os.path.exists(p):
+                    raise Refused(404, f"{rest} is not there")
+                return self._file(p, PIECE_TYPES[rest.rsplit(".", 1)[1]], rest)
             if method == "GET" and rest in OUTPUTS:
                 p = self.server.store.path(job["id"], "out", rest)
                 if job["state"] in jobs.ACTIVE or not os.path.exists(p):

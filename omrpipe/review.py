@@ -20,7 +20,7 @@ from collections import Counter, defaultdict
 
 from . import VERSION, musicxml
 
-CLOSING = ("light-heavy", "heavy-heavy", "heavy")
+PIECE = re.compile(r"piece-\d+\.(musicxml|ly|pdf)")
 QUIET = ("vote.unverified", "vote.single_reading", "e11.unsure")     # no crop for these alone
 SIGN_RISK = {1: 0.1, 2: 0.3, 3: 0.6}
 NOT_READ = ["lyrics", "chord symbols", "tablature", "percussion notation", "handwriting"]
@@ -110,8 +110,9 @@ def _crops(job_dir, job, items, margin=24):
 def review(job_dir):
     job = _load(os.path.join(job_dir, "job.json"))
     out = os.path.join(job_dir, "out")
-    if os.path.exists(os.path.join(out, "score.pdf")):
-        normalize_pdf(os.path.join(out, "score.pdf"))
+    for name in sorted(os.listdir(out)):
+        if name.endswith(".pdf"):
+            normalize_pdf(os.path.join(out, name))
     bars = _load(os.path.join(out, "bars.json"))
     score = musicxml.read(os.path.join(out, "score.musicxml"))
     names = bars["parts"]
@@ -121,8 +122,12 @@ def review(job_dir):
             readings[(n.part, n.bar)].append(n)
     items = []
     for flag in job.get("problems", []) + bars["flags"]:
-        kind = "page" if "part" not in flag else "part"
-        items.append({"kind": kind, "page": flag.get("page"), "risk": None,
+        kind = "bar" if "bar" in flag else "page" if "part" not in flag else "part"
+        page = flag.get("page")
+        if page is None and "bar" in flag:
+            page = next((r["page"] for r in bars["bars"] if r["bar"] == flag["bar"]), None)
+        items.append({"kind": kind, "page": page, "risk": None,
+                      **({"bar": flag["bar"]} if "bar" in flag else {}),
                       **({"part": f"P{flag['part']}"} if "part" in flag else {}),
                       "reasons": [{k: v for k, v in flag.items() if k in ("code", "detail", "count")}]})
     last = max(score.bars, default=0)
@@ -135,17 +140,6 @@ def review(job_dir):
                           "reasons": [{"code": "attr.barline_unusual",
                                        "detail": f"{a.value} barline before the end of the piece"}]})
     takes_unused = sum(max(0, len(p.get("takes", [])) - 1) for p in job["pages"])
-    # a closing barline followed by a new key or time: most likely the next piece
-    changes = {a.bar for a in score.attrs if a.kind in ("key", "time") and a.bar > 0}
-    for a in score.attrs:
-        if a.kind == "barline" and a.value in CLOSING and a.bar + 1 in changes \
-                and ("new", a.bar + 1) not in seen:
-            seen.add(("new", a.bar + 1))
-            row = next((r for r in bars["bars"] if r["bar"] == a.bar + 2), {})
-            items.append({"kind": "bar", "bar": a.bar + 2, "page": row.get("page"), "risk": None,
-                          "reasons": [{"code": "layout.new_piece",
-                                       "detail": "a closing barline, then a new key or time: "
-                                                 "a new piece seems to start here"}]})
     check = (_load(os.path.join(out, "check.json")) or {}).get("bars", {})
     by_bar = defaultdict(list)                  # (part, bar) -> the checker's word per staff
     for key, value in sorted(check.items()):
@@ -153,6 +147,7 @@ def review(job_dir):
         if m:
             by_bar[(int(m[1]), int(m[2]))].append(value)
     looked = flagged = 0
+    several = len({r.get("piece", 1) for r in bars["bars"]}) > 1
     for row in bars["bars"]:
         if not row.get("shown", True):
             continue                  # a part the page does not show: nothing to check
@@ -202,6 +197,7 @@ def review(job_dir):
         items.append({"kind": "bar", "part": f"P{row['part']}",
                       "part_name": names[row["part"] - 1], "bar": row["bar"],
                       "page": row["page"], "take": row["take"], "bbox": row["bbox"],
+                      **({"piece": row["piece"], "piece_bar": row["piece_bar"]} if several else {}),
                       "risk": risk, "reasons": reasons,
                       "winner": " ".join(musicxml.fmt(n.onset, n.midi, n.dur) for n in notes)})
     for i, item in enumerate(items):
@@ -257,7 +253,8 @@ def pack(job_dir):
     with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         crops = sorted("review/" + f for f in os.listdir(os.path.join(out, "review"))) \
             if os.path.isdir(os.path.join(out, "review")) else []
-        for name in RESULT_FILES + crops:
+        pieces = sorted(f for f in os.listdir(out) if PIECE.fullmatch(f))
+        for name in RESULT_FILES + pieces + crops:
             path = os.path.join(out, name)
             if not os.path.exists(path):
                 continue
