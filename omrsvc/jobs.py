@@ -26,7 +26,7 @@ from . import runner
 
 STAGES = ["pdf", "ingest", "read", "assemble", "engrave", "review"]
 ACTIVE = ("queued", "running")
-OPTION_KEYS = ("title", "layout", "part_names")
+OPTION_KEYS = ("title", "layout", "part_names", "joins")
 LAYOUTS = ("asis", "choir")
 TAKE = re.compile(r"p(\d{3})-t(\d)\.(jpg|png|tif|pdf)$")
 

@@ -193,6 +193,16 @@ class Sections(Assemble):
         self.assertNotIn(("P2", 2), listed)             # a part the page does not show
         self.assertIn(("P2", 1), listed)
         self.assertEqual(rev["items"][0]["reasons"][0]["code"], "layout.staff_count_changes")
+        with open(os.path.join(self.tmp.name, "out", "score.json"), encoding="utf-8") as f:
+            inferred = json.load(f)
+        self.assertEqual(inferred["joins"], [{"bar": 2, "page": 1, "before": 3, "after": 2,
+                                              "slots": [0, 2], "source": "guess"}])
+        self.assertEqual([p["clefs"] for p in inferred["parts"]], [["G2"], ["G2"], ["F4"]])
+        # told which parts the two staffs are, the service does not guess and does not flag
+        score, bars, rev = self.sectioned_job(three, page([BAR1, BAR2]), joins={"2": [0, 1]})
+        self.assertEqual(bars["flags"], [])
+        self.assertEqual(sorted({n.midi for n in score.notes if n.part == 1 and n.bar == 1}), [53, 60, 62])
+        self.assertEqual([n.midi for n in score.notes if n.part == 2 and n.bar > 0], [None, None])
 
     def test_a_guessed_time_signature_gives_way_to_the_one_that_fits(self):
         q = lambda step: note(step, 4, 2, 1, 1)

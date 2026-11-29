@@ -4,10 +4,16 @@ usage: omrpipe assemble --job DIR
 
 Reads DIR/job.json:
   {"title": "...", "layout": "asis" | "choir", "part_names": ["Sopran", ...],
+   "joins": {"5": [0, 2]},
    "pages": [{"page": 1, "takes": [{"take": 1, "image": "page/p001-t1.png",
-                                    "reading": "page/p001-t1.musicxml"}]}]}
-and writes DIR/out/score.musicxml and DIR/out/bars.json (one entry per part and bar:
-where it came from and where it is on the page image, plus what happened on the way).
+                                    "reading": "page/p001-t1.musicxml",
+                                    "layout": "page/p001-t1.layout.json"}]}]}
+and writes DIR/out/score.musicxml, DIR/out/bars.json (one entry per part and bar:
+where it came from and where it is on the page image, plus what happened on the way)
+and DIR/out/score.json (what was inferred about the piece: parts with clef, key and
+time, the systems of each page, and where the number of staffs changes with the
+parts the staffs were given to). "joins" in the job overrides that last guess: from
+the bar named, the staffs top to bottom are these parts (counted from 0).
 
 The first take of every page is the carrier: its reading goes into the score as it is,
 measure by measure. What this stage does to it:
@@ -438,7 +444,8 @@ def _reconcile_time(parts, div, flags):
 def assemble(job, base="."):
     """Returns (score root element, bars report dict)."""
     layout = job.get("layout", "asis")
-    flags, sources = [], []
+    told = job.get("joins") or {}
+    flags, sources, joins, page_info = [], [], [], []
     for page in job["pages"]:
         # the carrier: the first take of the page that has a reading
         take = path = None
@@ -480,19 +487,28 @@ def assemble(job, base="."):
             elif len(block) != len(parts):
                 small, large = sorted((len(block), len(parts)))
                 where = "section" if len(page_roots) > 1 else "page"
-                flags.append({
-                    "code": "layout.staff_count_changes", "page": page_no, "bar": done + 1,
-                    "detail": f"{len(block)} staffs from here ({where} {section if where == 'section' else page_no}), "
-                              f"{len(parts)} before; the outer staffs were kept as the outer parts, "
-                              "which staff continues which part is a guess"})
+                chosen = told.get(str(done + 1))
+                ok = (isinstance(chosen, list) and len(chosen) == small and len(set(chosen)) == small
+                      and all(isinstance(x, int) and 0 <= x < large for x in chosen))
+                if not ok:
+                    chosen = _slots(small, large)
+                    flags.append({
+                        "code": "layout.staff_count_changes", "page": page_no, "bar": done + 1,
+                        "detail": f"{len(block)} staffs from here ({where} "
+                                  f"{section if where == 'section' else page_no}), {len(parts)} before; "
+                                  "the outer staffs were kept as the outer parts, which staff "
+                                  f"continues which part is a guess (job option joins: "
+                                  f'{{"{done + 1}": {chosen}}} says it)'})
+                joins.append({"bar": done + 1, "page": page_no, "before": len(parts),
+                              "after": len(block), "slots": chosen, "source": "job" if ok else "guess"})
                 if len(block) > len(parts):
                     grown = [None] * large
-                    for old, slot in zip(parts, _slots(small, large)):
+                    for old, slot in zip(parts, chosen):
                         grown[slot] = old
                     ref = parts[0].bars
                     parts = [p or Part([_rest_bar(ref[i].length) for i in range(done)]) for p in grown]
                 else:
-                    slots = _slots(small, large)
+                    slots = chosen
             nbars = max(len(p.bars) for p in block)
             ref = max(block, key=lambda p: len(p.bars)).bars
             given = dict(zip(slots, block))
@@ -547,9 +563,33 @@ def assemble(job, base="."):
               for tag in ("slur", "tuplet", "ending", "wedge")}
     passed.update({tag: sum(1 for _ in root.iter(tag))
                    for tag in ("dynamics", "articulations", "fermata", "repeat", "lyric", "words")})
+    for page_no, take_no, lay, _roots in sources:
+        systems = []
+        for si, system in enumerate(lay.systems if lay else []):
+            section = next((k + 1 for k, s in enumerate(lay.sections) if si in s["systems"]), None)
+            systems.append({"staffs": len(system["staffs"]), "section": section})
+        page_info.append({"page": page_no, "take": take_no, "systems": systems})
+    first = {}
+    for pi, part in enumerate(parts):
+        for bar in part.bars[:1]:
+            for el in bar.lead:
+                if el.tag != "attributes":
+                    continue
+                for tag in ("clef", "key", "time"):
+                    for child in el.findall(tag):
+                        first.setdefault((pi, tag), []).append(
+                            musicxml._clef(child) if tag == "clef" else
+                            child.findtext("fifths") if tag == "key" else
+                            f"{child.findtext('beats')}/{child.findtext('beat-type')}")
+    score = {"parts": [{"id": f"P{i + 1}", "name": names[i], "staffs": part.nstaves,
+                        "clefs": first.get((i, "clef"), []),
+                        "key": (first.get((i, "key")) or [None])[0],
+                        "time": (first.get((i, "time")) or [None])[0], "bars": len(part.bars)}
+                       for i, part in enumerate(parts)],
+             "pages": page_info, "joins": joins, "layout": layout}
     report = {"parts": names, "bars": rows, "flags": flags, "divisions": div, "layout": layout,
               "passed_through": {k: v for k, v in sorted(passed.items()) if v},
-              "pages": [{"page": p, "take": t} for p, t, _l, _r in sources]}
+              "pages": [{"page": p, "take": t} for p, t, _l, _r in sources], "score": score}
     return root, report
 
 
@@ -568,7 +608,9 @@ def main(job_dir):
     out = os.path.join(job_dir, "out")
     os.makedirs(out, exist_ok=True)
     write_xml(root, os.path.join(out, "score.musicxml"))
-    with open(os.path.join(out, "bars.json"), "w", encoding="utf-8") as f:
-        json.dump(report, f, indent=1, sort_keys=True, ensure_ascii=False)
-        f.write("\n")
+    score = report.pop("score")
+    for name, obj in (("bars.json", report), ("score.json", score)):
+        with open(os.path.join(out, name), "w", encoding="utf-8") as f:
+            json.dump(obj, f, indent=1, sort_keys=True, ensure_ascii=False)
+            f.write("\n")
     return 0

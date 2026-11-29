@@ -23,7 +23,8 @@ from . import VERSION, musicxml
 CLOSING = ("light-heavy", "heavy-heavy", "heavy")
 SIGN_RISK = {1: 0.1, 2: 0.3, 3: 0.6}
 NOT_READ = ["lyrics", "chord symbols", "tablature", "percussion notation", "handwriting"]
-RESULT_FILES = ["score.musicxml", "score.ly", "score.pdf", "review.json", "provenance.json"]
+RESULT_FILES = ["score.musicxml", "score.ly", "score.pdf", "review.json", "provenance.json",
+                "score.json"]
 
 
 def _sha256(path):
@@ -201,7 +202,7 @@ def review(job_dir):
             inputs.append({"page": page["page"], "take": take["take"], "sha256": digest})
     _dump({"pipeline": f"omrpipe {VERSION}",
            "engines": _load(os.path.join(job_dir, "engines.json"), {}),
-           "options": {k: job.get(k) for k in ("title", "layout", "part_names")},
+           "options": {k: job.get(k) for k in ("title", "layout", "part_names", "joins")},
            "inputs": inputs}, os.path.join(out, "provenance.json"))
     return 0
 

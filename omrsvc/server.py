@@ -10,7 +10,10 @@
   POST   /v1/jobs/<id>/start                     start, or run again after changes
   GET    /v1/jobs/<id>[?wait=S&version=V]        state and progress; long-poll
   GET    /v1/jobs/<id>/<output file>             result.zip, score.musicxml, score.ly,
-                                                 score.pdf, review.json, provenance.json
+                                                 score.pdf, review.json, provenance.json,
+                                                 score.json (what was inferred: parts,
+                                                 systems, joins)
+  GET    /v1/jobs/<id>/review/<item id>.png      the place of a review item on the page
   DELETE /v1/jobs/<id>                           cancel and remove
 
 Every call except /v1/health needs `Authorization: Bearer <token>` or the cookie the
@@ -36,8 +39,10 @@ from . import jobs
 STATIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 OUTPUTS = {"result.zip": "application/zip", "score.musicxml": "application/vnd.recordare.musicxml+xml",
            "score.ly": "text/x-lilypond; charset=utf-8", "score.pdf": "application/pdf",
-           "review.json": "application/json", "provenance.json": "application/json"}
+           "review.json": "application/json", "provenance.json": "application/json",
+           "score.json": "application/json"}
 EXT = {"jpeg": "jpg", "png": "png", "tiff": "tif"}
+DRAIN_LIMIT = 512 * 2 ** 20      # a refused body up to this size is read and dropped
 
 
 class Refused(Exception):
@@ -98,12 +103,29 @@ class Handler(BaseHTTPRequestHandler):
                 return name
         raise Refused(401, "a valid token is needed")
 
+    def _read(self, n):
+        """Read up to n bytes of the request body, keeping count of what is left."""
+        block = self.rfile.read(min(n, self._left))
+        self._left -= len(block)
+        return block
+
+    def _drain(self):
+        """Read and drop the rest of a refused request's body, so that the client gets
+        the answer instead of a broken connection. Very large bodies are not read."""
+        if self._left > DRAIN_LIMIT:
+            self.close_connection = True
+            return
+        while self._left:
+            if not self._read(1 << 16):
+                self.close_connection = True
+                return
+
     def _json(self, limit=65536):
-        n = int(self.headers.get("Content-Length") or 0)
+        n = self._left
         if n > limit:
             raise Refused(413, "request body too large")
         try:
-            data = json.loads(self.rfile.read(n) or b"{}")
+            data = json.loads(self._read(n) or b"{}")
         except ValueError:
             raise Refused(400, "the request body is not JSON")
         if not isinstance(data, dict):
@@ -117,7 +139,7 @@ class Handler(BaseHTTPRequestHandler):
         return job
 
     def _options(self, data, base=None):
-        opts = dict(base or {"title": "", "layout": "asis", "part_names": []})
+        opts = dict(base or {"title": "", "layout": "asis", "part_names": [], "joins": {}})
         if "title" in data:
             if not isinstance(data["title"], str) or len(data["title"]) > 200:
                 raise Refused(400, "title must be a string of at most 200 characters")
@@ -132,12 +154,21 @@ class Handler(BaseHTTPRequestHandler):
                     not all(isinstance(n, str) and len(n) <= 80 for n in names):
                 raise Refused(400, "part_names must be a list of short strings")
             opts["part_names"] = [n.strip() for n in names]
+        if "joins" in data:
+            joins = data["joins"]
+            if not isinstance(joins, dict) or len(joins) > 100 or not all(
+                    k.isdigit() and isinstance(v, list) and len(v) <= 40
+                    and all(isinstance(x, int) and 0 <= x < 40 for x in v) for k, v in joins.items()):
+                raise Refused(400, 'joins must look like {"5": [0, 2]}: bar -> parts of the staffs')
+            opts["joins"] = joins
         return opts
 
     def _dispatch(self):
         url = urlsplit(self.path)
         path, query = url.path, parse_qs(url.query)
         method = self.command
+        length = self.headers.get("Content-Length") or "0"
+        self._left = int(length) if length.isdigit() else 0
         try:
             if path == "/v1/health" and method == "GET":
                 return self._send(200, {"ok": True, "version": VERSION})
@@ -195,11 +226,10 @@ class Handler(BaseHTTPRequestHandler):
                 p = self.server.store.path(job["id"], "out", rest)
                 if job["state"] in jobs.ACTIVE or not os.path.exists(p):
                     raise Refused(404, f"{rest} is not there (job state: {job['state']})")
-                return self._file(p, OUTPUTS[rest], rest if rest != "review.json" else None)
+                return self._file(p, OUTPUTS[rest], None if rest.endswith(".json") else rest)
             raise Refused(404, "no such resource")
         except Refused as e:
-            # the body of a refused upload was not read: do not reuse the connection
-            self.close_connection = True
+            self._drain()
             return self._send(e.status, {"error": str(e)})
 
     def _editable(self, job):
@@ -250,7 +280,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             with open(tmp, "wb") as f:
                 while left:
-                    block = self.rfile.read(min(left, 1 << 16))
+                    block = self._read(min(left, 1 << 16))
                     if not block:
                         raise Refused(400, "the upload ended early")
                     if len(head) < 16:

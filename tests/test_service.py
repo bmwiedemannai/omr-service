@@ -198,7 +198,7 @@ class Service(unittest.TestCase):
         self.assertEqual([s["state"] for s in job["stages"]],
                          ["skipped", "done", "done", "done", "done", "done"])
         self.assertEqual(job["outputs"], ["bars.json", "provenance.json", "result.zip", "review.json",
-                                          "score.ly", "score.musicxml", "score.pdf"])
+                                          "score.json", "score.ly", "score.musicxml", "score.pdf"])
         status, review = self.call("GET", f"/v1/jobs/{job['id']}/review.json")
         self.assertEqual(status, 200)
         bars = [i for i in review["items"] if i["kind"] == "bar"]
@@ -223,7 +223,7 @@ class Service(unittest.TestCase):
         self.assertEqual(za, zb)
         with zipfile.ZipFile(io.BytesIO(za)) as z:
             self.assertEqual(z.namelist(), ["score.musicxml", "score.ly", "score.pdf",
-                                            "review.json", "provenance.json"])
+                                            "review.json", "provenance.json", "score.json"])
 
     def test_a_page_the_engine_cannot_read_is_reported_not_dropped(self):
         job = self.run_job({(1, 1): png(), (2, 1): noisy_png()})
