@@ -10,6 +10,8 @@
                                                  compare a reading with a hand-made file;
                                                  --staves names the LilyPond variables per
                                                  staff (top to bottom), upper voice first
+  omrpipe work ACTION WORK.json NAME NAME ...    a whole work from a manifest: pages, propose,
+                                                 job, bars, truth, score (see omrpipe/work.py)
 """
 import argparse
 import json
@@ -47,6 +49,14 @@ def main(argv=None):
     p.add_argument("file")
     p.add_argument("--staves", required=True,
                    help='LilyPond variables per staff, e.g. "SVoice,AVoice;TVoice,BVoice"')
+    p = sub.add_parser("work", help="a whole work from a manifest (see omrpipe/work.py)")
+    p.add_argument("action", choices=("pages", "propose", "job", "bars", "truth", "score"))
+    p.add_argument("manifest")
+    p.add_argument("names", nargs="+", help="SOURCE MOVEMENT; for truth: MOVEMENT SOURCE SOURCE")
+    p.add_argument("--truth", help="truth file (default: truth/mNN.json next to the manifest)")
+    p.add_argument("--out", help="truth: the file to write")
+    p.add_argument("--also", help="truth: a third source that settles a bar the two differ in")
+    p.add_argument("--parts", help="only these parts, e.g. S,A,T,B")
     a = ap.parse_args(argv)
     if a.cmd == "ingest":
         from . import ingest
@@ -60,6 +70,9 @@ def main(argv=None):
     if a.cmd in ("review", "pack"):
         from . import review
         return getattr(review, a.cmd)(a.job)
+    if a.cmd == "work":
+        from . import work
+        return work.main(a)
     if a.cmd == "describe":
         _dump(compare.describe(a.file))
     elif a.cmd == "compare":

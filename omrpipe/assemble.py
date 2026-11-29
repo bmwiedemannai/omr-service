@@ -15,6 +15,16 @@ time, the systems of each page, and where the number of staffs changes with the
 parts the staffs were given to). "joins" in the job overrides that last guess: from
 the bar named, the staffs top to bottom are these parts (counted from 0).
 
+A job made from a work manifest (omrpipe work) knows the page instead of guessing it:
+   "staves": {"3": [[0, 1, null, 2, 3]]},   "page_bars": {"3": [5]}
+says that page 3 has one system whose staffs top to bottom are parts 0, 1, an empty
+staff, parts 2 and 3, and that this system has 5 bars ("skip" as the first or last
+entry of a page: systems of another piece stand above or below). The staffs the reader found are
+given to the parts after that, also where the reader cut a system into several files.
+A page whose staffs do not add up to what was told is not used: its bars are rests,
+each listed as not read. The number of bars of a system is the told one, or else the
+one most staffs have; a staff with another number is cut or filled and listed.
+
 The first take of every page is the carrier: its reading goes into the score as it is,
 measure by measure. What this stage does to it:
   * all pages get one common <divisions>, the measures are numbered through, and
@@ -31,6 +41,7 @@ import math
 import os
 import re
 import xml.etree.ElementTree as ET
+from collections import Counter
 from fractions import Fraction
 
 from . import VERSION, fix, lyrics, lywriter, musicxml, vote
@@ -829,10 +840,181 @@ def _build_root(parts, names, header, title, group, lo, hi):
     return root
 
 
+def _mode(counts):
+    """The most frequent value; of equally frequent ones the larger."""
+    c = Counter(counts)
+    return max(c, key=lambda v: (c[v], v))
+
+
+def _spec_ok(spec, nparts):
+    if not isinstance(spec, list) or not spec:
+        return False
+    for system in spec:
+        if not isinstance(system, list) or not system:
+            return False
+        named = [x for x in system if x is not None]
+        if any(not isinstance(x, int) or isinstance(x, bool) or not 0 <= x < nparts for x in named) \
+                or len(set(named)) != len(named):
+            return False
+    return True
+
+
+def _by_staves(sections, lay, spec, lead=False, trail=False):
+    """The sections of a page regrouped after the job's "staves" for that page (a list
+    of systems, each the part of every staff top to bottom, None for a staff that is
+    no part). lead, trail: systems of another piece stand above or below the told ones
+    and are left out. Returns [(parts read, their part numbers, unclear, told
+    systems, bars of every staff read)], one entry per file or per run of files that
+    make up one told system, or None where the staffs the reader found do not add up
+    to the told ones."""
+    if lay is None or len(lay.sections) != len(sections):
+        return None
+    blocks = [_flatten(block) for block, _unclear in sections]
+    flat = []                     # per system of the page: (section, staffs in it)
+    for i, sec in enumerate(lay.sections):
+        for si in sec["systems"]:
+            n = len(lay.systems[si]["staffs"])
+            if n != len(blocks[i]):
+                return None
+            flat.append((i, n))
+
+    def runs_from(k):
+        runs = []
+        for t, told in enumerate(spec):
+            members, total = [], 0
+            while k < len(flat) and total < len(told):
+                members.append(k)
+                total += flat[k][1]
+                k += 1
+            if total != len(told):
+                return None
+            runs.append((members, t))
+        return runs if trail or k == len(flat) else None
+    runs = None
+    for k0 in range(len(flat) if lead else 1):
+        runs = runs_from(k0)
+        if runs is not None:
+            break
+    if runs is None:
+        return None
+    systems_of = Counter(i for i, _n in flat)
+    whole = {}                    # section -> told systems, where each of its systems is one
+    for members, t in runs:
+        if len(members) == 1:
+            whole.setdefault(flat[members[0]][0], []).append(t)
+    whole = {i: ts for i, ts in whole.items()
+             if len(ts) == systems_of[i] and all(spec[t] == spec[ts[0]] for t in ts)}
+
+    def cut(k):
+        """The staffs of one system out of a file that holds several, by the barlines."""
+        i = flat[k][0]
+        mine = [j for j in range(len(flat)) if flat[j][0] == i]
+        if len(mine) == 1:
+            return blocks[i]
+        counts = [lay.bars_in(lay.sections[i]["systems"][n]) for n in range(len(mine))]
+        if any(len(part.bars) != sum(counts) for part in blocks[i]):
+            return None
+        lo = sum(counts[:mine.index(k)])
+        return [Part(part.bars[lo:lo + counts[mine.index(k)]]) for part in blocks[i]]
+    groups, done = [], set()
+    for members, t in runs:
+        i = flat[members[0]][0]
+        if len(members) == 1 and i in whole:
+            if i in done:
+                continue
+            done.add(i)
+            block, systems, unclear = blocks[i], whole[i], sections[i][1]
+        else:
+            pieces = [cut(k) for k in members]
+            if any(piece is None for piece in pieces):
+                return None
+            block = [part for piece in pieces for part in piece]
+            systems, unclear = [t], sum(sections[j][1] for j in {flat[k][0] for k in members})
+        keep = [(part, slot) for part, slot in zip(block, spec[t]) if slot is not None]
+        groups.append(([part for part, _s in keep], [slot for _p, slot in keep], unclear, systems,
+                       [len(part.bars) for part in block]))
+    return groups
+
+
+def _told_page(parts, rows, flags, sections, lay, take_no, page_no, nparts, div, spec, bars_told):
+    """Add the bars of a page whose staffs the job names ("staves") to the parts."""
+    if not parts:
+        parts.extend(Part([]) for _ in range(nparts))
+    if not isinstance(bars_told, list):
+        bars_told = None
+    lead = trail = False
+    if isinstance(spec, list):               # "skip": systems of another piece on this page
+        lead, trail = spec[:1] == ["skip"], len(spec) > 1 and spec[-1:] == ["skip"]
+        spec = spec[lead:len(spec) - trail]
+    groups = _by_staves(sections, lay, spec, lead, trail) if _spec_ok(spec, len(parts)) else None
+    read = groups is not None
+    if not read:
+        found = [len(s["staffs"]) for s in lay.systems] if lay else []
+        named = [len(x) if isinstance(x, list) else x for x in spec] if isinstance(spec, list) else spec
+        flags.append({"code": "layout.staves_not_as_told", "page": page_no,
+                      "detail": f"the job names systems of {named} staffs on this page, the reader "
+                                f"found {found}; the page was not used"})
+        groups = [([], [], 0, list(range(len(spec))) if isinstance(spec, list) else [], [])]
+    first = True
+    for block, slots, unclear, systems, counts in groups:
+        if unclear:
+            flags.append({"code": "asm.voices_unclear", "page": page_no, "count": unclear,
+                          "detail": "chords of three or more notes on a two-voice staff"})
+        done = len(parts[0].bars)
+        want = sum(bars_told[t] for t in systems) if bars_told and all(
+            t < len(bars_told) and isinstance(bars_told[t], int) for t in systems) else None
+        nbars = want or (_mode(counts) if counts else 0)
+        if not want and not read:
+            flags.append({"code": "layout.bars_unknown", "page": page_no,
+                          "detail": "the page was not used and the job does not say how many bars "
+                                    "it has (page_bars); the bar numbers after it are too low"})
+        fits = [p for p in block if len(p.bars) == nbars]
+        last = parts[0].bars[-1].length if parts[0].bars else 4 * div
+
+        def length(i):
+            return fits[0].bars[i].length if fits else last
+        given = dict(zip(slots, block))
+        for pi, part in enumerate(parts):
+            bars = list(given[pi].bars) if pi in given else []
+            odd = pi in given and len(bars) != nbars
+            if odd:
+                flags.append({"code": "layout.barcount_mismatch", "page": page_no, "part": pi + 1,
+                              "detail": f"{len(bars)} bars where the system has {nbars}; "
+                                        + ("cut" if len(bars) > nbars else "filled with rests")
+                                        + " at the end"})
+            bars = bars[:nbars] + [_rest_bar(length(i)) for i in range(len(bars), nbars)]
+            for i, bar in enumerate(bars):
+                if i == 0 and done and first and not any(el.tag == "print" for el in bar.lead):
+                    bar.lead.insert(0, ET.Element("print", {"new-page": "yes"}))
+                _drop_repeated(bar, part.state)
+                system, staff, box = _bar_place(bar, getattr(bar, "lay", lay))
+                rows.append({"part": pi + 1, "bar": done + i + 1, "page": page_no,
+                             "take": getattr(bar, "take", take_no), "system": system,
+                             "staff": staff, "bbox": box,
+                             "notes": sum(1 for e in bar.evs if e.note and e.midi is not None),
+                             "shared": bar.shared, "signals": _signals(bar),
+                             "shown": pi in given})
+                if odd or not read:
+                    # these bars are in the score, but nobody read them as they stand
+                    flags.append({"code": "layout.bar_misplaced" if odd else "layout.page_not_read",
+                                  "page": page_no, "part": pi + 1, "bar": done + i + 1, "risk": 0.9,
+                                  "detail": "the staff has another number of bars than its system; "
+                                            "which bar is which is not known" if odd else
+                                            "the page was not used; this bar is a placeholder"})
+                part.bars.append(bar)
+        first = False
+
+
 def assemble(job, base="."):
     """Returns (score root element, bars report dict)."""
     layout = job.get("layout", "asis")
     told = job.get("joins") or {}
+    told_staves = job.get("staves") or {}
+    told_bars = job.get("page_bars") or {}
+    nparts = max([len(job.get("part_names") or [])]
+                 + [x + 1 for spec in told_staves.values() if isinstance(spec, list)
+                    for system in spec if isinstance(system, list)
+                    for x in system if isinstance(x, int) and not isinstance(x, bool)])
     flags, sources, joins, page_info, texts = [], [], [], [], []
     for page in job["pages"]:
         takes = []
@@ -882,6 +1064,10 @@ def assemble(job, base="."):
             with open(os.path.join(base, take["text"]), encoding="utf-8") as f:
                 texts.append((page_no, json.load(f)))
         _hold_takes_against(sections, read[1:], page_no, div, flags)
+        if str(page_no) in told_staves:
+            _told_page(parts, rows, flags, sections, lay, take_no, page_no, nparts, div,
+                       told_staves[str(page_no)], told_bars.get(str(page_no)))
+            continue
         for section, (block, unclear) in enumerate(sections, 1):
             if unclear:
                 flags.append({"code": "asm.voices_unclear", "page": page_no, "count": unclear,

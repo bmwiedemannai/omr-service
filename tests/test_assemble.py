@@ -434,5 +434,99 @@ class Sections(Assemble):
                          {(1, 1, 1), (2, 2, 1), (3, 2, 2)})
 
 
+def staff_lines(top):
+    return {"space": 10, "grand": False,
+            "lines": [[[0, top + 10 * k], [400, top + 10 * k]] for k in range(5)]}
+
+
+class ToldStaves(Assemble):
+    """A job made from a work manifest names the part of every staff of a page."""
+
+    def told_job(self, files, systems, **options):
+        """One page; files: [(MusicXML text, [systems of the page it holds])],
+        systems: staffs per system as the reader found them."""
+        page_dir = os.path.join(self.tmp.name, "page")
+        sections = []
+        for k, (text, held) in enumerate(files):
+            name = "p001-t1.musicxml" if k == 0 else f"p001-t1.{k + 1}.musicxml"
+            with open(os.path.join(page_dir, name), "w", encoding="utf-8") as f:
+                f.write(text)
+            sections.append({"file": name, "systems": held})
+        top, layout = 0, []
+        for n in systems:
+            layout.append({"barlines": [], "staffs": [staff_lines(top + 100 * i) for i in range(n)]})
+            top += 100 * n
+        with open(os.path.join(page_dir, "p001-t1.layout.json"), "w", encoding="utf-8") as f:
+            json.dump({"version": 1, "systems": layout, "sections": sections}, f)
+        spec = {"title": "", "layout": "asis", "part_names": ["Ob", "S", "B"], "pages": [
+            {"page": 1, "takes": [{"take": 1, "image": "page/p001-t1.png",
+                                   "reading": "page/p001-t1.musicxml",
+                                   "layout": "page/p001-t1.layout.json", "sha256": "ef" * 32}]}]}
+        spec.update(options)
+        with open(os.path.join(self.tmp.name, "job.json"), "w", encoding="utf-8") as f:
+            json.dump(spec, f)
+        assemble.main(self.tmp.name)
+        review.review(self.tmp.name)
+        out = os.path.join(self.tmp.name, "out")
+        with open(os.path.join(out, "bars.json"), encoding="utf-8") as f:
+            bars = json.load(f)
+        with open(os.path.join(out, "review.json"), encoding="utf-8") as f:
+            return musicxml.read(os.path.join(out, "score.musicxml")), bars, json.load(f)
+
+    def q(self, step, octave):
+        return note(step, octave, D, 1, 1)
+
+    def test_a_system_the_reader_cut_in_two_is_given_to_the_told_parts(self):
+        q = self.q
+        upper = parts(single([q("G", 4) + q("A", 4), q("B", 4) + q("B", 4)]),          # S
+                      single([q("C", 5) + q("C", 5), q("C", 5) + q("C", 5)]))          # an empty staff
+        lower = parts(single([q("C", 3) + q("D", 3), q("E", 3) + q("E", 3)], clef="F", line=4))
+        # the page prints S, a staff that is no part, B; the oboe is not on this page
+        score, bars, rev = self.told_job([(upper, [0]), (lower, [1])], [2, 1],
+                                         staves={"1": [[1, None, 2]]})
+        self.assertEqual((score.bars, score.names), ([2, 2, 2], ["Ob", "S", "B"]))
+        self.assertEqual([n.midi for n in score.notes if n.part == 0], [None, None])
+        self.assertEqual([n.midi for n in score.notes if n.part == 1], [67, 69, 71, 71])
+        self.assertEqual([n.midi for n in score.notes if n.part == 2], [48, 50, 52, 52])
+        self.assertEqual(bars["flags"], [])
+        self.assertEqual([r["shown"] for r in bars["bars"] if r["part"] == 1], [False, False])
+
+    def test_a_page_whose_staffs_do_not_add_up_is_not_used_and_every_bar_is_listed(self):
+        q = self.q
+        two = parts(single([q("G", 4) + q("A", 4)]), single([q("C", 3) + q("D", 3)], clef="F", line=4))
+        score, bars, rev = self.told_job([(two, [0])], [2], staves={"1": [[0, 1, 2]]},
+                                         page_bars={"1": [3]})
+        self.assertEqual(score.bars, [3, 3, 3])
+        self.assertEqual({n.midi for n in score.notes}, {None})
+        self.assertEqual(bars["flags"][0]["code"], "layout.staves_not_as_told")
+        listed = {(i["part"], i["bar"]): i for i in rev["items"] if i.get("part")}
+        self.assertEqual(len(listed), 9)
+        self.assertEqual({(i["risk"], i["reasons"][0]["code"]) for i in listed.values()},
+                         {(0.9, "layout.page_not_read")})
+
+    def test_a_staff_with_another_number_of_bars_is_cut_to_its_system_and_listed(self):
+        q = self.q
+        three = parts(single([q("G", 4) + q("A", 4), q("B", 4) + q("B", 4)]),
+                      single([q("E", 4) + q("E", 4), q("E", 4) + q("E", 4), q("F", 4) + q("F", 4)]),
+                      single([q("C", 3) + q("D", 3), q("E", 3) + q("E", 3)], clef="F", line=4))
+        score, bars, rev = self.told_job([(three, [0])], [3], staves={"1": [[0, 1, 2]]})
+        self.assertEqual(score.bars, [2, 2, 2])
+        codes = [(f["code"], f.get("part"), f.get("bar")) for f in bars["flags"]]
+        self.assertEqual(codes, [("layout.barcount_mismatch", 2, None),
+                                 ("layout.bar_misplaced", 2, 1), ("layout.bar_misplaced", 2, 2)])
+        risky = {(i["part"], i["bar"]) for i in rev["items"] if i.get("risk") == 0.9}
+        self.assertEqual(risky, {("P2", 1), ("P2", 2)})
+
+    def test_systems_of_another_piece_on_the_page_are_skipped(self):
+        q = self.q
+        mine = parts(single([q("G", 4) + q("A", 4)]), single([q("C", 3) + q("D", 3)], clef="F", line=4))
+        other = parts(single([q("D", 5) + q("D", 5), q("D", 5) + q("D", 5)]))
+        score, bars, rev = self.told_job([(mine, [0]), (other, [1, 2])], [2, 1, 1],
+                                         staves={"1": [[1, 2], "skip"]})
+        self.assertEqual(score.bars, [1, 1, 1])
+        self.assertEqual([n.midi for n in score.notes if n.part == 1], [67, 69])
+        self.assertEqual(bars["flags"], [])
+
+
 if __name__ == "__main__":
     unittest.main()
