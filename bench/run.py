@@ -59,6 +59,9 @@ def engine_homr(root):
     return f"homr@{git_version(src)}", run
 
 
+HOMR_OPTIONS = ["--write-layout", "--octave-clefs", "--repair-tuplets", "--output-barline-checks"]   # as omrsvc/jobs.py
+
+
 def engine_pipeline(root):
     """homr with its layout file, then the stages of omr-service that need no service:
     ingest, assemble, review. What the service would return for a one-page job."""
@@ -81,11 +84,11 @@ def engine_pipeline(root):
             def step(cmd):
                 subprocess.run(cmd, cwd=outdir, stdout=log, stderr=subprocess.STDOUT, check=True)
             step(omrpipe + ["ingest", image, "page/p001-t1.png"])
-            step([py, "-I", "-c", boot, "--no-title", "--write-layout", "page/p001-t1.png"])
+            step([py, "-I", "-c", boot, "--no-title"] + HOMR_OPTIONS + ["page/p001-t1.png"])
             more = []                                  # further photos of the same page
             for n, other in enumerate(case["images"][1:], 2):
                 step(omrpipe + ["ingest", make_cases.resolve(root, other), f"page/p001-t{n}.png"])
-                step([py, "-I", "-c", boot, "--no-title", "--write-layout", f"page/p001-t{n}.png"])
+                step([py, "-I", "-c", boot, "--no-title"] + HOMR_OPTIONS + [f"page/p001-t{n}.png"])
                 more.append({"take": n, "image": f"page/p001-t{n}.png",
                              "reading": f"page/p001-t{n}.musicxml",
                              "layout": f"page/p001-t{n}.layout.json"})

@@ -34,6 +34,7 @@ def main(argv=None):
     p = sub.add_parser("text", help="read the text around the staffs of a page")
     p.add_argument("png")
     p.add_argument("--lang", default="deu")
+    p.add_argument("--ink-mask", action="store_true", help="paint out the music ink homr marked")
     for name, text in (("assemble", "build the score from the page readings"),
                        ("review", "write the double-check list and the provenance record"),
                        ("pack", "write the result archive")):
@@ -52,7 +53,7 @@ def main(argv=None):
         return ingest.main(a.src, a.dst, a.max_pixels or ingest.MAX_PIXELS)
     if a.cmd == "text":
         from . import text
-        return text.main(a.png, a.lang)
+        return text.main(a.png, a.lang, a.ink_mask)
     if a.cmd == "assemble":
         from . import assemble
         return assemble.main(a.job)

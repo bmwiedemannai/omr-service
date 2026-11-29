@@ -1,8 +1,8 @@
 """text: read what is printed around the staffs of a page.
 
-usage: omrpipe text PAGE.png [--lang deu]
+usage: omrpipe text PAGE.png [--lang deu] [--ink-mask]
 
-Reads PAGE.layout.json (the staff lines homr found) and, if it is there, PAGE.ink.png
+Reads PAGE.layout.json (the staff lines homr found) and, with --ink-mask, PAGE.ink.png
 (homr's mask of music ink), and writes PAGE.text.json:
 
   {"bands": [{"system": 0, "staff": 0,            the text below this staff of this system
@@ -18,8 +18,10 @@ All positions are pixels of the page image. `gaps` are the blank gaps inside a w
 (x of the middle, width): where the reader ran two words together the gap between
 them is still there, wider than the gaps between letters. A band is the strip below a staff, down to
 the next staff or system; it is straightened along the staff line above it before
-reading, so that text lines are level, and music ink in it is painted out where the
-mask says so. Text is read once, by one reader: everything this stage finds is passed
+reading, so that text lines are level. With --ink-mask the music ink in it is painted
+out where the mask says so; that is off by default, because on the one page with a
+lyric truth it gains nothing (794 of 803 letters with the mask, 796 without; the mask
+as it comes, not widened by two pixels, leaves rims of strokes and gives 748). Text is read once, by one reader: everything this stage finds is passed
 on as read, and the review list says that it is not cross-checked.
 """
 import json
@@ -66,7 +68,7 @@ def _letters(text):
 
 
 class Page:
-    def __init__(self, png):
+    def __init__(self, png, ink_mask=False):
         import numpy as np
         from PIL import Image
         self.np = np
@@ -77,7 +79,8 @@ class Page:
             self.grey = np.asarray(im.convert("L"))
         self.h, self.w = self.grey.shape
         self.paper = int(np.percentile(self.grey, 90))
-        if os.path.exists(stem + ".ink.png"):
+        self.masked = False
+        if ink_mask and os.path.exists(stem + ".ink.png"):
             with Image.open(stem + ".ink.png") as mask:
                 ink = np.asarray(mask.convert("L")) > 127
             if ink.shape == self.grey.shape:
@@ -86,7 +89,7 @@ class Page:
                 for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0), (0, 2), (0, -2), (2, 0), (-2, 0)):
                     grown |= np.roll(ink, (dy, dx), axis=(0, 1))
                 self.grey = np.where(grown, self.paper, self.grey).astype(np.uint8)
-        self.masked = os.path.exists(stem + ".ink.png")
+                self.masked = True
 
     def strip(self, top_line, x0, x1, above, below):
         """The strip from `above` px above to `below` px below a staff line (negative
@@ -175,8 +178,8 @@ def _lyric_lines(lines):
     return kept
 
 
-def read_page(png, lang="deu"):
-    page = Page(png)
+def read_page(png, lang="deu", ink_mask=False):
+    page = Page(png, ink_mask)
     systems = page.layout["systems"]
     bands, labels = [], []
     for si, system in enumerate(systems):
@@ -247,12 +250,12 @@ def read_page(png, lang="deu"):
             "ink_masked": page.masked}
 
 
-def main(png, lang="deu"):
+def main(png, lang="deu", ink_mask=False):
     if not LANGS.fullmatch(lang):
         print(f"text: bad language {lang!r}", file=sys.stderr)
         return 2
     try:
-        result = read_page(png, lang)
+        result = read_page(png, lang, ink_mask)
     except (OSError, RuntimeError, KeyError, ValueError) as e:
         print(f"text: {png}: {e}", file=sys.stderr)
         return 1

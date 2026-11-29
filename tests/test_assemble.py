@@ -251,6 +251,24 @@ class Takes(Assemble):
             self.assertEqual([([r["code"] for r in i["reasons"]], i["risk"], i["bar"]) for i in found],
                              [(codes, risk, 1)], pr)
 
+    def test_a_clef_whose_8_was_not_seen_on_every_line_is_listed(self):
+        q = lambda step, x: note(step, 4, 4, 1, 1, pos=(x, 50))
+        for comment, listed in (("octave=-1 seen=1/2 near=0", True), ("octave=-1 seen=2/2 near=0", False),
+                                ("octave=0 seen=0/2 near=1", True), ("octave=0 seen=0/4 near=0", False)):
+            text = parts(single([q("G", 10), q("A", 60)])).replace("</clef>", f"<!-- check: {comment} --></clef>")
+            with open(os.path.join(self.tmp.name, "page/p001-t1.musicxml"), "w", encoding="utf-8") as f:
+                f.write(text)
+            with open(os.path.join(self.tmp.name, "job.json"), "w", encoding="utf-8") as f:
+                json.dump({"title": "", "layout": "asis", "part_names": [], "pages": [{"page": 1, "takes": [
+                    {"take": 1, "image": "page/p001-t1.png", "reading": "page/p001-t1.musicxml"}]}]}, f)
+            assemble.main(self.tmp.name)
+            review.review(self.tmp.name)
+            with open(os.path.join(self.tmp.name, "out", "review.json"), encoding="utf-8") as f:
+                rev = json.load(f)
+            found = [(i["part"], i["bar"], i["risk"]) for i in rev["items"]
+                     if i["reasons"][0]["code"] == "attr.clef_uncertain"]
+            self.assertEqual(found, [("P1", 1, 0.3)] if listed else [], comment)
+
     def test_a_page_the_reader_doubts_much_of_suggests_another_photo(self):
         unsure = "<!-- check: pr=0.99 pp=0.40 head=shared off=2 -->"
         q = lambda step, x, doubt: note(step, 4, 4, 1, 1, pos=(x, 50)).replace("</note>", (unsure if doubt else "") + "</note>")

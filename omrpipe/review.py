@@ -153,6 +153,27 @@ def review(job_dir):
                                       "a plain barline is about as likely"})
         items.append({"kind": "bar", "bar": bar + 1, "page": row.get("page"),
                       "risk": 0.3 if len(reasons) > 1 else None, "reasons": reasons})
+    # a clef whose 8 below it was seen on some lines of the part only, or not quite
+    doubted = {}
+    for a in score.attrs:
+        if a.kind != "clef" or not a.check or "seen" not in a.check:
+            continue
+        seen, of = (int(x) for x in a.check["seen"].split("/"))
+        low, near = a.check.get("octave", "0") != "0", int(a.check.get("near", 0))
+        if low and seen < of:
+            why = (f"an 8 below the clef was seen on {seen} of the {of} lines of this part; it is "
+                   "written an octave lower, check that")
+        elif not low and (seen or near):
+            why = (f"something like an 8 below the clef on {seen + near} of the {of} lines of this "
+                   "part; it is written as it stands, and may sound an octave lower")
+        else:
+            continue
+        doubted.setdefault(a.part, (a.bar, why))
+    for part, (bar, why) in sorted(doubted.items()):
+        row = next((r_ for r_ in bars["bars"] if (r_["part"], r_["bar"]) == (part + 1, bar + 1)), {})
+        items.append({"kind": "part", "part": f"P{part + 1}", "part_name": names[part], "bar": bar + 1,
+                      "page": row.get("page"), "risk": 0.3,
+                      "reasons": [{"code": "attr.clef_uncertain", "detail": why}]})
     n_takes = sum(len(p.get("takes", [])) for p in job["pages"])
     apart = sum(1 for f in bars["flags"] if f["code"] == "vote.takes_disagree" and "bar" not in f)
     check = (_load(os.path.join(out, "check.json")) or {}).get("bars", {})

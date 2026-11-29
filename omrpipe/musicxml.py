@@ -38,6 +38,7 @@ class Attr(NamedTuple):
     staff: int              # 1-based; 0 = all staves of the part
     value: str              # "G2", "F4", "G2-8"; fifths "-2"; "3/4"; "light-heavy"
     sure: float | None = None   # the reader's probability for it, where it wrote one
+    check: dict | None = None   # a clef's `check:` comment: {"octave": "-1", "seen": "1/2", "near": "0"}
 
 
 def _sure(el):
@@ -131,7 +132,8 @@ def read(path):
                     if s:
                         nstaves = max(nstaves, int(s))
                     for c in el.findall("clef"):
-                        attrs.append(Attr(pi, bi, "clef", int(c.get("number", "1")), _clef(c)))
+                        attrs.append(Attr(pi, bi, "clef", int(c.get("number", "1")), _clef(c),
+                                          None, self_check(c) or None))
                     for k in el.findall("key"):
                         attrs.append(Attr(pi, bi, "key", int(k.get("number", "0")),
                                           k.findtext("fifths") or "0"))

@@ -35,6 +35,11 @@ class JobError(Exception):
     """Something the user can fix; the text goes into the job's error."""
 
 
+# what this project's homr branch is asked for: the layout file and ink mask, clefs with
+# an 8 below them, tuplets fitted to their bar, and how sure it was of unusual barlines
+HOMR_OPTIONS = ["--write-layout", "--octave-clefs", "--repair-tuplets", "--output-barline-checks"]
+
+
 class Store:
     def __init__(self, cfg, served=lambda name: True):
         self.cfg = cfg
@@ -360,7 +365,7 @@ class Pipeline:
         pages = self._files("page", "p[0-9][0-9][0-9]-t[0-9].png")
         if not pages:
             raise JobError("none of the uploads is an image the service can read")
-        bad = self.stage("read", "homr", ["--no-title", "--write-layout", "{}"], pages,
+        bad = self.stage("read", "homr", ["--no-title"] + HOMR_OPTIONS + ["{}"], pages,
                          ["page/{stem}.musicxml", "page/{stem}.layout.json"])
         for item, err in sorted(bad.items()):
             m = TAKE.search(item)

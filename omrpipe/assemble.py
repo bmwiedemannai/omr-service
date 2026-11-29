@@ -383,7 +383,8 @@ def _bar_place(bar, lay):
 SIGNS = (("head", lambda v: v in ("shared", "none"), "homr.head_{}"),
          ("off", lambda v: v not in ("0", "-0"), "homr.pitch_off_head"),
          ("pp", lambda v: float(v) < 0.8, "homr.pitch_unsure"),
-         ("pr", lambda v: float(v) < 0.8, "homr.rhythm_unsure"))
+         ("pr", lambda v: float(v) < 0.8, "homr.rhythm_unsure"),
+         ("tuplet", lambda v: True, "homr.tuplet_{}"))       # made or taken away by the tuplet repair
 
 
 def _signals(bar):
