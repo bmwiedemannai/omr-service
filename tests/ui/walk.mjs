@@ -2,7 +2,7 @@
 // Walk through the web UI in a real browser and check what a user would see.
 //
 //   node tests/ui/walk.mjs [--url http://127.0.0.1:8771] [--token TOKEN] [--photo FILE]
-//                          [--job ID] [--shots DIR]
+//                          [--job ID [--write]] [--shots DIR]
 //
 // It needs three things and says SKIP (exit status 0) when one is missing:
 //   * a running omr-service at --url (or $OMR_UI_URL) with real engines, and a user
@@ -17,13 +17,18 @@
 // without pages, a photo through the file input, Start, progress (nothing moves, the
 // focus stays), the result links, the page with the staffs drawn on it, the list with
 // its filters and crops, list -> page -> list, a correction of the guess with two more
-// runs, phone width, dark colours, a dropped photo, a second photo of a page, a file
-// that is no image, stopping a running job, a PDF job that fails, delete, sign out.
-// One page takes about a minute to read, the whole walk about five. The jobs it makes
-// are deleted at the end.
+// runs, a verdict on a place of the list (given, changed, kept over a reload, taken
+// back), a bar written out by hand (saved into the job options, a run with it, removed),
+// phone width, dark colours, a dropped photo, a second photo of a page, a file that is
+// no image, stopping a running job, a PDF job that fails, delete, sign out.
+// One page takes one to two minutes to read, the whole walk about ten. The jobs it
+// makes are deleted at the end.
 //
 // --job ID walks a finished job of that user instead of making one: sign in, result,
-// page, list, phone, dark. Nothing is changed. --shots DIR keeps screenshots.
+// page, list, phone, dark. Nothing is changed. With --write the verdict and the bar
+// written out by hand are walked in that job too, without a run; both are taken back,
+// so the job is left as it was (but for a verdict on the first place of its list).
+// --shots DIR keeps screenshots.
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
@@ -39,6 +44,7 @@ const URL_ = arg('url', process.env.OMR_UI_URL || 'http://127.0.0.1:8771').repla
 const TOKEN = arg('token', process.env.OMR_UI_TOKEN || '')
 const PHOTO = resolve(arg('photo', process.env.OMR_UI_PHOTO || join(here, '../../../singakademie/lieder/photo/PXL_20261129_064249216.jpg')))
 const JOB = arg('job', '')
+const WRITE = !JOB || process.argv.includes('--write')       // may this walk change the job?
 const SHOTS = arg('shots', '')
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const skip = (why) => { console.log('SKIP: ' + why); process.exit(0) }
@@ -151,9 +157,28 @@ async function found(id) {
   return lay
 }
 
+// The notes of a line of the correction notation, written as the list writes a reading
+// (onset:pitch/length, in quarters) and sorted: what omrpipe/fix.py makes of the line.
+const asPython = (x) => String(+x.toPrecision(6))
+function sounding(line) {
+  const out = []
+  for (const voice of line.split('|')) {
+    let t = 0
+    for (const tok of voice.trim().split(/\s+/).filter(Boolean)) {
+      const m = tok.match(/^(.+?)\/(\d+)(?:\/(\d+))?~?$/), d = m[2] / (m[3] || 1)
+      if (m[1] !== 's') for (const p of m[1].split('+')) out.push(`${asPython(t)}:${p}/${asPython(d)}`)
+      t += d
+    }
+  }
+  return out.sort().join(' ')
+}
+const isBarOfPart = (i) => i.kind === 'bar' && i.part && Number.isInteger(i.bar) && typeof i.winner === 'string'
+const press = async (sel) => { await b.eval(`(${q(sel)}.focus(), true)`); await b.key('Enter') }
+const retype = async (sel, value) => { await b.eval(`(i => { i.focus(); i.select(); return true })(${q(sel)})`); await b.type(value) }
+
 async function reviewList(id, lay) {
   const rv = await b.eval(`fetch('/v1/jobs/${id}/review.json').then(r => r.json())`)
-  const QUIET = ['vote.unverified', 'vote.single_reading', 'e11.unsure']
+  const QUIET = ['vote.unverified', 'vote.single_reading', 'e11.unsure', 'vote.two_readers_agree']
   const doubt = (i) => i.reasons.some(r => !QUIET.includes(r.code))
   const shown = () => b.eval(`[...document.querySelectorAll('#items > li')].map(li => li.id.slice(3))`)
   check('list: all items are there', (await shown()).length === Math.min(200, rv.items.length), (await shown()).length)
@@ -176,6 +201,22 @@ async function reviewList(id, lay) {
   await setSelect('#fpage', '')
   await b.click('#fdoubt')
   check('list: without filters all are back', (await shown()).length === Math.min(200, rv.items.length))
+  // every reason in plain words; lines of words; a line to start from for every bar
+  const named = ['vote.takes_disagree', 'vote.engines_disagree', 'vote.two_readers_agree', 'layout.new_piece', 'attr.time_uncertain',
+    'text.title_unverified', 'engine.gated_out', 'lyrics.syllable_count', 'lyrics.unknown_word', 'lyrics.low_ocr_confidence']
+  const codes = [...new Set(rv.items.flatMap(i => i.reasons.map(r => r.code)).concat(named))]
+  const plain = await b.eval(`({ none: ${JSON.stringify(codes)}.filter(c => !WHY[c]), group: ['e11.new', 'homr.new', 'lyrics.new'].filter(c => !why(c)),
+    raw: [...document.querySelectorAll('#items .why > li')].filter(li => li.firstChild.textContent.trim() === li.querySelector('code').textContent).length })`)
+  check(`list: each of the ${codes.length} reasons has a line in plain words`, !plain.none.length && !plain.group.length && plain.raw === 0, plain)
+  const line = rv.items.slice(0, 200).find(i => i.kind === 'lyric_line')
+  if (line) {
+    const li = await b.eval(`(li => ({ head: li.querySelector('strong').textContent, said: (li.querySelector('q') || {}).textContent, fix: !!li.querySelector('details.fix'), verdict: li.querySelectorAll('button[data-v]').length }))(${q('#it-' + line.id)})`)
+    check('list: a line of words shows its verse, its bars and the text as read', li.head.startsWith(`Words, verse ${line.verse}, bar`) && li.head.includes(String(line.last_bar)) && li.said === line.winner && !li.fix && li.verdict === 3, li)
+  }
+  const drafts = await b.eval(`[...document.querySelectorAll('#items form[data-key]')].map(f => [f.closest('li').id.slice(3), f.dataset.key, f.querySelector('input').value])`)
+  const barsOfParts = rv.items.slice(0, 200).filter(isBarOfPart)
+  const off = barsOfParts.filter(i => { const d = drafts.find(x => x[0] === i.id); return !d || d[1] !== `${i.part}:${i.bar}` || sounding(d[2]) !== i.winner.split(' ').filter(Boolean).sort().join(' ') })
+  check(`list: each of the ${barsOfParts.length} bars has a line to start from that holds the notes of its reading`, drafts.length === barsOfParts.length && !off.length, off.slice(0, 3).map(i => [i.id, i.winner, (drafts.find(x => x[0] === i.id) || [])[2]]))
   // a crop: it loads, and its place was kept free at the right size
   const crop = rv.items.find(i => i.crop)
   if (crop) {
@@ -207,6 +248,8 @@ async function reviewList(id, lay) {
   // a bar with a sign of doubt, clicked on the page
   if (await b.eval(`!!${q('rect.doubt')}`)) {
     const id2 = await b.eval(`${q('rect.doubt')}.dataset.id`)
+    // the way back to the list scrolls smoothly; a click while the page still moves would hit another bar
+    await b.until(`new Promise(r => { const y = scrollY; setTimeout(() => r(scrollY === y), 200) })`, 'the page to stand still')
     await b.click('rect.doubt')
     await b.until(`${q('#back')} && ${q('#back')}.dataset.item === ${JSON.stringify(id2)}`, 'a click on a marked bar')
     await b.click('#back')
@@ -214,6 +257,116 @@ async function reviewList(id, lay) {
     check('page -> list: a click on a marked bar leads to its item', true)
   }
   return rv
+}
+
+// A verdict on the first place of the list: given with the keyboard, a note added, changed,
+// filtered away, still there after loading the page again. takeBack() ends it.
+async function verdict(id, rv) {
+  const it = rv.items[0], li = `#it-${it.id}`, n = rv.items.length
+  const server = async () => (await b.eval(`fetch('/v1/jobs/${id}/verdicts').then(r => r.json())`)).verdicts
+  const state = () => b.eval(`(li => ({ ok: li.querySelector('[data-v=ok]').getAttribute('aria-pressed'), wrong: li.querySelector('[data-v=wrong]').getAttribute('aria-pressed'),
+    back: !li.querySelector('[data-v=""]').hidden, note: li.querySelector('[data-note]').value, said: li.querySelector('.vst').textContent, same: li === window.__li,
+    focus: document.activeElement.dataset.v, count: ${q('#vcount')}.textContent }))(${q(li)})`)
+  await b.eval(`fetch('/v1/jobs/${id}/review/${it.id}', { method: 'POST', body: '{"verdict": ""}' }).then(r => r.ok)`)
+  await b.reload()
+  await b.until(q(li), 'the list after loading the page again', 30)
+  let s = await state()
+  check('verdict: every place has Right and Wrong, and none is given yet', await b.eval(`[...document.querySelectorAll('#items > li')].every(li => li.querySelectorAll('button[data-v][aria-pressed]').length === 2 && li.querySelector('input[data-note]'))`)
+    && s.ok === 'false' && s.wrong === 'false' && !s.back && s.count === `0 of ${n} have your verdict.`, s)
+  check('verdict: it is said near the list that a run makes the list anew', (await text('#review')).includes('After “Run again” the list is made anew, so a verdict from before may then stand at another place.'))
+  await b.eval(`(window.__li = ${q(li)}, true)`)
+  await press(`${li} button[data-v=ok]`)
+  await b.until(`${q(li + ' button[data-v=ok]')}.getAttribute('aria-pressed') === 'true'`, 'the answer to Right')
+  s = await state()
+  check('verdict: Right, given with the keyboard, is saved', JSON.stringify(await server()) === JSON.stringify({ [it.id]: { note: '', verdict: 'ok' } }) && s.said === 'You said: right.' && s.back, [await server(), s])
+  check('verdict: the focus stays on the button, the list is not built again', s.focus === 'ok' && s.same, s)
+  check('verdict: the number of verdicts is said', s.count === `1 of ${n} have your verdict: 1 right, 0 wrong.`, s.count)
+  await b.click(`${li} input[data-note]`)
+  await b.type('an octave')
+  await b.key('Enter')
+  await b.until(`${q(li + ' .vst')}.textContent === 'You said: right. The note is saved.'`, 'the answer to a note')
+  check('verdict: a note is saved with it', (await server())[it.id].note === 'an octave' && await b.eval(`document.activeElement === ${q(li + ' input[data-note]')}`), await server())
+  // another note and, without a pause, a click: leaving the field saves the note, and the click must count too
+  await retype(`${li} input[data-note]`, 'an octave too low')
+  await b.click(`${li} button[data-v=wrong]`)
+  await b.until(`${q(li + ' button[data-v=wrong]')}.getAttribute('aria-pressed') === 'true'`, 'the answer to Wrong')
+  s = await state()
+  check('verdict: Wrong replaces Right and keeps the note', JSON.stringify(await server()) === JSON.stringify({ [it.id]: { note: 'an octave too low', verdict: 'wrong' } })
+    && s.ok === 'false' && s.count === `1 of ${n} have your verdict: 0 right, 1 wrong.`, [await server(), s])
+  const shown = () => b.eval(`[...document.querySelectorAll('#items > li')].map(li => li.id.slice(3))`)
+  await b.click('#ffresh')
+  check(`verdict: "only places not yet looked at" leaves ${n - 1}`, (await shown()).join() === rv.items.filter(i => i.id !== it.id).slice(0, 200).map(i => i.id).join()
+    && (await text('#count')).startsWith(`${n - 1} of ${n} match.`), await text('#count'))
+  await b.click('#ffresh')
+  await b.reload()
+  await b.until(q(li), 'the list after loading the page again', 30)
+  s = await state()
+  check('verdict: after loading the page again it is still shown', s.wrong === 'true' && s.ok === 'false' && s.back && s.note === 'an octave too low' && s.said === 'You said: wrong.'
+    && s.count.startsWith(`1 of ${n} have your verdict`) && await b.eval(`${q(li)}.classList.contains('v-wrong')`), s)
+  return async function takeBack() {
+    await b.eval(`(window.__li = ${q(li)}, true)`)
+    await press(`${li} button[data-v=""]`)
+    await b.until(`${q(li + ' button[data-v=""]')}.hidden`, 'the answer to Take back')
+    s = await state()
+    check('verdict: Take back removes it, and the focus goes to the button that was pressed', JSON.stringify(await server()) === '{}' && s.wrong === 'false' && s.focus === 'wrong' && s.same
+      && s.count === `0 of ${n} have your verdict.` && s.said.startsWith('Taken back.'), [await server(), s])
+  }
+}
+
+// A bar written out by hand: the line to start from, a slip, the save into the job
+// option "fixes" beside an entry that was there already. Returns the bar and its line.
+async function writeOut(id, rv) {
+  const bars = rv.items.slice(0, 200).filter(i => isBarOfPart(i) && i.winner)
+  const bar = bars[0], other = bars[1], key = `${bar.part}:${bar.bar}`, li = `#it-${bar.id}`
+  const options = async () => (await b.eval(`fetch('/v1/jobs/${id}').then(r => r.json())`)).options
+  const put = (fixes) => b.eval(`fetch('/v1/jobs/${id}/options', { method: 'PUT', body: ${JSON.stringify(JSON.stringify({ fixes }))} }).then(r => r.ok)`)
+  check('by hand: the job has no bar written out yet, and no list of them is shown', JSON.stringify((await options()).fixes || {}) === '{}' && await b.eval(`${q('#byhand')}.hidden`), await options())
+  await b.eval(`(window.__li = ${q(li)}, true)`)
+  await press(`${li} details.fix summary`)
+  await b.until(`${q(li + ' details.fix')}.open`, '"Write this bar out" to open')
+  const line = await b.eval(`${q(li + ' form input')}.value`)
+  const told = await text(`${li} form small`)
+  check('by hand: the field holds a line to start from, said to be one, and the notation is explained', sounding(line) === bar.winner.split(' ').sort().join(' ')
+    && told.includes('This line is a start, made from the reading.') && told.includes('pitch/length in quarters') && told.includes('upper one first'), [line, told])
+  await retype(`${li} form input`, 'X9/1 C4/1/0')
+  await b.key('Enter')
+  await b.until(`${q(li + ' .fst')}.textContent`, 'an answer to a slip')
+  check('by hand: a slip is said in plain words and nothing is saved', (await text(`${li} .fst`)) === '“X9” is not a pitch like C4, F#3 or Bb2.' && JSON.stringify((await options()).fixes || {}) === '{}'
+    && await active() === `fx-${bar.id}`, [await text(`${li} .fst`), await active()])
+  // an entry made elsewhere in the meantime must survive the save
+  const otherKey = `${other.part}:${other.bar}`, otherLine = await b.eval(`${q(`#it-${other.id} form input`)}.value`)
+  await put({ [otherKey]: otherLine })
+  await retype(`${li} form input`, '  ' + line.replace(/ /g, '  ') + ' ')
+  await b.key('Enter')
+  await b.until(`${q(li + ' .fst')}.textContent.startsWith('Saved.')`, 'the bar to be saved')
+  const fixes = (await options()).fixes
+  check(`by hand: the bar is in the job option fixes as "${key}", beside the entry that was there`, JSON.stringify(fixes) === JSON.stringify(Object.fromEntries([[key, line], [otherKey, otherLine]].sort())), fixes)
+  check('by hand: it says to press "Run again"', (await text(`${li} .fst`)).includes('Press “Run again”') && (await text('#fixsay')).includes('The score does not have these changes yet. Press “Run again”'), [await text(`${li} .fst`), await text('#fixsay')])
+  check('by hand: the focus stays in the field, the list is not built again', await active() === `fx-${bar.id}` && await b.eval(`${q(li)} === window.__li`) && (await text(`${li} .fwhat`)) === 'This is the line you saved for this bar.', await active())
+  const rows = await b.eval(`[...document.querySelectorAll('#fixlist li')].map(li => [li.querySelector('strong').textContent, li.querySelector('code').textContent, li.querySelector('button').dataset.unfix, li.querySelector('.muted').textContent])`)
+  check('by hand: both bars are listed with a way to remove each', !await b.eval(`${q('#byhand')}.hidden`) && rows.length === 2 && rows.some(r => r[0].startsWith(`Bar ${bar.bar}, `) && r[1] === line && r[2] === key && r[3] === 'Not in the score yet.'), rows)
+  await press(`#fixlist button[data-unfix="${otherKey}"]`)
+  await b.until(`document.querySelectorAll('#fixlist li').length === 1`, 'the other bar to be removed')
+  check('by hand: Remove takes one bar out of the option and leaves the other', JSON.stringify((await options()).fixes) === JSON.stringify({ [key]: line })
+    && (await text('#fixsay')).includes('is removed.') && await b.eval(`document.activeElement.dataset.unfix`) === key, [await options(), await text('#fixsay')])
+  return { bar, key, line, options }
+}
+
+// After a run with the bar written out: it is in the score and no longer in the list.
+async function builtByHand(id, w) {
+  const rv = await b.eval(`fetch('/v1/jobs/${id}/review.json').then(r => r.json())`)
+  await b.until(`!${q('#review')}.inert && ${q('#items > li')} && /In the score|Could not/.test(${q('#fixlist')}.textContent)`, 'the list of the run with the bar', 30)
+  check('by hand: after "Run again" the bar is in the score and no longer in the list', rv.summary.fixed_by_hand === 1 && !rv.items.some(i => isBarOfPart(i) && `${i.part}:${i.bar}` === w.key)
+    && await b.eval(`!${q(`#items form[data-key="${w.key}"]`)}`) && (await text('#fixlist')).includes('In the score.') && (await text('#fixsay')) === 'The score was built with this bar.', [rv.summary.fixed_by_hand, await text('#fixlist'), await text('#fixsay')])
+  check('by hand: the result says how many bars were written out', (await text('#result')).includes('1 bar was written out by hand. It is not in the list below.'), await text('#result .facts'))
+}
+
+async function removeByHand(w, built) {
+  await press(`#fixlist button[data-unfix="${w.key}"]`)
+  await b.until(`!${q('#fixlist li')}`, 'the bar to be removed')
+  const said = await text('#fixsay')
+  check('by hand: Remove empties the option, and it says what to do now', JSON.stringify((await w.options()).fixes) === '{}' && said.includes('is removed.')
+    && said.endsWith(built ? 'Press “Run again” at the top of the page.' : 'No bar is written out by hand now.') && await active() === 'fixtop', [await w.options(), said, await active()])
 }
 
 async function narrowAndDark(name) {
@@ -296,8 +449,15 @@ try {
   await b.until(q('#result a'), 'the result links', 30)
   await b.until(q('#items > li'), 'the list', 30)
   const links = await b.eval(`Promise.all([...document.querySelectorAll('#result a')].map(async a => { const r = await fetch(a.href); return [a.textContent, r.status, r.headers.get('content-type'), (await r.arrayBuffer()).byteLength] }))`)
-  check('result: PDF, LilyPond, MusicXML and the zip can be fetched', ['PDF', 'LilyPond', 'MusicXML', 'Everything (zip)'].every(n => links.some(l => l[0] === n && l[1] === 200 && l[3] > 100)), links)
-  check('result: the summary sentence is shown', /\d+ bars in \d+ part/.test(await text('#result')))
+  const job0 = await b.eval(`fetch('/v1/jobs/${id}').then(r => r.json())`), score = await b.eval(`fetch('/v1/jobs/${id}/score.json').then(r => r.json())`)
+  const wanted = ['score.pdf', 'score.ly', 'score.musicxml', 'result.zip'].concat(score.voices_ly && score.voices_ly.written ? ['voices.ly', 'voices.pdf'] : [], job0.outputs.filter(f => /^piece-\d+\./.test(f)))
+  check(`result: the ${wanted.length} files of the score are linked by their names`, wanted.every(n => links.some(l => l[0] === n)), [wanted, links.map(l => l[0])])
+  check(`result: each of the ${links.length} links can be fetched`, links.every(l => l[1] === 200 && l[3] > 100), links.filter(l => l[1] !== 200))
+  const rv0 = await b.eval(`fetch('/v1/jobs/${id}/review.json').then(r => r.json())`), sum = rv0.summary, res = await text('#result')
+  check('result: the summary sentence is shown', /\d+ bars in \d+ part/.test(res) && res.includes(sum.sentence))
+  check('result: it says what is known of the words, of the second reader, and what was not read', (!sum.lyrics.lines || res.includes(`Words: ${sum.lyrics.lines} line`) && res.includes(`${sum.lyrics.lines_listed} of the lines`))
+    && res.includes(sum.confirmed_by_second_reader ? `A second reader has the same notes in ${sum.confirmed_by_second_reader} of the ${sum.staff_bars} bars` : 'No bar was confirmed by a second reader.')
+    && res.includes(`Not read at all: ${sum.not_read.join(', ')}.`), await text('#result .facts'))
   const lay = await found(id)
   await shot('job')
   await reviewList(id, lay)
@@ -343,7 +503,25 @@ try {
     check('joins: "Back to the guess" removes the option and runs again', run.state.startsWith('Done.') && JSON.stringify(job3.options.joins) === '{}', job3.options.joins)
   }
 
-  await narrowAndDark('job')
+  // ---- a verdict, and a bar written out by hand
+  if (WRITE) {
+    const rv = await b.eval(`fetch('/v1/jobs/${id}/review.json').then(r => r.json())`)
+    const takeBack = await verdict(id, rv)
+    const w = await writeOut(id, rv)
+    await shot('by-hand')
+    await narrowAndDark('job')          // with a verdict, an open field and the list of bars by hand
+    await takeBack()
+    if (!JOB) {
+      await watchOn()
+      await b.click('#start')
+      await b.until(`/^(Waiting|Running)/.test(${q('#state')}.textContent)`, 'the run with the bar to start')
+      const run = await untilOver(), moved = await watchOff()
+      check('by hand: the run with the bar ends with "Done.", and nothing above the results moved', run.state.startsWith('Done.') && !moved.moved.length && !moved.replaced, [run.state, moved])
+      await builtByHand(id, w)
+      await shot('by-hand-built')
+    }
+    await removeByHand(w, !JOB)
+  } else await narrowAndDark('job')
 
   if (!JOB) {
     // ---- the list again, at phone width too

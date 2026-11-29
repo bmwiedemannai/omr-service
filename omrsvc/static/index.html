@@ -73,6 +73,16 @@ fieldset { border:1px solid var(--line); border-radius:.4rem; margin:.6rem 0; pa
 .items .why { margin:.3rem 0; } .items .why li { margin:.3rem 0; } .items .why small { display:block; }
 .items img { display:block; max-width:100%; height:auto; margin:.4rem 0; border:1px solid var(--line); background:#e4e2da; }
 .filters select { max-width:14rem; }
+.items > li.v-ok { border-left:.4rem solid var(--ok); } .items > li.v-wrong { border-left:.4rem solid var(--bad); }
+.items q { font-size:1.05rem; }
+.verdict { margin-top:.6rem; } .verdict label { display:flex; gap:.4rem; align-items:center; margin:0; flex:1 1 14rem; white-space:nowrap; }
+.verdict input { flex:1 1 8rem; min-width:0; max-width:none; }
+button[aria-pressed="true"] { font-weight:600; color:var(--bg); }
+button[data-v="ok"][aria-pressed="true"] { background:var(--ok); border-color:var(--ok); }
+button[data-v="wrong"][aria-pressed="true"] { background:var(--bad); border-color:var(--bad); }
+.fix { margin:.5rem 0; } .fix input, .items code { font-family:ui-monospace, monospace; } .fix input[type=text] { max-width:none; }
+.files, .facts { list-style:none; padding:0; } .files li, .facts li { margin:.25rem 0; }
+#fixlist code { flex:1 1 14rem; }
 footer { margin:2rem 0 1rem; color:var(--muted); font-size:.85rem; }
 @media (pointer: coarse) { button, select, input[type=text], input[type=password] { min-height:2.75rem; } }
 </style>
@@ -90,13 +100,17 @@ const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const app = $("#app");
 const ACTIVE = ["queued", "running"], OVER = ["done", "failed", "skipped"];
-const QUIET = ["vote.unverified", "vote.single_reading", "e11.unsure"];   // not a sign of doubt on their own
+const QUIET = ["vote.unverified", "vote.single_reading", "e11.unsure", "vote.two_readers_agree"];   // not a sign of doubt on their own
 const STAGE = { pdf: "take the pages out of the PDF", ingest: "prepare the images", read: "read the notes", text: "read the words",
   second: "read the notes a second time", assemble: "build the score", check: "compare the bars with the page",
   engrave: "engrave the score", review: "write the list" };
 const SHORT = { pdf: "PDF", ingest: "Prepare", read: "Read", text: "Words", second: "Second", assemble: "Build", check: "Check",
   engrave: "Engrave", review: "List" };
-const FILES = { "score.pdf": "PDF", "voices.pdf": "PDF, voices as written by hand", "voices.ly": "LilyPond, one variable per voice", "score.ly": "LilyPond, converted", "score.musicxml": "MusicXML", "result.zip": "Everything (zip)" };
+// what can be fetched, in this order; the link is the name of the file
+const FILES = [["score.pdf", "the score as PDF"], ["voices.pdf", "PDF made from voices.ly"],
+  ["voices.ly", "LilyPond as a hand-made file would be, one variable per voice"], ["score.ly", "LilyPond, converted from the MusicXML by a program"],
+  ["score.musicxml", "MusicXML"], ["result.zip", "everything in one file, with the list and its pictures"]];
+const DATA = ["review.json", "score.json", "provenance.json"];
 const WHY = {
   "homr.head_shared": "Two voices share one notehead here.",
   "homr.head_none": "The reader found no notehead for this note.",
@@ -107,17 +121,48 @@ const WHY = {
   "e11.phantom_note": "A note was read where the detector sees no notehead.",
   "e11.missing_acc": "The pitch needs an accidental, but the detector sees none.",
   "e11.unread_acc": "The detector sees an accidental that was not read.",
+  "e11.carried_acc": "The note has an accidental from earlier in the bar, and none is printed at the note itself.",
   "e11.pitch_step": "The notehead sits one step away from the pitch that was read.",
-  "e11.pitch_clef": "The notehead sits far from the pitch that was read. The clef or the octave may be wrong.",
+  "e11.pitch_clef": "Several noteheads sit far from the pitches that were read. The clef or the octave may be wrong.",
+  "e11.pitch_odd": "The notehead sits far from the pitch that was read.",
+  "e11.rhythm": "The stem, beam or dot at this note does not fit the length that was read.",
+  "e11.tie": "The detector and the reader do not agree about a tie here.",
+  "e11.key": "The key that was read differs from the key of the rest of the piece.",
   "e11.unsure": "The detector was not sure itself.",
   "vote.single_reading": "One reader only. The detector compared its notes with the page.",
   "vote.unverified": "One reader only. Nothing checked this bar.",
+  "vote.takes_disagree": "The photos of this page were read differently here.",
+  "vote.engines_disagree": "The second reader has other notes here.",
+  "vote.two_readers_agree": "A second reader has the same notes.",
+  "vote.second_reader_layout": "The second reader saw the page divided in another way. Some bars could not be laid side by side.",
   "asm.shared_notehead": "A note that one voice had alone was given to both voices.",
+  "asm.voices_unclear": "There are chords of three or more notes on a staff with two voices. Which note belongs to which voice is not clear.",
+  "asm.fix_not_applied": "A bar that you wrote out could not be used. It stays as it was read.",
   "layout.staff_count_changes": "The number of staffs changes here. Which staff is which part is a guess.",
   "layout.barcount_mismatch": "The parts have different numbers of bars here.",
+  "layout.new_piece": "A new piece starts here. It is also given as a score of its own.",
   "attr.time_uncertain": "The time signature is not certain.",
+  "attr.barline_unusual": "A double or closing barline stands here, before the end of the piece.",
+  "attr.barline_unsure": "The reader was not sure of the kind of barline here.",
+  "text.title_unverified": "The title was read from the page once. Nothing checked it.",
+  "lyrics.syllable_count": "The number of syllables does not fit the number of notes.",
+  "lyrics.unknown_word": "A word here is not in the word list. It may be misread, or two words may have run together.",
+  "lyrics.low_ocr_confidence": "The text reader was not sure of this line.",
+  "lyrics.no_staff": "There is text here, but no bars were read above it.",
+  "engine.gated_out": "The second reader agrees too rarely with the first in this part. Its reading is not used here.",
+  "engine.failed": "A program failed on the way. Something is missing in the result.",
   "image.unreadable": "This upload could not be read as an image.",
+  "image.retake_suggested": "Much on this page is in doubt. Another photo of it may read better.",
 };
+// for a reason that is not in the table: what its group means
+const WHY_GROUP = { e11: "The detector on the page image disagrees with the reading.", homr: "The reader had a doubt of its own here.",
+  lyrics: "Something about the words needs a look here.", vote: "The readings were compared here.", layout: "Something about the layout of the page needs a look here.",
+  attr: "A sign at the start of a bar or a barline is not certain here.", text: "Text on the page was read once and not checked.",
+  engine: "One of the programs did not do its part here.", asm: "Something happened here when the score was built.", image: "Something about the photo needs a look." };
+const why = code => WHY[code] || WHY_GROUP[String(code).split(".")[0]] || "";
+const NOTATION = "A note is pitch/length in quarters, like F#3/1 or Bb2/1/2 for an eighth. r is a rest, s a silent gap, C4+E4/1 a chord, ~ after the length a tie to the next note. | parts the voices, the upper one first.";
+const DRAFT = "This line is a start, made from the reading. Ties are not in it, and which note is in which voice is a guess.";
+const KEPT = "This is the line you saved for this bar.";
 let info = null;
 let V = {};          // the view on screen; a new view ends the old one's requests and timers
 
@@ -272,6 +317,8 @@ async function jobView(v) {
     <p id="msg" role="status"></p>
     <section id="result" hidden></section>
     <section id="found" hidden></section>
+    <section id="byhand" hidden><h2 id="fixtop" tabindex="-1">Bars written out by hand</h2>
+      <p id="fixsay" role="status"></p><ul id="fixlist" class="items"></ul></section>
     <section id="review" hidden></section>`;
   head(`Job ${j.id}`);
   const say = (text, bad) => { const m = $("#msg"); m.className = bad ? "bad" : ""; m.textContent = text; };
@@ -330,14 +377,20 @@ async function jobView(v) {
   };
   $("#found").onsubmit = ev => { ev.preventDefault(); saveJoins(v, again); };
   $("#review").onclick = ev => {
-    const b = ev.target.closest("button[data-show]");
+    const b = ev.target.closest("button[data-show]"), say = ev.target.closest("button[data-v]");
     if (b) show(v, b.dataset.show);
+    else if (say) judge(v, say);
     else if (ev.target.closest("#more")) { v.limit += 200; fillItems(v); }
   };
-  $("#review").onchange = () => {
-    v.f = { part: $("#fpart").value, page: $("#fpage").value, doubt: $("#fdoubt").checked };
+  // a filter builds the list again; a note or a bar typed into an item must not
+  $("#review").onchange = ev => {
+    if (ev.target.matches("input[data-note]")) return judge(v, ev.target);
+    if (!ev.target.closest(".filters")) return;
+    v.f = { part: $("#fpart").value, page: $("#fpage").value, doubt: $("#fdoubt").checked, fresh: $("#ffresh").checked };
     v.limit = 200; fillItems(v);
   };
+  $("#review").onsubmit = ev => { ev.preventDefault(); saveFix(v, ev.target); };
+  $("#byhand").onclick = ev => { const b = ev.target.closest("button[data-unfix]"); if (b) dropFix(v, b.dataset.unfix); };
   apply(v, j);
   watch(v);
 }
@@ -411,71 +464,278 @@ function apply(v, j) {
   const rkey = b ? "busy" : [j.state, j.updated, j.outputs.join()].join("|");
   if (rkey === v.rkey) return;
   v.rkey = rkey;
-  for (const id of ["result", "review"]) { const s = $("#" + id); s.inert = b; s.classList.toggle("stale", b); }
+  for (const id of ["result", "byhand", "review"]) { const s = $("#" + id); s.inert = b; s.classList.toggle("stale", b); }
   if (!b) loadResult(v).catch(e => fail(v, e));
 }
 
 async function loadResult(v) {
   const seq = v.rseq = (v.rseq || 0) + 1, out = v.j.outputs;
-  const review = out.includes("review.json") ? await api("GET", `/v1/jobs/${v.id}/review.json`, undefined, v) : null;
+  const get = (f, need = f) => out.includes(need) ? api("GET", `/v1/jobs/${v.id}/${f}`, undefined, v) : null;
+  const [review, said, prov, score] = await Promise.all([get("review.json"), get("verdicts", "review.json"), get("provenance.json"), get("score.json")]);
   if (v !== V || seq !== v.rseq) return;          // a newer answer is on its way
-  const j = v.j;
+  const j = v.j, sum = review ? review.summary : {};
   v.review = review;
-  const link = f => `<a href="/v1/jobs/${j.id}/${esc(f)}">${esc(FILES[f] || f.replace(/^.*\./, ""))}</a>`;
-  const kinds = { pdf: "PDF", ly: "LilyPond", musicxml: "MusicXML" };
+  v.verdicts = (said && said.verdicts) || {};
+  v.built = (prov && prov.options && prov.options.fixes) || {};          // the bars written out by hand that this score has
+  const a = f => `<a href="/v1/jobs/${j.id}/${esc(f)}">${esc(f)}</a>`;
   const pieces = {};
-  for (const f of out) { const m = f.match(/^piece-(\d+)\.(pdf|ly|musicxml)$/); if (m) (pieces[+m[1]] ||= []).push(`<a href="/v1/jobs/${j.id}/${f}">${kinds[m[2]]}</a>`); }
-  const files = Object.keys(FILES).filter(f => out.includes(f));
+  for (const f of out) { const m = f.match(/^piece-(\d+)\.(pdf|ly|musicxml)$/); if (m) (pieces[+m[1]] ||= []).push(f); }
+  const files = FILES.filter(f => out.includes(f[0])).map(f => `<li>${a(f[0])} <span class="muted">${f[1]}</span></li>`)
+    .concat(Object.keys(pieces).sort((x, y) => x - y).map(n => `<li>${pieces[n].sort().reverse().map(a).join(" · ")} <span class="muted">piece ${n} alone</span></li>`));
+  const data = DATA.filter(f => out.includes(f));
+  if (data.length) files.push(`<li>${data.map(a).join(" · ")} <span class="muted">the list, what was found out about the score, and what made it, for programs</span></li>`);
+  const facts = [], ly = sum.lyrics, vl = score && score.voices_ly;
+  if (ly && ly.lines) facts.push(`Words: ${plural(ly.lines, "line")} in ${plural(ly.verses, "verse")}. ${ly.lines_listed == null ? "" : `${+ly.lines_listed} of the lines ${ly.lines_listed === 1 ? "is" : "are"} in the list below. `}${esc(cap(ly.checked || ""))}.`);
+  if (sum.confirmed_by_second_reader != null) facts.push(sum.confirmed_by_second_reader
+    ? `A second reader has the same notes in ${+sum.confirmed_by_second_reader} of the ${+sum.staff_bars} bars, counted per part.` : `No bar was confirmed by a second reader.`);
+  if (sum.fixed_by_hand) facts.push(`${plural(sum.fixed_by_hand, "bar")} ${sum.fixed_by_hand === 1 ? "was" : "were"} written out by hand. ${sum.fixed_by_hand === 1 ? "It is" : "They are"} not in the list below.`);
+  if ((sum.not_read || []).length) facts.push(`Not read at all: ${esc(sum.not_read.join(", "))}.`);
+  if (vl && vl.written === false) facts.push(`voices.ly could not be written for this score: ${esc((vl.why_not || []).join(", ") || "no reason given")}.`);
+  if (vl && (vl.left_out || []).length) facts.push(`Left out of voices.ly: ${esc(vl.left_out.join(", "))}.`);
   const res = $("#result");
   res.hidden = !files.length && !review;
-  res.innerHTML = `<h2>Result</h2>` + (review ? `<p>${esc(review.summary.sentence)}</p>` : "")
-    + (files.length ? `<p>Get the score: ${files.map(link).join(" · ")}</p>` : `<p class="muted">There is no score.</p>`)
-    + Object.keys(pieces).sort((a, b) => a - b).map(n => `<p>Piece ${n} alone: ${pieces[n].join(" · ")}</p>`).join("")
-    + (review && (review.summary.not_read || []).length ? `<p class="muted">Not read at all: ${esc(review.summary.not_read.join(", "))}.</p>` : "");
+  res.innerHTML = `<h2>Result</h2>` + (review ? `<p>${esc(cap(sum.sentence))}</p><ul class="facts">${facts.map(f => `<li>${f}</li>`).join("")}</ul>` : "")
+    + (files.length ? `<h3>Files</h3><ul class="files">${files.join("")}</ul>` : `<p class="muted">There is no score.</p>`);
   const rev = $("#review");
   rev.hidden = !review;
   if (review) {
     const items = review.items, pagesIn = [...new Set(items.map(i => i.page).filter(p => p != null))].sort((a, b) => a - b);
-    const doubt = items.filter(isDoubt).length;
-    v.f = { part: "", page: "", doubt: false }; v.limit = 200; v.sel = null;
-    rev.innerHTML = `<h2>To double-check</h2>
-      <p>${plural(items.length, "place")} in all. ${doubt} of them ${doubt === 1 ? "carries" : "carry"} a sign of doubt. Those come first.</p>
+    const nb = items.filter(i => i.kind === "bar").length, nw = items.filter(i => i.kind === "lyric_line").length, rest = items.length - nb - nw;
+    const doubt = items.filter(i => i.kind === "bar" && isDoubt(i)).length;
+    v.f = { part: "", page: "", doubt: false, fresh: false }; v.limit = 200; v.sel = null;
+    rev.innerHTML = `<h2 id="revtop" tabindex="-1">To double-check</h2>
+      <p>${plural(items.length, "place")} in all: ${plural(nb, "bar")}${nw ? `, ${plural(nw, "line")} of words` : ""}${rest ? `, ${rest} about a page or a part` : ""}.
+        ${doubt} of the bars ${doubt === 1 ? "carries" : "carry"} a sign of doubt. What needs a look most comes first.</p>
+      <p>Look at each place and say whether it was read right or wrong. <span class="muted">After “Run again” the list is made anew, so a verdict from before may then stand at another place.</span></p>
       <div class="row end filters"><div><label for="fpart">Part</label><select id="fpart"><option value="">All parts</option>
-        ${(review.summary.parts || []).map((n, i) => `<option value="P${i + 1}">${i + 1}: ${esc(n)}</option>`).join("")}</select></div>
+        ${(sum.parts || []).map((n, i) => `<option value="P${i + 1}">${i + 1}: ${esc(n)}</option>`).join("")}</select></div>
         <div><label for="fpage">Page</label><select id="fpage"><option value="">All pages</option>
         ${pagesIn.map(p => `<option value="${p}">Page ${p}</option>`).join("")}</select></div>
-        <label class="check"><input type="checkbox" id="fdoubt"> Only bars with a sign of doubt</label></div>
+        <label class="check"><input type="checkbox" id="fdoubt"> Only bars with a sign of doubt</label>
+        <label class="check"><input type="checkbox" id="ffresh"> Only places not yet looked at</label></div>
       <p id="count" role="status" class="muted"></p>
+      <p id="vcount"></p>
       <ol id="items" class="items"></ol><p id="morep"></p>`;
     fillItems(v);
+    countVerdicts(v);
   }
+  drawFixes(v);
   drawFound(v);          // the bars with a sign of doubt are drawn on the page
 }
 
 const isDoubt = i => i.reasons.some(r => !QUIET.includes(r.code));
-const matches = (v, i) => (!v.f.part || i.part === v.f.part) && (!v.f.page || String(i.page) === v.f.page) && (!v.f.doubt || (isDoubt(i) && i.kind === "bar"));
-const where = i => (i.bar != null ? `Bar ${i.bar}` : i.kind === "part" ? "Part" : "Page") + (i.piece ? ` (piece ${i.piece}, bar ${i.piece_bar})` : "");
+const matches = (v, i) => (!v.f.part || i.part === v.f.part) && (!v.f.page || String(i.page) === v.f.page) && (!v.f.doubt || (isDoubt(i) && i.kind === "bar"))
+  && (!v.f.fresh || !v.verdicts[i.id]);
+const bars = i => i.last_bar != null && i.last_bar !== i.bar ? `bars ${+i.bar} to ${+i.last_bar}` : `bar ${+i.bar}`;
+const where = i => (i.kind === "lyric_line" ? `Words, verse ${+i.verse}, ${bars(i)}` : i.bar != null ? `Bar ${+i.bar}` : i.kind === "part" ? "Part" : "Page")
+  + (i.piece ? ` (piece ${+i.piece}, bar ${+i.piece_bar})` : "");
+const partName = (v, key) => { const n = +String(key || "").slice(1); return n ? ((v.review && v.review.summary.parts) || (v.lay || {}).parts || [])[n - 1] || `part ${n}` : ""; };
+const fixKey = i => i.kind === "bar" && /^P\d{1,2}$/.test(i.part || "") && Number.isInteger(i.bar) ? `${i.part}:${i.bar}` : "";
+const saidText = d => d ? `You said: ${d.verdict === "ok" ? "right" : "wrong"}.` : "";
 
 function fillItems(v) {
   const j = v.j, all = v.review.items.filter(i => matches(v, i)), part = all.slice(0, v.limit);
   const size = Object.fromEntries(((v.lay || {}).pages || []).map(p => [p.page, p]));
+  const fixes = j.options.fixes || {}, two = j.options.layout === "choir";
   $("#items").innerHTML = part.map(i => {
-    const pg = size[i.page];
+    const pg = size[i.page], id = esc(i.id), name = i.part_name || partName(v, i.part), d = v.verdicts[i.id];
+    const key = i.winner != null || fixes[fixKey(i)] ? fixKey(i) : "";          // a bar that was read, or one whose line could not be used
     // the crop is the bar's box with 24 pixels around it; its size is said so that nothing moves when it loads
     const dims = i.crop && i.bbox && pg && pg.width ? ` width="${Math.min(pg.width, i.bbox[2] + 24) - Math.max(0, i.bbox[0] - 24)}" height="${Math.min(pg.height, i.bbox[3] + 24) - Math.max(0, i.bbox[1] - 24)}"` : "";
-    return `<li id="it-${esc(i.id)}"${i.id === v.sel ? ' class="sel"' : ""}>
-      <div class="row"><strong>${where(i)}</strong>${i.part ? `<span>${esc(i.part_name || i.part)}</span>` : ""}
-        <span class="muted grow">${i.page != null ? `Page ${i.page} · ` : ""}${esc(i.id)}</span>
-        ${i.bbox && i.page != null ? `<button data-show="${esc(i.id)}">Show on page</button>` : ""}</div>
-      <ul class="why">${i.reasons.map(x => `<li>${esc(WHY[x.code] || x.detail || x.code)} <small class="muted"><code>${esc(x.code)}</code>${x.note ? " " + esc(x.note) : ""}${WHY[x.code] && x.detail ? " · " + esc(x.detail) : ""}</small></li>`).join("")}</ul>
+    const words = i.kind === "lyric_line";
+    return `<li id="it-${id}" class="${i.id === v.sel ? "sel " : ""}${d ? "v-" + d.verdict : ""}">
+      <div class="row"><strong>${where(i)}</strong>${name ? `<span>${esc(name)}</span>` : ""}
+        <span class="muted grow">${i.page != null ? `Page ${i.page} · ` : ""}${id}</span>
+        ${i.bbox && i.page != null ? `<button data-show="${id}">Show on page</button>` : ""}</div>
+      <ul class="why">${i.reasons.map(x => `<li>${esc(why(x.code) || x.detail || x.code)} <small class="muted"><code>${esc(x.code)}</code>${x.note ? " " + esc(x.note) : ""}${why(x.code) && x.detail ? " · " + esc(x.detail) : ""}</small></li>`).join("")}</ul>
       ${i.crop ? `<img loading="lazy"${dims} src="/v1/jobs/${j.id}/${esc(i.crop)}" alt="${where(i)} as it is on the page">` : ""}
-      ${i.winner ? `<p><span class="muted">Read as</span> <code>${esc(i.winner)}</code></p>` : ""}</li>`;
+      ${!i.winner ? "" : words ? `<p><span class="muted">Read as</span> <q>${esc(i.winner)}</q></p>` + (i.read && i.read !== i.winner ? `<p><span class="muted">Before it was put under the notes</span> <q>${esc(i.read)}</q></p>` : "")
+        : `<p><span class="muted">Read as</span> <code>${esc(i.winner)}</code></p>`}
+      ${key ? `<details class="fix"><summary>Write this bar out</summary><form data-key="${key}">
+        <label for="fx-${id}">${where(i)} of ${esc(name)}, as it is on the page</label>
+        <input type="text" id="fx-${id}" maxlength="500" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="fh-${id}" value="${esc(fixes[key] || draft(i.winner, two))}">
+        <p id="fh-${id}"><small><span class="fwhat">${fixes[key] ? KEPT : DRAFT}</span> <span class="muted">${NOTATION}</span></small></p>
+        <p class="row"><button>Save this bar</button> <span class="fst" role="status"></span></p></form></details>` : ""}
+      <div class="row verdict" role="group" aria-label="Your verdict on ${where(i)}${name ? ", " + esc(name) : ""}">
+        <button data-v="ok" aria-pressed="${!!d && d.verdict === "ok"}">Right</button>
+        <button data-v="wrong" aria-pressed="${!!d && d.verdict === "wrong"}">Wrong</button>
+        <button data-v=""${d ? "" : " hidden"}>Take back</button>
+        <label>Note (optional) <input type="text" data-note maxlength="500" autocomplete="off" value="${esc(d ? d.note : "")}"></label>
+        <span class="vst" role="status">${saidText(d)}</span></div></li>`;
   }).join("");
   const total = v.review.items.length;
   $("#count").textContent = (all.length === total ? `All ${total} shown.` : `${all.length} of ${total} match.`)
     + (part.length < all.length ? ` The first ${part.length} are shown.` : "")
-    + (all.some(i => i.winner) ? " Notes are written as beat:pitch/length, in quarters." : "");
+    + (all.some(i => i.winner && i.kind === "bar") ? " Notes are written as beat:pitch/length, in quarters." : "");
   $("#morep").innerHTML = part.length < all.length ? `<button id="more">Show ${Math.min(200, all.length - part.length)} more</button>` : "";
+}
+
+// ---- verdicts: what the user found at a place of the list ---------------------------
+function countVerdicts(v) {
+  const ids = new Set(v.review.items.map(i => i.id)), mine = Object.keys(v.verdicts), here = mine.filter(id => ids.has(id));
+  const ok = here.filter(id => v.verdicts[id].verdict === "ok").length, gone = mine.length - here.length;
+  $("#vcount").textContent = `${here.length} of ${ids.size} have your verdict` + (here.length ? `: ${ok} right, ${here.length - ok} wrong.` : ".")
+    + (gone ? ` ${gone} more ${gone === 1 ? "is for a place that is" : "are for places that are"} no longer in the list.` : "");
+}
+
+// One change of the job at a time, in the order of the clicks: a note that is saved when
+// its field is left must not swallow the click on a button that made it leave.
+const inTurn = (v, fn) => (v.turn = (v.turn || Promise.resolve()).then(fn, fn));
+
+// A click on Right, Wrong or Take back, or a changed note. The item is changed where it
+// stands; the list is not built again, so the focus stays and nothing jumps away under a filter.
+const judge = (v, el) => inTurn(v, () => judgeNow(v, el).catch(e => fail(v, e)));
+async function judgeNow(v, el) {
+  if (v !== V) return;
+  const li = el.closest("li"), id = li.id.slice(3), old = v.verdicts[id], st = $(".vst", li);
+  const note = $("input[data-note]", li).value.trim(), byNote = el.dataset.v === undefined;
+  const verdict = byNote ? (old ? old.verdict : "") : el.dataset.v;
+  st.className = "vst";
+  if (byNote && !old) { st.textContent = note ? "The note is kept with your verdict. Press Right or Wrong." : ""; return; }
+  try { await api("POST", `/v1/jobs/${v.id}/review/${id}`, { verdict, note }, v); }
+  catch (e) {
+    if (e.status === 401 || e.name === "AbortError") return fail(v, e);
+    st.className = "vst bad";
+    st.textContent = "Not saved. " + (e instanceof TypeError ? "The service does not answer." : cap(e.message) + ".");
+    return;
+  }
+  if (v !== V) return;
+  if (verdict) v.verdicts[id] = { verdict, note }; else delete v.verdicts[id];
+  countVerdicts(v);
+  const at = li.isConnected ? li : $(`#it-${CSS.escape(id)}`);          // a filter may have built the list again meanwhile
+  if (!at) return;
+  for (const b of $$("button[data-v]", at)) if (b.dataset.v) b.setAttribute("aria-pressed", String(b.dataset.v === verdict)); else b.hidden = !verdict;
+  at.classList.toggle("v-ok", verdict === "ok"); at.classList.toggle("v-wrong", verdict === "wrong");
+  if (at !== li) $("input[data-note]", at).value = note;
+  $(".vst", at).textContent = verdict ? saidText(v.verdicts[id]) + (note ? " The note is saved." : "") : "Taken back. Nothing is saved for this place now.";
+  if (!verdict && old && at === li) $(`button[data-v="${old.verdict}"]`, li).focus({ preventScroll: true });
+}
+
+// ---- bars written out by hand: the job option "fixes", {"P2:5": "F3/1 A3/1 | F3/2"} ----
+const TICKS = 20160;          // one quarter: whole numbers for halves down to 1/64, thirds, fifths, sevenths
+const gcd = (a, b) => b ? gcd(b, a % b) : a;
+const quarters = t => { const g = gcd(t, TICKS); return t / g + (g === TICKS ? "" : "/" + TICKS / g); };
+
+// The reading of a bar ("0:F3/1 0:A3/1 1:F3/1", all voices mixed, the higher note first) as a
+// line of the notation, one voice per layer. Notes that start together and are equally
+// long are a chord; on a staff with two voices the top note is the upper voice instead.
+// A note goes to the first voice that is free at its time, so the split is a guess.
+function draft(reading, twoVoices) {
+  const notes = [];
+  for (const tok of String(reading || "").split(/\s+/).filter(Boolean)) {
+    const m = tok.match(/^(\d+(?:\.\d+)?):([A-G][#b]{0,2}-?\d|r)\/(\d+(?:\.\d+)?)$/);
+    if (!m) return "";
+    notes.push({ t: Math.round(m[1] * TICKS), p: m[2], d: Math.round(m[3] * TICKS) });
+  }
+  if (notes.some(n => n.d <= 0)) return "";
+  const voices = [];
+  for (const t of [...new Set(notes.map(n => n.t))].sort((x, y) => x - y)) {
+    const stacks = [];
+    for (const n of notes.filter(n => n.t === t)) {
+      const s = n.p === "r" ? null : stacks.find((s, k) => s.d === n.d && s.p[0] !== "r" && !(twoVoices && k === 0));
+      if (s) s.p.unshift(n.p); else stacks.push({ d: n.d, p: [n.p] });
+    }
+    const free = voices.filter(vc => vc.end <= t);
+    for (const s of stacks) {
+      let vc = free.shift();
+      if (!vc) voices.push(vc = { end: 0, out: [] });
+      if (vc.end < t) vc.out.push(`s/${quarters(t - vc.end)}`);
+      vc.out.push(`${s.p.join("+")}/${quarters(s.d)}`);
+      vc.end = t + s.d;
+    }
+  }
+  const end = Math.max(0, ...voices.map(vc => vc.end));
+  for (const vc of voices) if (vc.end < end) vc.out.push(`s/${quarters(end - vc.end)}`);
+  return voices.map(vc => vc.out.join(" ")).join(" | ");
+}
+
+// What is wrong with a line of the notation, in words; "" if it can be read. The same
+// rules as omrpipe/fix.py, so that a slip shows here and not only after the next run.
+function fixError(text) {
+  const tokens = text.split("|").flatMap(c => c.split(/\s+/).filter(Boolean));
+  if (!tokens.length) return "Write at least one note, for example F3/1.";
+  for (const tok of tokens) {
+    const m = tok.match(/^(\S+?)\/(\d+)(?:\/(\d+))?~?$/);
+    if (!m) return `“${tok}” is not a pitch and a length, like F#4/1 or r/1/2.`;
+    if (!+m[2] || m[3] !== undefined && !+m[3]) return `“${tok}”: the length must be more than nothing.`;
+    if (m[1] !== "r" && m[1] !== "s") for (const p of m[1].split("+")) if (!/^[A-Ga-g][#b]{0,2}-?\d$/.test(p)) return `“${p}” is not a pitch like C4, F#3 or Bb2.`;
+  }
+  return "";
+}
+
+// how long every voice of a line is, in quarters
+const voiceLengths = text => text.split("|").map(c => c.split(/\s+/).filter(Boolean)).filter(c => c.length)
+  .map(c => +c.reduce((sum, tok) => { const m = tok.match(/\/(\d+)(?:\/(\d+))?~?$/); return sum + m[1] / (m[2] || 1); }, 0).toFixed(4));
+
+const sameFixes = (a, b) => JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(b).sort());
+const fixName = (v, key) => { const [p, bar] = key.split(":"); return `Bar ${+bar}, ${partName(v, p)}`; };
+
+// Save one bar (text) or remove it (null). The whole option is sent, so the job is asked
+// first what it has now.
+const setFix = (v, key, text) => inTurn(v, async () => {
+  const now = await api("GET", `/v1/jobs/${v.id}`, undefined, v);
+  const fixes = { ...(now.options.fixes || {}) };
+  if (text === null) delete fixes[key]; else fixes[key] = text;
+  await api("PUT", `/v1/jobs/${v.id}/options`, { fixes }, v);
+  const j = await api("GET", `/v1/jobs/${v.id}`, undefined, v);
+  if (v === V) apply(v, j);
+});
+
+async function saveFix(v, form) {
+  const input = $("input", form), st = $(".fst", form), key = form.dataset.key;
+  const text = input.value.replace(/\s*\|\s*/g, " | ").replace(/\s+/g, " ").trim(), err = fixError(text);
+  st.className = "fst" + (err ? " bad" : "");
+  if (err) { st.textContent = err; return input.focus(); }
+  st.textContent = "Saving …";
+  try { await setFix(v, key, text); }
+  catch (e) {
+    if (e.status === 401 || e.name === "AbortError") return fail(v, e);
+    st.className = "fst bad";
+    st.textContent = "Not saved. " + (e instanceof TypeError ? "The service does not answer." : cap(e.message) + ".");
+    return;
+  }
+  if (v !== V) return;
+  input.value = text;
+  const len = voiceLengths(text);
+  st.textContent = "Saved. Press “Run again” at the top of the page to build the score with it."
+    + (new Set(len).size > 1 ? ` The voices are not equally long: ${len.join(" and ")} quarters.` : "");
+  drawFixes(v, `${fixName(v, key)} is saved.`);
+}
+
+async function dropFix(v, key) {
+  const all = $$("#fixlist button[data-unfix]"), at = all.findIndex(b => b.dataset.unfix === key);
+  try { await setFix(v, key, null); }
+  catch (e) {
+    if (e.status === 401 || e.name === "AbortError") return fail(v, e);
+    $("#fixsay").className = "bad";
+    $("#fixsay").textContent = "Not removed. " + (e instanceof TypeError ? "The service does not answer." : cap(e.message) + ".");
+    return;
+  }
+  if (v !== V) return;
+  drawFixes(v, `${fixName(v, key)} is removed.`);
+  const left = $$("#fixlist button[data-unfix]");            // the button is gone: the focus goes to its neighbour
+  const next = left[Math.min(at, left.length - 1)] || $("#fixtop");
+  next.focus({ preventScroll: !left.length });
+}
+
+// The bars written out by hand, each with a way to remove it, and whether the score has them.
+function drawFixes(v, done = "") {
+  const fixes = v.j.options.fixes || {}, built = (v.j.outputs.length && v.built) || {}, same = sameFixes(fixes, built);
+  const num = k => k.match(/\d+/g).map(Number), keys = Object.keys(fixes).sort((x, y) => num(x)[0] - num(y)[0] || num(x)[1] - num(y)[1]);
+  const refused = key => { for (const i of v.review ? v.review.items : []) for (const r of i.reasons) if (r.code === "asm.fix_not_applied" && String(r.detail).includes(`'${key}'`)) return r.detail; };
+  $("#byhand").hidden = !keys.length && same && !done;
+  $("#fixlist").innerHTML = keys.map(k => {
+    const state = built[k] === undefined ? "Not in the score yet." : built[k] !== fixes[k] ? "The score has an older line for this bar."
+      : refused(k) ? `<span class="bad">Could not be used: ${esc(refused(k))}.</span>` : "In the score.";
+    return `<li class="row"><strong>${esc(fixName(v, k))}</strong> <code>${esc(fixes[k])}</code> <span class="muted">${state}</span>
+      <button data-unfix="${esc(k)}" aria-label="Remove ${esc(fixName(v, k))}">Remove</button></li>`;
+  }).join("");
+  $("#fixsay").className = "";
+  $("#fixsay").textContent = (done ? done + " " : "") + (!same ? "The score does not have these changes yet. Press “Run again” at the top of the page."
+    : keys.some(refused) ? "The last run had " + (keys.length === 1 ? "this line, but could not use it." : "these lines, but could not use all of them.")
+    : keys.length ? "The score was built with " + (keys.length === 1 ? "this bar." : "these bars.") : "No bar is written out by hand now.");
+  // every bar of the list that has its field: is the line in it the saved one or a start?
+  for (const f of $$("#items form[data-key]")) $(".fwhat", f).textContent = fixes[f.dataset.key] ? KEPT : DRAFT;
 }
 
 // ---- what was found on the pages -----------------------------------------------
@@ -640,8 +900,8 @@ function show(v, id) {
 
 function toItem(v, id) {
   if (!$(`#it-${CSS.escape(id)}`)) {            // hidden by a filter: show all again
-    v.f = { part: "", page: "", doubt: false };
-    $("#fpart").value = ""; $("#fpage").value = ""; $("#fdoubt").checked = false;
+    v.f = { part: "", page: "", doubt: false, fresh: false };
+    $("#fpart").value = ""; $("#fpage").value = ""; $("#fdoubt").checked = false; $("#ffresh").checked = false;
     v.limit = Math.max(v.limit, v.review.items.findIndex(i => i.id === id) + 1);
     fillItems(v);
   }
