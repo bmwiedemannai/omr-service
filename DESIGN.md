@@ -60,8 +60,9 @@ Everything ran locally into the session's scratch folder; nothing in the reposit
    0.2–0.5 on unseen prints). It becomes an optional, gated third opinion.
 3. **Audiveris and gamera-omr need flat pages; homr does not.**
 4. **Two photos read by the same engine are not independent evidence.** On the two BGA scans homr was
-   wrong in both in 319 bars where 27 would be expected by chance (`work/corpus/bga2_vs_bga.md`). A
-   second engine is: bars where two engines agreed were wrong 0 times in 2,722 (`orch_consensus.py`).
+   wrong in both in 319 bars where 27 would be expected by chance (`work/corpus/bga2_vs_bga.md`).
+   A second engine helps far more: bars where two engines agreed were wrong 0 times in 2,722
+   (`orch_consensus.py`). `bench/grouping/` has the full comparison.
 5. **The E11 checker has limits that matter here.** Its risk numbers are calibrated on BWV 248 only.
    It reports bars with chords or two voices on a staff as clean without checking their pitches
    (`e11_homr_check.py:1269,1310-1316`), and it assumes one clef per voice for a whole run. Your
@@ -151,17 +152,27 @@ Notes on the stages that the trial showed to matter:
 - **How the winner is chosen.** Among whole-bar readings only; a bar is never stitched together from
   pieces of different readings. The one recorded attempt at a constructed bar fixed 1 bar and broke
   11 (`merge.py:81-85`).
-- **Grouping with takes.** The engine is the voting unit and its takes share that vote, exactly as
-  `merge.tally` treats two scans of one edition. Ties go to homr, then Audiveris, then gamera-omr,
-  then the lower take number, so the order is total.
+- **Grouping with takes.** The engine is the voting unit: each engine first settles its own reading
+  of a bar across its takes, then the engines vote. This is not what `merge.tally` does (with the
+  same number of takes per engine that is a flat vote), so the vote is written anew. Measured in
+  `bench/grouping/`: when homr is wrong on one take it is wrong on the other in 65–86 % of the cases
+  and gives the same wrong bar in half or more of them.
+  - Where an engine's takes disagree, the take that another engine agrees with is that engine's
+    reading; only then take quality and take number decide. On the BWV readings this removed 58 of
+    226 wrong winners compared with "first take wins".
+  - Ties between engines go to homr, then Audiveris, then gamera-omr. With two engines the second
+    one therefore never overrules homr; its work is to break ties between homr's takes and to flag.
   - A homr reading that E11 flags with a recommended kind is dropped if another reading remains.
-  - Audiveris and gamera-omr readings of a part only vote if they agree with the result in at least
-    80 % of its bars (the gate in `merge_mvt.py`). A gated-out engine is reported.
+  - Audiveris and gamera-omr readings of a part only vote and flag if they agree with the result in
+    at least 80 % of its bars (the gate in `merge_mvt.py`). A weak second engine flags a fifth to a
+    third of the correct bars, which makes the list useless. A gated-out engine is reported.
 - **Risk of a bar** (probability the chosen reading is wrong):
   - Start from E11's `bar_risk()` for the supporting homr reading; over several takes use the median.
   - Raise it where homr's self-check fires (a note without a notehead of its own, a pitch that does
     not match its notehead's height, a low decoder probability) or where Audiveris gave a low grade.
-  - Multiply only across engines that support the winner, never across takes.
+  - Agreement of a second engine lowers the risk, agreement of a second take of the same engine
+    does not. The factor is fitted on the bench, not assumed: engines fail in the same bars more
+    often than chance (129 against 31 expected on the BWV readings), though rarely the same way.
   - If engines disagree, the risk is at least the disagreement rate.
   - A bar E11 could not really check (chords, two voices, no supporting reading) is `unverified`
     unless a second engine agrees, and `unverified` bars are always listed.
@@ -268,7 +279,7 @@ offered upstream.
 | H4 | Move sheetscan's additions into homr proper: schema-valid element order with one `<attributes>` element per place (done on branch `omr-service`), octave clefs with a confidence (and fix the false positive seen on Ännchen), tuplet repair. Part names are not homr's to know; the assemble stage sets them. | One reader for the service and for sheetscan; no monkey-patching. M1 |
 | H5 | Export the music-ink mask of the page, and the dewarped staff strips at full resolution. | Clean text bands for the lyric reading (M3); flat input for Audiveris and gamera-omr on photos (M6). |
 | H6 | Report barline types with a confidence. | The phantom double barline in Ännchen bar 12. M2 |
-| H7 | Try upstream's newer model and its printed-accidentals output on the bench before rebasing the local branch. | The local branch is about ten commits behind; adopt only if the bench improves. M0 |
+| H7 | Try upstream's newer model on the bench before rebasing the local branch. **Done: not adopted.** Upstream (104 commits ahead, model 617) reads the six photos worse: Ännchen 177 of 241 voice-line notes (durations doubled in two-voice chords), the three-staff system still not read, extra bars on a Vaccai page. It does fix the phantom note in Ännchen bar 5. Try again when upstream changes. | Adopt only if the bench improves. M0 |
 
 **E11 checker** (`partitur/BWV248/gemeinfrei/scripts/e11_homr_check.py`, farm engine `e11-check`)
 | # | Change | Why |
