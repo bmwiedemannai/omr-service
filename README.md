@@ -58,7 +58,10 @@ sudo -u omr-service omr-service --new-token anna
 ```
 
 It runs as the user `omr-service`, listens on 127.0.0.1:8770, keeps everything below
-`/var/lib/omr-service` and is set up in `/etc/omr-service/omr-service.conf`.
+`/var/lib/omr-service` and is set up in `/etc/omr-service/omr-service.conf`. To reach
+it from other hosts, set `bind = 0.0.0.0` there (in a trusted network; otherwise put a
+reverse proxy with TLS in front) and open the port:
+`firewall-cmd --permanent --add-service=omr-service && firewall-cmd --reload`.
 
 **From a checkout**, for one person with their own engine checkouts or a music-farm:
 the next section. `make verovio` fetches the toolkit of the score view (it is not in

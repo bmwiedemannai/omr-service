@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<service>
+  <short>omr-service</short>
+  <description>omr-service: photos of sheet music to MusicXML and LilyPond (web page and HTTP API)</description>
+  <port protocol="tcp" port="8770"/>
+</service>

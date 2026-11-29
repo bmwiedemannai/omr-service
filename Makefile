@@ -5,6 +5,7 @@ SYSCONFDIR ?= /etc
 UNITDIR ?= $(PREFIX)/lib/systemd/system
 USERUNITDIR ?= $(PREFIX)/lib/systemd/user
 SYSUSERSDIR ?= $(PREFIX)/lib/sysusers.d
+FIREWALLDDIR ?= $(PREFIX)/lib/firewalld/services
 SHAREDIR := $(PREFIX)/share/omr-service
 # this project's branch of homr, which the package brings along as source
 HOMR_SRC ?= ../homr-omr-service
@@ -41,6 +42,7 @@ install:
 	install -D -m 644 dist/omr-service.user.service $(DESTDIR)$(USERUNITDIR)/omr-service.service
 	install -D -m 644 dist/omr-service.service $(DESTDIR)$(UNITDIR)/omr-service.service
 	install -D -m 644 dist/omr-service.sysusers $(DESTDIR)$(SYSUSERSDIR)/omr-service.conf
+	install -D -m 644 dist/omr-service-firewalld.xml $(DESTDIR)$(FIREWALLDDIR)/omr-service.xml
 	install -D -m 640 dist/omr-service.conf $(DESTDIR)$(SYSCONFDIR)/omr-service/omr-service.conf
 	install -D -m 755 dist/omr-service-setup $(DESTDIR)$(PREFIX)/bin/omr-service-setup
 	install -D -m 644 dist/homr-requirements.txt $(DESTDIR)$(SHAREDIR)/homr-requirements.txt

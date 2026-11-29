@@ -50,6 +50,7 @@ Recommends:     urw-base35-fonts-NimbusSans
 Recommends:     urw-base35-fonts-NimbusMonoPS
 # stages with run = farm
 Suggests:       music-farm
+Suggests:       firewalld
 BuildArch:      noarch
 
 %description
@@ -69,6 +70,8 @@ As a system service:
                                            a few minutes, needs the network)
   * sudo -u omr-service omr-service --new-token NAME     prints the user's token
   * http://127.0.0.1:8770/ ; settings in /etc/omr-service/omr-service.conf
+  * for other hosts: bind = 0.0.0.0 there (or a reverse proxy with TLS), then
+    firewall-cmd --permanent --add-service=omr-service && firewall-cmd --reload
 
 For one user, with their own engine checkouts or a music-farm: copy
 %{_docdir}/%{name}/omr-service.conf.example to ~/.config/omr-service/omr-service.conf
@@ -84,7 +87,7 @@ tar -xzf %{SOURCE1} -C engines
 
 %install
 %make_install UNITDIR=%{_unitdir} USERUNITDIR=%{_userunitdir} SYSUSERSDIR=%{_sysusersdir} \
-    SYSCONFDIR=%{_sysconfdir} DOCDIR=%{_docdir}/%{name}
+    SYSCONFDIR=%{_sysconfdir} DOCDIR=%{_docdir}/%{name} FIREWALLDDIR=%{_prefix}/lib/firewalld/services
 install -d %{buildroot}%{_sbindir}
 ln -s service %{buildroot}%{_sbindir}/rcomr-service
 
@@ -122,5 +125,8 @@ make check
 %{_unitdir}/omr-service.service
 %{_userunitdir}/omr-service.service
 %{_sysusersdir}/omr-service.conf
+%dir %{_prefix}/lib/firewalld
+%dir %{_prefix}/lib/firewalld/services
+%{_prefix}/lib/firewalld/services/omr-service.xml
 
 %changelog
