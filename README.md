@@ -130,7 +130,8 @@ Recorded:
 
 | File | What |
 |---|---|
-| [pipeline@38e620987d](bench/results/pipeline@38e620987d-homr@2ea28773f2-e11@250308c61a.md) | homr with layout, assemble, the checker and review on all 23 cases: what the service returns for one page, and how well the bars with a sign of doubt match the wrong bars. |
+| [pipeline@d5333199c3](bench/results/pipeline@d5333199c3-homr@c6c0e7d367-e11@250308c61a-aud@2ada0dad54.md) | Everything the service does to one page (homr with all its options, text, Audiveris, assemble, the checker, review) on all 26 cases. Of 56 wrong staff-bars 53 carry a sign of doubt, and so do 78 of 370 right ones; of the 295 bars without a sign 3 are wrong. Its last section says how often a bar with each risk level and each reason is wrong. |
+| [pipeline@38e620987d](bench/results/pipeline@38e620987d-homr@2ea28773f2-e11@250308c61a.md) | The state after milestone 2: homr with layout, assemble, the checker and review on 23 cases. |
 | [homr@47a7dbf7df](bench/results/homr@47a7dbf7df.md) | The local homr branch on all 23 cases. Ännchen: 236 of 236 printed noteheads plus one phantom, 240 of 241 voice-line notes. |
 | [homr@5949126502](bench/results/homr@5949126502.md) | The branch before the element-order change; same notes. |
 | [homr@e719508810](bench/results/homr@e719508810.md) | Upstream homr with its newer model on the six photos: worse (Ännchen 177 of 241), so not adopted. |
@@ -173,8 +174,9 @@ What each milestone of [DESIGN.md](DESIGN.md) came to. Numbers are from the benc
   from the page and are marked as read once (the title is read "Annden von Tharau").
   Open: only German and English models are installed here; no second text reading.
 - **4 Second reader: done as a check, not as a vote.** Audiveris confirms or questions
-  bars where it agrees with homr in 80 % of a part's bars. Of 153 part-bars it confirmed
-  on the bench none is wrong. On flat pages it confirms most bars (40 of 40 on the clean
+  bars where it agrees with homr in 80 % of a part's bars. Of the 153 part-bars it
+  confirmed on pages with a truth none is wrong, and where it sees more staffs in a
+  system than homr, the parts homr did not read there are listed first. On flat pages it confirms most bars (40 of 40 on the clean
   chorale page); on phone photos it does not pass the gate. It never replaces a bar:
   the grouping test showed that takes of one reader repeat their errors, and with two
   readers there is no majority. Open: the Audiveris patches A1 to A4, a second reading
@@ -196,6 +198,10 @@ What each milestone of [DESIGN.md](DESIGN.md) came to. Numbers are from the benc
   reading; verdicts are stored; Makefile, systemd user unit and RPM spec (installed
   into a scratch root, the RPM not built). Open: a score view in the browser (needs the
   Verovio toolkit, which is not installed), the refit of the risk numbers.
+
+The list as a whole: the risk levels are in the right order (1 %, 13 %, 17 %, 59 %,
+65 % and 100 % of the bars with risk 0, 0.1, 0.3, 0.4, 0.6 and 0.9 are wrong), but they
+are still levels, not probabilities.
 
 Weak spots that the numbers show: full-score pages with many staffs (157 of 213 and
 178 of 231 notes; the first system of each is read with too few staffs, which the

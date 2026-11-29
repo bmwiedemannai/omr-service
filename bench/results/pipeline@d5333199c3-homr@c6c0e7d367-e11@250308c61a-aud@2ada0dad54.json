@@ -1,0 +1,7393 @@
+{
+ "engine": "pipeline@d5333199c3-homr@c6c0e7d367-e11@250308c61a-aud@2ada0dad54",
+ "results": [
+  {
+   "expect": {
+    "bars": [
+     24,
+     [
+      24
+     ],
+     true
+    ],
+    "clefs": [
+     [
+      "G2",
+      "F4"
+     ],
+     [
+      "G2",
+      "F4"
+     ],
+     true
+    ],
+    "key": [
+     "-2",
+     [
+      "-2"
+     ],
+     true
+    ],
+    "pieces": [
+     1,
+     null,
+     null
+    ],
+    "staves": [
+     2,
+     2,
+     true
+    ],
+    "systems": [
+     4,
+     [
+      4
+     ],
+     true
+    ],
+    "time": [
+     "3/4",
+     [
+      "3/4"
+     ],
+     true
+    ]
+   },
+   "found": {
+    "bars": [
+     24,
+     24
+    ],
+    "clef_changes": 0,
+    "clefs": [
+     "G2",
+     "F4"
+    ],
+    "key": [
+     "-2"
+    ],
+    "notes_without_position": 0,
+    "part_names": [
+     "Sopran / Alt",
+     "Tenor / Baß"
+    ],
+    "parts": 2,
+    "pitched_notes": 241,
+    "staves": 2,
+    "staves_per_part": [
+     1,
+     1
+    ],
+    "systems": [
+     4,
+     4
+    ],
+    "time": [
+     "3/4"
+    ],
+    "unusual_barlines": [
+     [
+      12,
+      "heavy-heavy"
+     ]
+    ]
+   },
+   "lyrics": {
+    "letters": {
+     "matched": 796,
+     "percent": 99.1,
+     "truth": 803
+    },
+    "syllables": {
+     "right": 223,
+     "truth": 240
+    },
+    "verses": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "words": {
+     "matched": 151,
+     "percent": 87.8,
+     "truth": 172
+    }
+   },
+   "name": "aennchen",
+   "review": {
+    "by_code": {
+     "asm.shared_notehead": [
+      0,
+      1
+     ],
+     "e11.phantom_note": [
+      1,
+      1
+     ],
+     "e11.pitch_step": [
+      0,
+      1
+     ],
+     "e11.unread_acc": [
+      0,
+      1
+     ],
+     "e11.unsure": [
+      1,
+      36
+     ],
+     "homr.head_shared": [
+      1,
+      3
+     ],
+     "homr.pitch_off_head": [
+      1,
+      4
+     ],
+     "homr.pitch_unsure": [
+      1,
+      1
+     ],
+     "homr.rhythm_unsure": [
+      0,
+      2
+     ],
+     "vote.single_reading": [
+      1,
+      47
+     ]
+    },
+    "by_risk": {
+     "0.0": [
+      0,
+      37
+     ],
+     "0.1": [
+      0,
+      5
+     ],
+     "0.3": [
+      0,
+      4
+     ],
+     "0.4": [
+      0,
+      1
+     ],
+     "0.9": [
+      1,
+      0
+     ]
+    },
+    "checked_by_detector": 48,
+    "confirmed_by_second_reader": 0,
+    "flagged_by_detector": 4,
+    "items": 62,
+    "other": [
+     {
+      "bar": null,
+      "codes": [
+       "engine.gated_out"
+      ]
+     },
+     {
+      "bar": null,
+      "codes": [
+       "engine.gated_out"
+      ]
+     },
+     {
+      "bar": null,
+      "codes": [
+       "text.title_unverified"
+      ]
+     },
+     {
+      "bar": 1,
+      "codes": [
+       "lyrics.unknown_word"
+      ]
+     },
+     {
+      "bar": 1,
+      "codes": [
+       "lyrics.unknown_word"
+      ]
+     },
+     {
+      "bar": 1,
+      "codes": [
+       "lyrics.unknown_word"
+      ]
+     },
+     {
+      "bar": 7,
+      "codes": [
+       "lyrics.unknown_word"
+      ]
+     },
+     {
+      "bar": 13,
+      "codes": [
+       "lyrics.unknown_word"
+      ]
+     },
+     {
+      "bar": 13,
+      "codes": [
+       "lyrics.unknown_word"
+      ]
+     },
+     {
+      "bar": 13,
+      "codes": [
+       "lyrics.unknown_word"
+      ]
+     }
+    ],
+    "right_bars": 47,
+    "right_bars_with_risk": 10,
+    "top": [
+     {
+      "bar": 5,
+      "codes": [
+       "e11.phantom_note",
+       "homr.head_shared",
+       "homr.pitch_off_head",
+       "homr.pitch_unsure"
+      ],
+      "part": "P2",
+      "risk": 0.9
+     },
+     {
+      "bar": 24,
+      "codes": [
+       "e11.pitch_step",
+       "homr.rhythm_unsure"
+      ],
+      "part": "P2",
+      "risk": 0.4
+     },
+     {
+      "bar": 12,
+      "codes": [
+       "attr.barline_unsure",
+       "attr.barline_unusual"
+      ],
+      "part": null,
+      "risk": 0.3
+     },
+     {
+      "bar": 1,
+      "codes": [
+       "e11.unread_acc"
+      ],
+      "part": "P1",
+      "risk": 0.3
+     },
+     {
+      "bar": 6,
+      "codes": [
+       "e11.phantom_note"
+      ],
+      "part": "P1",
+      "risk": 0.3
+     }
+    ],
+    "with_risk": 12,
+    "wrong_bars": 1,
+    "wrong_bars_with_risk": 1
+   },
+   "truth": {
+    "differences": [
+     {
+      "bar": 5,
+      "extra": [
+       "0:A3/1"
+      ],
+      "missing": [],
+      "staff": 2
+     }
+    ],
+    "f1": 0.9979,
+    "f1_with_duration": 0.9979,
+    "line_notes_right": 240,
+    "line_notes_truth": 241,
+    "lines": [
+     {
+      "bars_differing": [],
+      "extra_voice_notes": 0,
+      "f1": 1.0,
+      "line": "upper",
+      "notes_read": 60,
+      "notes_truth": 60,
+      "right": 60,
+      "staff": 1
+     },
+     {
+      "bars_differing": [],
+      "extra_voice_notes": 0,
+      "f1": 1.0,
+      "line": "lower",
+      "notes_read": 61,
+      "notes_truth": 61,
+      "right": 61,
+      "staff": 1
+     },
+     {
+      "bars_differing": [
+       5
+      ],
+      "extra_voice_notes": 0,
+      "f1": 0.9833,
+      "line": "upper",
+      "notes_read": 60,
+      "notes_truth": 60,
+      "right": 59,
+      "staff": 2
+     },
+     {
+      "bars_differing": [],
+      "extra_voice_notes": 0,
+      "f1": 1.0,
+      "line": "lower",
+      "notes_read": 60,
+      "notes_truth": 60,
+      "right": 60,
+      "staff": 2
+     }
+    ],
+    "noteheads_read": 237,
+    "noteheads_truth": 236,
+    "right": 236,
+    "right_with_duration": 236,
+    "staves": [
+     {
+      "bars_read": 24,
+      "bars_truth": 24,
+      "f1": 1.0,
+      "f1_with_duration": 1.0,
+      "noteheads_read": 119,
+      "noteheads_truth": 119,
+      "right": 119,
+      "right_with_duration": 119,
+      "staff": 1
+     },
+     {
+      "bars_read": 24,
+      "bars_truth": 24,
+      "f1": 0.9957,
+      "f1_with_duration": 0.9957,
+      "noteheads_read": 118,
+      "noteheads_truth": 117,
+      "right": 117,
+      "right_with_duration": 117,
+      "staff": 2
+     }
+    ],
+    "staves_read": 2,
+    "staves_truth": 2
+   }
+  },
+  {
+   "expect": {
+    "bars": [
+     13,
+     [
+      13
+     ],
+     true
+    ],
+    "key": [
+     "1",
+     [
+      "1"
+     ],
+     true
+    ],
+    "pieces": [
+     1,
+     null,
+     null
+    ],
+    "systems": [
+     3,
+     [
+      1,
+      2
+     ],
+     false
+    ],
+    "time": [
+     "4/4",
+     [
+      "4/4"
+     ],
+     true
+    ]
+   },
+   "found": {
+    "bars": [
+     13,
+     13,
+     13
+    ],
+    "clef_changes": 3,
+    "clefs": [
+     "G2",
+     "G2",
+     "F4"
+    ],
+    "key": [
+     "1"
+    ],
+    "notes_without_position": 0,
+    "part_names": [
+     "Sopran",
+     "Voice",
+     "Tenor"
+    ],
+    "parts": 3,
+    "pitched_notes": 144,
+    "staves": 3,
+    "staves_per_part": [
+     1,
+     1,
+     1
+    ],
+    "systems": [
+     2,
+     1,
+     2
+    ],
+    "time": [
+     "4/4"
+    ],
+    "unusual_barlines": [
+     [
+      4,
+      "repeat-backward"
+     ]
+    ]
+   },
+   "name": "all-mein-gedanken",
+   "review": {
+    "checked_by_detector": 26,
+    "confirmed_by_second_reader": 4,
+    "flagged_by_detector": 7,
+    "items": 51,
+    "other": [
+     {
+      "bar": 5,
+      "codes": [
+       "layout.staff_count_changes"
+      ]
+     },
+     {
+      "bar": 1,
+      "codes": [
+       "attr.time_uncertain"
+      ]
+     },
+     {
+      "bar": null,
+      "codes": [
+       "vote.second_reader_layout"
+      ]
+     },
+     {
+      "bar": null,
+      "codes": [
+       "vote.second_reader_layout"
+      ]
+     },
+     {
+      "bar": null,
+      "codes": [
+       "engine.gated_out"
+      ]
+     },
+     {
+      "bar": null,
+      "codes": [
+       "engine.gated_out"
+      ]
+     },
+     {
+      "bar": null,
+      "codes": [
+       "text.title_unverified"
+      ]
+     },
+     {
+      "bar": 4,
+      "codes": [
+       "attr.barline_unusual"
+      ]
+     },
+     {
+      "bar": 7,
+      "codes": [
+       "layout.system_disputed",
+       "vote.single_reading"
+      ]
+     },
+     {
+      "bar": 9,
+      "codes": [
+       "layout.system_disputed",
+       "vote.single_reading"
+      ]
+     },
+     {
+      "bar": 11,
+      "codes": [
+       "layout.system_disputed",
+       "vote.single_reading"
+      ]
+     },
+     {
+      "bar": 12,
+      "codes": [
+       "layout.system_disputed",
+       "vote.single_reading"
+      ]
+     },
+     {
+      "bar": 13,
+      "codes": [
+       "layout.system_disputed",
+       "vote.single_reading"
+      ]
+     },
+     {
+      "bar": 10,
+      "codes": [
+       "layout.system_disputed",
+       "vote.single_reading"
+      ]
+     },
+     {
+      "bar": 11,
+      "codes": [
+       "layout.system_disputed",
+       "vote.single_reading"
+      ]
+     },
+     {
+      "bar": null,
+      "codes": [
+       "image.retake_suggested"
+      ]
+     }
+    ],
+    "top": [
+     {
+      "bar": 5,
+      "codes": [
+       "layout.part_not_read"
+      ],
+      "part": "P2",
+      "risk": 0.6
+     },
+     {
+      "bar": 6,
+      "codes": [
+       "layout.part_not_read"
+      ],
+      "part": "P2",
+      "risk": 0.6
+     },
+     {
+      "bar": 7,
+      "codes": [
+       "layout.part_not_read"
+      ],
+      "part": "P2",
+      "risk": 0.6
+     },
+     {
+      "bar": 8,
+      "codes": [
+       "layout.part_not_read"
+      ],
+      "part": "P2",
+      "risk": 0.6
+     },
+     {
+      "bar": 9,
+      "codes": [
+       "layout.part_not_read"
+      ],
+      "part": "P2",
+      "risk": 0.6
+     }
+    ],
+    "with_risk": 24
+   }
+  },
+  {
+   "expect": {
+    "bars": [
+     16,
+     [
+      16
+     ],
+     true
+    ],
+    "clefs": [
+     [
+      "G2",
+      "G2",
+      "F4"
+     ],
+     [
+      "G2",
+      "G2",
+      "F4"
+     ],
+     true
+    ],
+    "key": [
+     "0",
+     [
+      "0"
+     ],
+     true
+    ],
+    "pieces": [
+     1,
+     null,
+     null
+    ],
+    "staves": [
+     3,
+     3,
+     true
+    ],
+    "systems": [
+     4,
+     [
+      4
+     ],
+     true
+    ],
+    "time": [
+     "4/4",
+     [
+      "4/4"
+     ],
+     true
+    ]
+   },
+   "found": {
+    "bars": [
+     16,
+     16
+    ],
+    "clef_changes": 0,
+    "clefs": [
+     "G2",
+     "G2",
+     "F4"
+    ],
+    "key": [
+     "0"
+    ],
+    "notes_without_position": 0,
+    "part_names": [
+     "Voice",
+     "Piano"
+    ],
+    "parts": 2,
+    "pitched_notes": 166,
+    "staves": 3,
+    "staves_per_part": [
+     1,
+     2
+    ],
+    "systems": [
+     4,
+     4
+    ],
+    "time": [
+     "4/4"
+    ],
+    "unusual_barlines": []
+   },
+   "name": "vaccai-1",
+   "review": {
+    "checked_by_detector": 32,
+    "confirmed_by_second_reader": 0,
+    "flagged_by_detector": 5,
+    "items": 48,
+    "other": [
+     {
+      "bar": null,
+      "codes": [
+       "vote.second_reader_layout"
+      ]
+     },
+     {
+      "bar": null,
+      "codes": [
+       "vote.second_reader_layout"
+      ]
+     },
+     {
+      "bar": null,
+      "codes": [
+       "vote.second_reader_layout"
+      ]
+     },
+     {
+      "bar": null,
+      "codes": [
+       "vote.second_reader_layout"
+      ]
+     },
+     {
+      "bar": null,
+      "codes": [
+       "text.title_unverified"
+      ]
+     },
+     {
+      "bar": null,
+      "codes": [
+       "image.retake_suggested"
+      ]
+     }
+    ],
+    "top": [
+     {
+      "bar": 14,
+      "codes": [
+       "e11.rhythm",
+       "homr.rhythm_unsure"
+      ],
+      "part": "P1",
+      "risk": 0.4
+     },
+     {
+      "bar": 3,
+      "codes": [
+       "e11.rhythm"
+      ],
+      "part": "P1",
+      "risk": 0.3
+     },
+     {
+      "bar": 10,
+      "codes": [
+       "e11.missed_note"
+      ],
+      "part": "P1",
+      "risk": 0.3
+     },
+     {
+      "bar": 7,
+      "codes": [
+       "e11.missed_note",
+       "e11.unread_acc"
+      ],
+      "part": "P2",
+      "risk": 0.3
+     },
+     {
+      "bar": 10,
+      "codes": [
+       "homr.head_shared",
+       "homr.pitch_off_head"
+      ],
+      "part": "P2",
+      "risk": 0.3
+     }
+    ],
+    "with_risk": 13
+   }
+  },
+  {
+   "expect": {
+    "bars": [
+     17,
+     [
+      17
+     ],
+     true
+    ],
+    "clefs": [
+     [
+      "G2",
+      "G2",
+      "F4"
+     ],
+     [
+      "G2",
+      "G2",
+      "F4"
+     ],
+     true
+    ],
+    "key": [
+     "1",
+     [
+      "1"
+     ],
+     true
+    ],
+    "pieces": [
+     1,
+     null,
+     null
+    ],
+    "staves": [
+     3,
+     3,
+     true
+    ],
+    "systems": [
+     4,
+     [
+      4
+     ],
+     true
+    ],
+    "time": [
+     "6/8",
+     [
+      "6/8"
+     ],
+     true
+    ]
+   },
+   "found": {
+    "bars": [
+     17,
+     17
+    ],
+    "clef_changes": 0,
+    "clefs": [
+     "G2",
+     "G2",
+     "F4"
+    ],
+    "key": [
+     "1"
+    ],
+    "notes_without_position": 0,
+    "part_names": [
+     "Voice",
+     "Piano"
+    ],
+    "parts": 2,
+    "pitched_notes": 271,
+    "staves": 3,
+    "staves_per_part": [
+     1,
+     2
+    ],
+    "systems": [
+     4,
+     4
+    ],
+    "time": [
+     "6/8"
+    ],
+    "unusual_barlines": []
+   },
+   "name": "vaccai-terzen",
+   "review": {
+    "checked_by_detector": 17,
+    "confirmed_by_second_reader": 17,
+    "flagged_by_detector": 1,
+    "items": 27,
+    "other": [
+     {
+      "bar": null,
+      "codes": [
+       "lyrics.no_staff"
+      ]
+     },
+     {
+      "bar": null,
+      "codes": [
+       "engine.gated_out"
+      ]
+     },
+     {
+      "bar": null,
+      "codes": [
+       "text.title_unverified"
+      ]
+     }
+    ],
+    "top": [
+     {
+      "bar": 2,
+      "codes": [
+       "e11.missed_note",
+       "vote.two_readers_agree"
+      ],
+      "part": "P1",
+      "risk": 0.3
+     },
+     {
+      "bar": 12,
+      "codes": [
+       "homr.pitch_off_head",
+       "vote.two_readers_agree"
+      ],
+      "part": "P1",
+      "risk": 0.1
+     },
+     {
+      "bar": 16,
+      "codes": [
+       "homr.head_none",
+       "vote.two_readers_agree"
+      ],
+      "part": "P1",
+      "risk": 0.1
+     },
+     {
+      "bar": 10,
+      "codes": [
+       "homr.pitch_off_head"
+      ],
+      "part": "P2",
+      "risk": 0.1
+     },
+     {
+      "bar": 16,
+      "codes": [
+       "homr.pitch_off_head"
+      ],
+      "part": "P2",
+      "risk": 0.1
+     }
+    ],
+    "with_risk": 5
+   }
+  },
+  {
+   "expect": {
+    "bars": [
+     36,
+     [
+      36
+     ],
+     true
+    ],
+    "clefs": [
+     [
+      "G2"
+     ],
+     [
+      "G2"
+     ],
+     true
+    ],
+    "key": [
+     "1",
+     [
+      "1"
+     ],
+     true
+    ],
+    "pieces": [
+     2,
+     null,
+     null
+    ],
+    "staves": [
+     1,
+     1,
+     true
+    ],
+    "systems": [
+     7,
+     [
+      7
+     ],
+     true
+    ],
+    "time": [
+     "2/4",
+     [
+      "2/4"
+     ],
+     true
+    ]
+   },
+   "found": {
+    "bars": [
+     36
+    ],
+    "clef_changes": 1,
+    "clefs": [
+     "G2"
+    ],
+    "key": [
+     "1"
+    ],
+    "notes_without_position": 0,
+    "part_names": [
+     "Voice"
+    ],
+    "parts": 1,
+    "pitched_notes": 144,
+    "staves": 1,
+    "staves_per_part": [
+     1
+    ],
+    "systems": [
+     7
+    ],
+    "time": [
+     "2/4"
+    ],
+    "unusual_barlines": [
+     [
+      20,
+      "heavy-heavy"
+     ]
+    ]
+   },
+   "name": "exercises",
+   "review": {
+    "checked_by_detector": 36,
+    "confirmed_by_second_reader": 0,
+    "flagged_by_detector": 29,
+    "items": 49,
+    "other": [
+     {
+      "bar": null,
+      "codes": [
+       "vote.second_reader_layout"
+      ]
+     },
+     {
+      "bar": null,
+      "codes": [
+       "vote.second_reader_layout"
+      ]
+     },
+     {
+      "bar": null,
+      "codes": [
+       "vote.second_reader_layout"
+      ]
+     },
+     {
+      "bar": null,
+      "codes": [
+       "engine.gated_out"
+      ]
+     },
+     {
+      "bar": 21,
+      "codes": [
+       "layout.new_piece"
+      ]
+     },
+     {
+      "bar": 21,
+      "codes": [
+       "attr.time_uncertain"
+      ]
+     },
+     {
+      "bar": 20,
+      "codes": [
+       "attr.barline_unusual"
+      ]
+     },
+     {
+      "bar": null,
+      "codes": [
+       "image.retake_suggested"
+      ]
+     }
+    ],
+    "top": [
+     {
+      "bar": 11,
+      "codes": [
+       "e11.missed_note",
+       "e11.phantom_note",
+       "e11.pitch_step",
+       "e11.rhythm",
+       "homr.pitch_off_head"
+      ],
+      "part": "P1",
+      "risk": 0.4
+     },
+     {
+      "bar": 1,
+      "codes": [
+       "e11.missed_note",
+       "e11.rhythm",
+       "e11.tie"
+      ],
+      "part": "P1",
+      "risk": 0.3
+     },
+     {
+      "bar": 3,
+      "codes": [
+       "e11.rhythm",
+       "e11.tie"
+      ],
+      "part": "P1",
+      "risk": 0.3
+     },
+     {
+      "bar": 5,
+      "codes": [
+       "e11.tie"
+      ],
+      "part": "P1",
+      "risk": 0.3
+     },
+     {
+      "bar": 6,
+      "codes": [
+       "e11.pitch_step",
+       "e11.tie"
+      ],
+      "part": "P1",
+      "risk": 0.3
+     }
+    ],
+    "with_risk": 29
+   }
+  },
+  {
+   "expect": {
+    "bars": [
+     17,
+     [
+      17
+     ],
+     true
+    ],
+    "clefs": [
+     [
+      "G2",
+      "G2",
+      "F4"
+     ],
+     [
+      "G2",
+      "G2",
+      "F4"
+     ],
+     true
+    ],
+    "key": [
+     "-2",
+     [
+      "-2"
+     ],
+     true
+    ],
+    "pieces": [
+     1,
+     null,
+     null
+    ],
+    "staves": [
+     3,
+     3,
+     true
+    ],
+    "systems": [
+     4,
+     [
+      4
+     ],
+     true
+    ],
+    "time": [
+     "6/8",
+     [
+      "6/8"
+     ],
+     true
+    ]
+   },
+   "found": {
+    "bars": [
+     17,
+     17
+    ],
+    "clef_changes": 0,
+    "clefs": [
+     "G2",
+     "G2",
+     "F4"
+    ],
+    "key": [
+     "-2"
+    ],
+    "notes_without_position": 0,
+    "part_names": [
+     "Voice",
+     "Piano"
+    ],
+    "parts": 2,
+    "pitched_notes": 334,
+    "staves": 3,
+    "staves_per_part": [
+     1,
+     2
+    ],
+    "systems": [
+     4,
+     4
+    ],
+    "time": [
+     "6/8"
+    ],
+    "unusual_barlines": []
+   },
+   "name": "vaccai-3",
+   "review": {
+    "checked_by_detector": 18,
+    "confirmed_by_second_reader": 16,
+    "flagged_by_detector": 4,
+    "items": 28,
+    "other": [
+     {
+      "bar": null,
+      "codes": [
+       "engine.gated_out"
+      ]
+     },
+     {
+      "bar": null,
+      "codes": [
+       "text.title_unverified"
+      ]
+     }
+    ],
+    "top": [
+     {
+      "bar": 14,
+      "codes": [
+       "e11.rhythm",
+       "homr.head_shared",
+       "homr.pitch_off_head"
+      ],
+      "part": "P2",
+      "risk": 0.6
+     },
+     {
+      "bar": 9,
+      "codes": [
+       "e11.unread_acc",
+       "homr.pitch_off_head"
+      ],
+      "part": "P2",
+      "risk": 0.4
+     },
+     {
+      "bar": 11,
+      "codes": [
+       "vote.engines_disagree"
+      ],
+      "part": "P1",
+      "risk": 0.3
+     },
+     {
+      "bar": 8,
+      "codes": [
+       "e11.phantom_note"
+      ],
+      "part": "P2",
+      "risk": 0.3
+     },
+     {
+      "bar": 16,
+      "codes": [
+       "e11.phantom_note"
+      ],
+      "part": "P2",
+      "risk": 0.3
+     }
+    ],
+    "with_risk": 7
+   }
+  },
+  {
+   "expect": {
+    "bars": [
+     10,
+     [
+      10
+     ],
+     true
+    ],
+    "clefs": [
+     [
+      "G2",
+      "G2",
+      "F4",
+      "F4"
+     ],
+     [
+      "G2",
+      "G2",
+      "F4",
+      "F4"
+     ],
+     true
+    ],
+    "key": [
+     "3",
+     [
+      "3"
+     ],
+     true
+    ],
+    "pieces": [
+     1,
+     null,
+     null
+    ],
+    "staves": [
+     4,
+     4,
+     true
+    ],
+    "systems": [
+     2,
+     [
+      2
+     ],
+     true
+    ],
+    "time": [
+     "4/4",
+     [
+      "4/4"
+     ],
+     true
+    ]
+   },
+   "found": {
+    "bars": [
+     10,
+     10,
+     10,
+     10
+    ],
+    "clef_changes": 0,
+    "clefs": [
+     "G2",
+     "G2",
+     "F4",
+     "F4"
+    ],
+    "key": [
+     "3"
+    ],
+    "notes_without_position": 0,
+    "part_names": [
+     "Soprano",
+     "Alto",
+     "Tenor",
+     "Bass"
+    ],
+    "parts": 4,
+    "pitched_notes": 163,
+    "staves": 4,
+    "staves_per_part": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "systems": [
+     2,
+     2,
+     2,
+     2
+    ],
+    "time": [
+     "4/4"
+    ],
+    "unusual_barlines": []
+   },
+   "name": "bwv66-clean",
+   "review": {
+    "by_code": {},
+    "by_risk": {
+     "0.0": [
+      0,
+      40
+     ]
+    },
+    "checked_by_detector": 0,
+    "confirmed_by_second_reader": 40,
+    "flagged_by_detector": 0,
+    "items": 1,
+    "other": [
+     {
+      "bar": null,
+      "codes": [
+       "text.title_unverified"
+      ]
+     }
+    ],
+    "right_bars": 40,
+    "right_bars_with_risk": 0,
+    "top": [],
+    "with_risk": 0,
+    "wrong_bars": 0,
+    "wrong_bars_with_risk": 0
+   },
+   "truth": {
+    "differences": [],
+    "f1": 1.0,
+    "f1_with_duration": 1.0,
+    "noteheads_read": 163,
+    "noteheads_truth": 163,
+    "right": 163,
+    "right_pitch": 163,
+    "right_with_duration": 163,
+    "staves": [
+     {
+      "bars_read": 10,
+      "bars_truth": 10,
+      "f1": 1.0,
+      "f1_with_duration": 1.0,
+      "noteheads_read": 36,
+      "noteheads_truth": 36,
+      "right": 36,
+      "right_pitch": 36,
+      "right_with_duration": 36,
+      "staff": 1
+     },
+     {
+      "bars_read": 10,
+      "bars_truth": 10,
+      "f1": 1.0,
+      "f1_with_duration": 1.0,
+      "noteheads_read": 42,
+      "noteheads_truth": 42,
+      "right": 42,
+      "right_pitch": 42,
+      "right_with_duration": 42,
+      "staff": 2
+     },
+     {
+      "bars_read": 10,
+      "bars_truth": 10,
+      "f1": 1.0,
+      "f1_with_duration": 1.0,
+      "noteheads_read": 44,
+      "noteheads_truth": 44,
+      "right": 44,
+      "right_pitch": 44,
+      "right_with_duration": 44,
+      "staff": 3
+     },
+     {
+      "bars_read": 10,
+      "bars_truth": 10,
+      "f1": 1.0,
+      "f1_with_duration": 1.0,
+      "noteheads_read": 41,
+      "noteheads_truth": 41,
+      "right": 41,
+      "right_pitch": 41,
+      "right_with_duration": 41,
+      "staff": 4
+     }
+    ],
+    "staves_fit": true,
+    "staves_read": 4,
+    "staves_truth": 4
+   }
+  },
+  {
+   "expect": {
+    "bars": [
+     10,
+     [
+      10
+     ],
+     true
+    ],
+    "clefs": [
+     [
+      "G2",
+      "G2",
+      "F4",
+      "F4"
+     ],
+     [
+      "G2",
+      "G2",
+      "F4",
+      "F4"
+     ],
+     true
+    ],
+    "key": [
+     "3",
+     [
+      "3"
+     ],
+     true
+    ],
+    "pieces": [
+     1,
+     null,
+     null
+    ],
+    "staves": [
+     4,
+     4,
+     true
+    ],
+    "systems": [
+     2,
+     [
+      2
+     ],
+     true
+    ],
+    "time": [
+     "4/4",
+     [
+      "4/4"
+     ],
+     true
+    ]
+   },
+   "found": {
+    "bars": [
+     10,
+     10,
+     10,
+     10
+    ],
+    "clef_changes": 0,
+    "clefs": [
+     "G2",
+     "G2",
+     "F4",
+     "F4"
+    ],
+    "key": [
+     "3"
+    ],
+    "notes_without_position": 0,
+    "part_names": [
+     "Voice",
+     "Voice",
+     "Tenor",
+     "Voice"
+    ],
+    "parts": 4,
+    "pitched_notes": 163,
+    "staves": 4,
+    "staves_per_part": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "systems": [
+     2,
+     2,
+     2,
+     2
+    ],
+    "time": [
+     "4/4"
+    ],
+    "unusual_barlines": []
+   },
+   "name": "bwv66-photo",
+   "review": {
+    "by_code": {
+     "e11.missed_note": [
+      0,
+      2
+     ],
+     "e11.phantom_note": [
+      0,
+      2
+     ],
+     "e11.pitch_odd": [
+      0,
+      2
+     ],
+     "e11.pitch_step": [
+      0,
+      1
+     ],
+     "e11.rhythm": [
+      0,
+      4
+     ],
+     "e11.unread_acc": [
+      0,
+      1
+     ],
+     "e11.unsure": [
+      0,
+      2
+     ],
+     "homr.head_none": [
+      0,
+      3
+     ],
+     "homr.pitch_off_head": [
+      0,
+      3
+     ],
+     "vote.single_reading": [
+      0,
+      40
+     ]
+    },
+    "by_risk": {
+     "0.0": [
+      0,
+      31
+     ],
+     "0.3": [
+      0,
+      6
+     ],
+     "0.4": [
+      0,
+      3
+     ]
+    },
+    "checked_by_detector": 40,
+    "confirmed_by_second_reader": 0,
+    "flagged_by_detector": 9,
+    "items": 53,
+    "other": [
+     {
+      "bar": null,
+      "codes": [
+       "vote.second_reader_layout"
+      ]
+     },
+     {
+      "bar": null,
+      "codes": [
+       "vote.second_reader_layout"
+      ]
+     },
+     {
+      "bar": null,
+      "codes": [
+       "vote.second_reader_layout"
+      ]
+     },
+     {
+      "bar": null,
+      "codes": [
+       "vote.second_reader_layout"
+      ]
+     },
+     {
+      "bar": null,
+      "codes": [
+       "vote.second_reader_layout"
+      ]
+     },
+     {
+      "bar": null,
+      "codes": [
+       "vote.second_reader_layout"
+      ]
+     },
+     {
+      "bar": null,
+      "codes": [
+       "vote.second_reader_layout"
+      ]
+     },
+     {
+      "bar": null,
+      "codes": [
+       "vote.second_reader_layout"
+      ]
+     },
+     {
+      "bar": null,
+      "codes": [
+       "engine.gated_out"
+      ]
+     },
+     {
+      "bar": null,
+      "codes": [
+       "engine.gated_out"
+      ]
+     },
+     {
+      "bar": null,
+      "codes": [
+       "engine.gated_out"
+      ]
+     },
+     {
+      "bar": null,
+      "codes": [
+       "engine.gated_out"
+      ]
+     },
+     {
+      "bar": null,
+      "codes": [
+       "text.title_unverified"
+      ]
+     }
+    ],
+    "right_bars": 40,
+    "right_bars_with_risk": 9,
+    "top": [
+     {
+      "bar": 4,
+      "codes": [
+       "e11.phantom_note",
+       "e11.pitch_odd",
+       "homr.head_none",
+       "homr.pitch_off_head"
+      ],
+      "part": "P1",
+      "risk": 0.4
+     },
+     {
+      "bar": 5,
+      "codes": [
+       "e11.missed_note",
+       "e11.pitch_odd",
+       "e11.pitch_step",
+       "homr.head_none",
+       "homr.pitch_off_head"
+      ],
+      "part": "P1",
+      "risk": 0.4
+     },
+     {
+      "bar": 4,
+      "codes": [
+       "e11.phantom_note",
+       "homr.head_none",
+       "homr.pitch_off_head"
+      ],
+      "part": "P2",
+      "risk": 0.4
+     },
+     {
+      "bar": 8,
+      "codes": [
+       "e11.rhythm"
+      ],
+      "part": "P1",
+      "risk": 0.3
+     },
+     {
+      "bar": 5,
+      "codes": [
+       "e11.missed_note"
+      ],
+      "part": "P2",
+      "risk": 0.3
+     }
+    ],
+    "with_risk": 9,
+    "wrong_bars": 0,
+    "wrong_bars_with_risk": 0
+   },
+   "truth": {
+    "differences": [],
+    "f1": 1.0,
+    "f1_with_duration": 1.0,
+    "noteheads_read": 163,
+    "noteheads_truth": 163,
+    "right": 163,
+    "right_pitch": 163,
+    "right_with_duration": 163,
+    "staves": [
+     {
+      "bars_read": 10,
+      "bars_truth": 10,
+      "f1": 1.0,
+      "f1_with_duration": 1.0,
+      "noteheads_read": 36,
+      "noteheads_truth": 36,
+      "right": 36,
+      "right_pitch": 36,
+      "right_with_duration": 36,
+      "staff": 1
+     },
+     {
+      "bars_read": 10,
+      "bars_truth": 10,
+      "f1": 1.0,
+      "f1_with_duration": 1.0,
+      "noteheads_read": 42,
+      "noteheads_truth": 42,
+      "right": 42,
+      "right_pitch": 42,
+      "right_with_duration": 42,
+      "staff": 2
+     },
+     {
+      "bars_read": 10,
+      "bars_truth": 10,
+      "f1": 1.0,
+      "f1_with_duration": 1.0,
+      "noteheads_read": 44,
+      "noteheads_truth": 44,
+      "right": 44,
+      "right_pitch": 44,
+      "right_with_duration": 44,
+      "staff": 3
+     },
+     {
+      "bars_read": 10,
+      "bars_truth": 10,
+      "f1": 1.0,
+      "f1_with_duration": 1.0,
+      "noteheads_read": 41,
+      "noteheads_truth": 41,
+      "right": 41,
+      "right_pitch": 41,
+      "right_with_duration": 41,
+      "staff": 4
+     }
+    ],
+    "staves_fit": true,
+    "staves_read": 4,
+    "staves_truth": 4
+   }
+  },
+  {
+   "expect": {
+    "bars": [
+     10,
+     [
+      10
+     ],
+     true
+    ],
+    "clefs": [
+     [
+      "G2",
+      "G2",
+      "F4",
+      "F4"
+     ],
+     [
+      "G2",
+      "G2",
+      "F4",
+      "F4"
+     ],
+     true
+    ],
+    "key": [
+     "3",
+     [
+      "3"
+     ],
+     true
+    ],
+    "pieces": [
+     1,
+     null,
+     null
+    ],
+    "staves": [
+     4,
+     4,
+     true
+    ],
+    "systems": [
+     2,
+     [
+      2
+     ],
+     true
+    ],
+    "time": [
+     "4/4",
+     [
+      "4/4"
+     ],
+     true
+    ]
+   },
+   "found": {
+    "bars": [
+     10,
+     10,
+     10,
+     10
+    ],
+    "clef_changes": 0,
+    "clefs": [
+     "G2",
+     "G2",
+     "F4",
+     "F4"
+    ],
+    "key": [
+     "3"
+    ],
+    "notes_without_position": 0,
+    "part_names": [
+     "Soprano",
+     "Alto",
+     "Tenor",
+     "Bass"
+    ],
+    "parts": 4,
+    "pitched_notes": 163,
+    "staves": 4,
+    "staves_per_part": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "systems": [
+     2,
+     2,
+     2,
+     2
+    ],
+    "time": [
+     "4/4"
+    ],
+    "unusual_barlines": []
+   },
+   "name": "bwv66-scan",
+   "review": {
+    "by_code": {
+     "e11.pitch_clef": [
+      0,
+      1
+     ],
+     "vote.engines_disagree": [
+      0,
+      2
+     ],
+     "vote.single_reading": [
+      0,
+      2
+     ],
+     "vote.two_readers_agree": [
+      0,
+      1
+     ]
+    },
+    "by_risk": {
+     "0.0": [
+      0,
+      37
+     ],
+     "0.3": [
+      0,
+      3
+     ]
+    },
+    "checked_by_detector": 2,
+    "confirmed_by_second_reader": 38,
+    "flagged_by_detector": 1,
+    "items": 3,
+    "other": [],
+    "right_bars": 40,
+    "right_bars_with_risk": 3,
+    "top": [
+     {
+      "bar": 10,
+      "codes": [
+       "vote.engines_disagree"
+      ],
+      "part": "P1",
+      "risk": 0.3
+     },
+     {
+      "bar": 8,
+      "codes": [
+       "e11.pitch_clef",
+       "vote.two_readers_agree"
+      ],
+      "part": "P2",
+      "risk": 0.3
+     },
+     {
+      "bar": 6,
+      "codes": [
+       "vote.engines_disagree"
+      ],
+      "part": "P4",
+      "risk": 0.3
+     }
+    ],
+    "with_risk": 3,
+    "wrong_bars": 0,
+    "wrong_bars_with_risk": 0
+   },
+   "truth": {
+    "differences": [],
+    "f1": 1.0,
+    "f1_with_duration": 1.0,
+    "noteheads_read": 163,
+    "noteheads_truth": 163,
+    "right": 163,
+    "right_pitch": 163,
+    "right_with_duration": 163,
+    "staves": [
+     {
+      "bars_read": 10,
+      "bars_truth": 10,
+      "f1": 1.0,
+      "f1_with_duration": 1.0,
+      "noteheads_read": 36,
+      "noteheads_truth": 36,
+      "right": 36,
+      "right_pitch": 36,
+      "right_with_duration": 36,
+      "staff": 1
+     },
+     {
+      "bars_read": 10,
+      "bars_truth": 10,
+      "f1": 1.0,
+      "f1_with_duration": 1.0,
+      "noteheads_read": 42,
+      "noteheads_truth": 42,
+      "right": 42,
+      "right_pitch": 42,
+      "right_with_duration": 42,
+      "staff": 2
+     },
+     {
+      "bars_read": 10,
+      "bars_truth": 10,
+      "f1": 1.0,
+      "f1_with_duration": 1.0,
+      "noteheads_read": 44,
+      "noteheads_truth": 44,
+      "right": 44,
+      "right_pitch": 44,
+      "right_with_duration": 44,
+      "staff": 3
+     },
+     {
+      "bars_read": 10,
+      "bars_truth": 10,
+      "f1": 1.0,
+      "f1_with_duration": 1.0,
+      "noteheads_read": 41,
+      "noteheads_truth": 41,
+      "right": 41,
+      "right_pitch": 41,
+      "right_with_duration": 41,
+      "staff": 4
+     }
+    ],
+    "staves_fit": true,
+    "staves_read": 4,
+    "staves_truth": 4
+   }
+  },
+  {
+   "expect": {
+    "bars": [
+     4,
+     [
+      4
+     ],
+     true
+    ],
+    "clefs": [
+     [
+      "G2"
+     ],
+     [
+      "G2"
+     ],
+     true
+    ],
+    "key": [
+     "1",
+     [
+      "1"
+     ],
+     true
+    ],
+    "staves": [
+     1,
+     1,
+     true
+    ],
+    "systems": [
+     1,
+     [
+      1
+     ],
+     true
+    ],
+    "time": [
+     "2/2",
+     [
+      "2/2"
+     ],
+     true
+    ]
+   },
+   "found": {
+    "bars": [
+     4
+    ],
+    "clef_changes": 0,
+    "clefs": [
+     "G2"
+    ],
+    "key": [
+     "1"
+    ],
+    "notes_without_position": 0,
+    "part_names": [
+     "Voice"
+    ],
+    "parts": 1,
+    "pitched_notes": 20,
+    "staves": 1,
+    "staves_per_part": [
+     1
+    ],
+    "systems": [
+     1
+    ],
+    "time": [
+     "2/2"
+    ],
+    "unusual_barlines": []
+   },
+   "name": "synth-soprano",
+   "review": {
+    "by_code": {
+     "e11.tie": [
+      1,
+      0
+     ],
+     "homr.pitch_off_head": [
+      0,
+      1
+     ],
+     "vote.single_reading": [
+      1,
+      3
+     ]
+    },
+    "by_risk": {
+     "0.0": [
+      0,
+      2
+     ],
+     "0.1": [
+      0,
+      1
+     ],
+     "0.3": [
+      1,
+      0
+     ]
+    },
+    "checked_by_detector": 4,
+    "confirmed_by_second_reader": 0,
+    "flagged_by_detector": 1,
+    "items": 6,
+    "other": [
+     {
+      "bar": null,
+      "codes": [
+       "engine.gated_out"
+      ]
+     }
+    ],
+    "right_bars": 3,
+    "right_bars_with_risk": 1,
+    "top": [
+     {
+      "bar": 4,
+      "codes": [
+       "e11.tie"
+      ],
+      "part": "P1",
+      "risk": 0.3
+     },
+     {
+      "bar": 2,
+      "codes": [
+       "homr.pitch_off_head"
+      ],
+      "part": "P1",
+      "risk": 0.1
+     }
+    ],
+    "with_risk": 2,
+    "wrong_bars": 1,
+    "wrong_bars_with_risk": 1
+   },
+   "truth": {
+    "differences": [
+     {
+      "bar": 4,
+      "extra": [
+       "2:A5/0.5"
+      ],
+      "missing": [],
+      "staff": 1
+     }
+    ],
+    "f1": 0.9744,
+    "f1_with_duration": 0.9744,
+    "noteheads_read": 20,
+    "noteheads_truth": 19,
+    "right": 19,
+    "right_pitch": 19,
+    "right_with_duration": 19,
+    "staves": [
+     {
+      "bars_read": 4,
+      "bars_truth": 4,
+      "f1": 0.9744,
+      "f1_with_duration": 0.9744,
+      "noteheads_read": 20,
+      "noteheads_truth": 19,
+      "right": 19,
+      "right_pitch": 19,
+      "right_with_duration": 19,
+      "staff": 1
+     }
+    ],
+    "staves_fit": true,
+    "staves_read": 1,
+    "staves_truth": 1
+   }
+  },
+  {
+   "expect": {
+    "bars": [
+     4,
+     [
+      4
+     ],
+     true
+    ],
+    "clefs": [
+     [
+      "G2"
+     ],
+     [
+      "G2"
+     ],
+     true
+    ],
+    "key": [
+     "1",
+     [
+      "1"
+     ],
+     true
+    ],
+    "staves": [
+     1,
+     1,
+     true
+    ],
+    "systems": [
+     1,
+     [
+      1
+     ],
+     true
+    ],
+    "time": [
+     "2/2",
+     [
+      "2/2"
+     ],
+     true
+    ]
+   },
+   "found": {
+    "bars": [
+     4
+    ],
+    "clef_changes": 0,
+    "clefs": [
+     "G2"
+    ],
+    "key": [
+     "1"
+    ],
+    "notes_without_position": 0,
+    "part_names": [
+     "Voice"
+    ],
+    "parts": 1,
+    "pitched_notes": 19,
+    "staves": 1,
+    "staves_per_part": [
+     1
+    ],
+    "systems": [
+     1
+    ],
+    "time": [
+     "2/2"
+    ],
+    "unusual_barlines": []
+   },
+   "name": "synth-soprano-photo",
+   "review": {
+    "by_code": {
+     "e11.pitch_odd": [
+      0,
+      3
+     ],
+     "e11.unsure": [
+      0,
+      2
+     ],
+     "homr.head_none": [
+      0,
+      1
+     ],
+     "vote.single_reading": [
+      0,
+      2
+     ],
+     "vote.two_readers_agree": [
+      0,
+      1
+     ]
+    },
+    "by_risk": {
+     "0.0": [
+      0,
+      1
+     ],
+     "0.3": [
+      0,
+      2
+     ],
+     "0.4": [
+      0,
+      1
+     ]
+    },
+    "checked_by_detector": 2,
+    "confirmed_by_second_reader": 2,
+    "flagged_by_detector": 3,
+    "items": 4,
+    "other": [
+     {
+      "bar": null,
+      "codes": [
+       "vote.second_reader_layout"
+      ]
+     }
+    ],
+    "right_bars": 4,
+    "right_bars_with_risk": 3,
+    "top": [
+     {
+      "bar": 3,
+      "codes": [
+       "e11.pitch_odd",
+       "homr.head_none"
+      ],
+      "part": "P1",
+      "risk": 0.4
+     },
+     {
+      "bar": 1,
+      "codes": [
+       "e11.pitch_odd",
+       "vote.two_readers_agree"
+      ],
+      "part": "P1",
+      "risk": 0.3
+     },
+     {
+      "bar": 4,
+      "codes": [
+       "e11.pitch_odd"
+      ],
+      "part": "P1",
+      "risk": 0.3
+     }
+    ],
+    "with_risk": 3,
+    "wrong_bars": 0,
+    "wrong_bars_with_risk": 0
+   },
+   "truth": {
+    "differences": [],
+    "f1": 1.0,
+    "f1_with_duration": 1.0,
+    "noteheads_read": 19,
+    "noteheads_truth": 19,
+    "right": 19,
+    "right_pitch": 19,
+    "right_with_duration": 19,
+    "staves": [
+     {
+      "bars_read": 4,
+      "bars_truth": 4,
+      "f1": 1.0,
+      "f1_with_duration": 1.0,
+      "noteheads_read": 19,
+      "noteheads_truth": 19,
+      "right": 19,
+      "right_pitch": 19,
+      "right_with_duration": 19,
+      "staff": 1
+     }
+    ],
+    "staves_fit": true,
+    "staves_read": 1,
+    "staves_truth": 1
+   }
+  },
+  {
+   "expect": {
+    "bars": [
+     4,
+     [
+      4
+     ],
+     true
+    ],
+    "clefs": [
+     [
+      "G2"
+     ],
+     [
+      "G2"
+     ],
+     true
+    ],
+    "key": [
+     "1",
+     [
+      "1"
+     ],
+     true
+    ],
+    "staves": [
+     1,
+     1,
+     true
+    ],
+    "systems": [
+     1,
+     [
+      1
+     ],
+     true
+    ],
+    "time": [
+     "2/2",
+     [
+      "2/2"
+     ],
+     true
+    ]
+   },
+   "found": {
+    "bars": [
+     4
+    ],
+    "clef_changes": 0,
+    "clefs": [
+     "G2"
+    ],
+    "key": [
+     "1"
+    ],
+    "notes_without_position": 0,
+    "part_names": [
+     "Voice"
+    ],
+    "parts": 1,
+    "pitched_notes": 20,
+    "staves": 1,
+    "staves_per_part": [
+     1
+    ],
+    "systems": [
+     1
+    ],
+    "time": [
+     "2/2"
+    ],
+    "unusual_barlines": []
+   },
+   "name": "synth-soprano-old",
+   "review": {
+    "by_code": {
+     "e11.tie": [
+      1,
+      0
+     ],
+     "homr.pitch_off_head": [
+      0,
+      1
+     ],
+     "vote.single_reading": [
+      1,
+      3
+     ]
+    },
+    "by_risk": {
+     "0.0": [
+      0,
+      2
+     ],
+     "0.1": [
+      0,
+      1
+     ],
+     "0.3": [
+      1,
+      0
+     ]
+    },
+    "checked_by_detector": 4,
+    "confirmed_by_second_reader": 0,
+    "flagged_by_detector": 1,
+    "items": 6,
+    "other": [
+     {
+      "bar": null,
+      "codes": [
+       "engine.gated_out"
+      ]
+     }
+    ],
+    "right_bars": 3,
+    "right_bars_with_risk": 1,
+    "top": [
+     {
+      "bar": 4,
+      "codes": [
+       "e11.tie"
+      ],
+      "part": "P1",
+      "risk": 0.3
+     },
+     {
+      "bar": 1,
+      "codes": [
+       "homr.pitch_off_head"
+      ],
+      "part": "P1",
+      "risk": 0.1
+     }
+    ],
+    "with_risk": 2,
+    "wrong_bars": 1,
+    "wrong_bars_with_risk": 1
+   },
+   "truth": {
+    "differences": [
+     {
+      "bar": 4,
+      "extra": [
+       "2:A5/0.5"
+      ],
+      "missing": [],
+      "staff": 1
+     }
+    ],
+    "f1": 0.9744,
+    "f1_with_duration": 0.9744,
+    "noteheads_read": 20,
+    "noteheads_truth": 19,
+    "right": 19,
+    "right_pitch": 19,
+    "right_with_duration": 19,
+    "staves": [
+     {
+      "bars_read": 4,
+      "bars_truth": 4,
+      "f1": 0.9744,
+      "f1_with_duration": 0.9744,
+      "noteheads_read": 20,
+      "noteheads_truth": 19,
+      "right": 19,
+      "right_pitch": 19,
+      "right_with_duration": 19,
+      "staff": 1
+     }
+    ],
+    "staves_fit": true,
+    "staves_read": 1,
+    "staves_truth": 1
+   }
+  },
+  {
+   "expect": {
+    "bars": [
+     4,
+     [
+      4
+     ],
+     true
+    ],
+    "clefs": [
+     [
+      "G2"
+     ],
+     [
+      "G2"
+     ],
+     true
+    ],
+    "key": [
+     "1",
+     [
+      "1"
+     ],
+     true
+    ],
+    "staves": [
+     1,
+     1,
+     true
+    ],
+    "systems": [
+     1,
+     [
+      1
+     ],
+     true
+    ],
+    "time": [
+     "2/2",
+     [
+      "2/2"
+     ],
+     true
+    ]
+   },
+   "found": {
+    "bars": [
+     4
+    ],
+    "clef_changes": 0,
+    "clefs": [
+     "G2"
+    ],
+    "key": [
+     "1"
+    ],
+    "notes_without_position": 0,
+    "part_names": [
+     "Voice"
+    ],
+    "parts": 1,
+    "pitched_notes": 19,
+    "staves": 1,
+    "staves_per_part": [
+     1
+    ],
+    "systems": [
+     1
+    ],
+    "time": [
+     "2/2"
+    ],
+    "unusual_barlines": []
+   },
+   "name": "synth-soprano-old-photo",
+   "review": {
+    "by_code": {
+     "vote.single_reading": [
+      0,
+      4
+     ]
+    },
+    "by_risk": {
+     "0.0": [
+      0,
+      4
+     ]
+    },
+    "checked_by_detector": 4,
+    "confirmed_by_second_reader": 0,
+    "flagged_by_detector": 0,
+    "items": 7,
+    "other": [
+     {
+      "bar": null,
+      "codes": [
+       "vote.second_reader_layout"
+      ]
+     },
+     {
+      "bar": null,
+      "codes": [
+       "engine.gated_out"
+      ]
+     }
+    ],
+    "right_bars": 4,
+    "right_bars_with_risk": 0,
+    "top": [],
+    "with_risk": 0,
+    "wrong_bars": 0,
+    "wrong_bars_with_risk": 0
+   },
+   "truth": {
+    "differences": [],
+    "f1": 1.0,
+    "f1_with_duration": 1.0,
+    "noteheads_read": 19,
+    "noteheads_truth": 19,
+    "right": 19,
+    "right_pitch": 19,
+    "right_with_duration": 19,
+    "staves": [
+     {
+      "bars_read": 4,
+      "bars_truth": 4,
+      "f1": 1.0,
+      "f1_with_duration": 1.0,
+      "noteheads_read": 19,
+      "noteheads_truth": 19,
+      "right": 19,
+      "right_pitch": 19,
+      "right_with_duration": 19,
+      "staff": 1
+     }
+    ],
+    "staves_fit": true,
+    "staves_read": 1,
+    "staves_truth": 1
+   }
+  },
+  {
+   "expect": {
+    "bars": [
+     5,
+     [
+      4
+     ],
+     false
+    ],
+    "clefs": [
+     [
+      "F4"
+     ],
+     [
+      "F4"
+     ],
+     true
+    ],
+    "key": [
+     "1",
+     [
+      "0"
+     ],
+     false
+    ],
+    "staves": [
+     1,
+     1,
+     true
+    ],
+    "systems": [
+     1,
+     [
+      1
+     ],
+     true
+    ],
+    "time": [
+     "4/4",
+     [
+      "4/4"
+     ],
+     true
+    ]
+   },
+   "found": {
+    "bars": [
+     4
+    ],
+    "clef_changes": 0,
+    "clefs": [
+     "F4"
+    ],
+    "key": [
+     "0"
+    ],
+    "notes_without_position": 0,
+    "part_names": [
+     "Voice"
+    ],
+    "parts": 1,
+    "pitched_notes": 18,
+    "staves": 1,
+    "staves_per_part": [
+     1
+    ],
+    "systems": [
+     1
+    ],
+    "time": [
+     "4/4"
+    ],
+    "unusual_barlines": []
+   },
+   "name": "synth-bass",
+   "review": {
+    "by_code": {
+     "e11.missed_note": [
+      3,
+      0
+     ],
+     "e11.phantom_note": [
+      2,
+      0
+     ],
+     "e11.pitch_step": [
+      1,
+      0
+     ],
+     "homr.head_none": [
+      3,
+      1
+     ],
+     "homr.pitch_unsure": [
+      1,
+      0
+     ],
+     "homr.rhythm_unsure": [
+      1,
+      0
+     ],
+     "vote.single_reading": [
+      3,
+      1
+     ]
+    },
+    "by_risk": {
+     "0.1": [
+      0,
+      1
+     ],
+     "0.4": [
+      2,
+      0
+     ],
+     "0.6": [
+      1,
+      0
+     ]
+    },
+    "checked_by_detector": 4,
+    "confirmed_by_second_reader": 0,
+    "flagged_by_detector": 3,
+    "items": 6,
+    "other": [
+     {
+      "bar": null,
+      "codes": [
+       "vote.second_reader_layout"
+      ]
+     },
+     {
+      "bar": null,
+      "codes": [
+       "engine.gated_out"
+      ]
+     }
+    ],
+    "right_bars": 1,
+    "right_bars_with_risk": 1,
+    "top": [
+     {
+      "bar": 1,
+      "codes": [
+       "e11.missed_note",
+       "homr.head_none",
+       "homr.pitch_unsure"
+      ],
+      "part": "P1",
+      "risk": 0.6
+     },
+     {
+      "bar": 2,
+      "codes": [
+       "e11.missed_note",
+       "e11.phantom_note",
+       "homr.head_none"
+      ],
+      "part": "P1",
+      "risk": 0.4
+     },
+     {
+      "bar": 3,
+      "codes": [
+       "e11.missed_note",
+       "e11.phantom_note",
+       "e11.pitch_step",
+       "homr.head_none",
+       "homr.rhythm_unsure"
+      ],
+      "part": "P1",
+      "risk": 0.4
+     },
+     {
+      "bar": 4,
+      "codes": [
+       "homr.head_none"
+      ],
+      "part": "P1",
+      "risk": 0.1
+     }
+    ],
+    "with_risk": 4,
+    "wrong_bars": 3,
+    "wrong_bars_with_risk": 3
+   },
+   "truth": {
+    "differences": [
+     {
+      "bar": 1,
+      "extra": [],
+      "missing": [
+       "0.5:C#4/0.5",
+       "0:E4/0.5",
+       "1.5:C#4/0.5",
+       "1:A3/0.5",
+       "2.5:D4/0.5",
+       "2:D4/0.5",
+       "3.5:D3/0.5"
+      ],
+      "staff": 1
+     },
+     {
+      "bar": 2,
+      "extra": [
+       "1.5:Eb4/0.5"
+      ],
+      "missing": [
+       "0:A3/0.5",
+       "1.5:B3/0.5",
+       "2.5:A3/0.5",
+       "2:C4/0.5",
+       "3:Eb4/0.5"
+      ],
+      "staff": 1
+     },
+     {
+      "bar": 3,
+      "extra": [
+       "0.5:F3/0.5",
+       "1:F3/0.5",
+       "3.5:F3/0.5"
+      ],
+      "missing": [
+       "0.5:F#3/0.5",
+       "1:F#3/0.5",
+       "3.5:F#3/0.5"
+      ],
+      "staff": 1
+     }
+    ],
+    "f1": 0.5957,
+    "f1_with_duration": 0.5957,
+    "noteheads_read": 18,
+    "noteheads_truth": 29,
+    "right": 14,
+    "right_pitch": 15,
+    "right_with_duration": 14,
+    "staves": [
+     {
+      "bars_read": 4,
+      "bars_truth": 5,
+      "f1": 0.5957,
+      "f1_with_duration": 0.5957,
+      "noteheads_read": 18,
+      "noteheads_truth": 29,
+      "right": 14,
+      "right_pitch": 15,
+      "right_with_duration": 14,
+      "staff": 1
+     }
+    ],
+    "staves_fit": true,
+    "staves_read": 1,
+    "staves_truth": 1
+   }
+  },
+  {
+   "expect": {
+    "bars": [
+     5,
+     [
+      5
+     ],
+     true
+    ],
+    "clefs": [
+     [
+      "F4"
+     ],
+     [
+      "F4"
+     ],
+     true
+    ],
+    "key": [
+     "1",
+     [
+      "1"
+     ],
+     true
+    ],
+    "staves": [
+     1,
+     1,
+     true
+    ],
+    "systems": [
+     1,
+     [
+      1
+     ],
+     true
+    ],
+    "time": [
+     "4/4",
+     [
+      "4/4"
+     ],
+     true
+    ]
+   },
+   "found": {
+    "bars": [
+     5
+    ],
+    "clef_changes": 0,
+    "clefs": [
+     "F4"
+    ],
+    "key": [
+     "1"
+    ],
+    "notes_without_position": 0,
+    "part_names": [
+     "Voice"
+    ],
+    "parts": 1,
+    "pitched_notes": 29,
+    "staves": 1,
+    "staves_per_part": [
+     1
+    ],
+    "systems": [
+     1
+    ],
+    "time": [
+     "4/4"
+    ],
+    "unusual_barlines": []
+   },
+   "name": "synth-bass-photo",
+   "review": {
+    "by_code": {
+     "e11.unsure": [
+      0,
+      1
+     ],
+     "vote.single_reading": [
+      0,
+      2
+     ]
+    },
+    "by_risk": {
+     "0.0": [
+      0,
+      5
+     ]
+    },
+    "checked_by_detector": 2,
+    "confirmed_by_second_reader": 3,
+    "flagged_by_detector": 0,
+    "items": 3,
+    "other": [
+     {
+      "bar": null,
+      "codes": [
+       "vote.second_reader_layout"
+      ]
+     }
+    ],
+    "right_bars": 5,
+    "right_bars_with_risk": 0,
+    "top": [],
+    "with_risk": 0,
+    "wrong_bars": 0,
+    "wrong_bars_with_risk": 0
+   },
+   "truth": {
+    "differences": [],
+    "f1": 1.0,
+    "f1_with_duration": 1.0,
+    "noteheads_read": 29,
+    "noteheads_truth": 29,
+    "right": 29,
+    "right_pitch": 29,
+    "right_with_duration": 29,
+    "staves": [
+     {
+      "bars_read": 5,
+      "bars_truth": 5,
+      "f1": 1.0,
+      "f1_with_duration": 1.0,
+      "noteheads_read": 29,
+      "noteheads_truth": 29,
+      "right": 29,
+      "right_pitch": 29,
+      "right_with_duration": 29,
+      "staff": 1
+     }
+    ],
+    "staves_fit": true,
+    "staves_read": 1,
+    "staves_truth": 1
+   }
+  },
+  {
+   "expect": {
+    "bars": [
+     6,
+     [
+      6
+     ],
+     true
+    ],
+    "clefs": [
+     [
+      "G2"
+     ],
+     [
+      "G2"
+     ],
+     true
+    ],
+    "key": [
+     "-3",
+     [
+      "-3"
+     ],
+     true
+    ],
+    "staves": [
+     1,
+     1,
+     true
+    ],
+    "systems": [
+     1,
+     [
+      1
+     ],
+     true
+    ],
+    "time": [
+     "9/8",
+     [
+      "8/8"
+     ],
+     false
+    ]
+   },
+   "found": {
+    "bars": [
+     6
+    ],
+    "clef_changes": 0,
+    "clefs": [
+     "G2"
+    ],
+    "key": [
+     "-3"
+    ],
+    "notes_without_position": 0,
+    "part_names": [
+     "Voice"
+    ],
+    "parts": 1,
+    "pitched_notes": 32,
+    "staves": 1,
+    "staves_per_part": [
+     1
+    ],
+    "systems": [
+     1
+    ],
+    "time": [
+     "8/8"
+    ],
+    "unusual_barlines": []
+   },
+   "name": "synth-mono",
+   "review": {
+    "by_code": {
+     "e11.rhythm": [
+      2,
+      0
+     ],
+     "e11.unread_acc": [
+      1,
+      0
+     ],
+     "e11.unsure": [
+      3,
+      2
+     ],
+     "homr.rhythm_unsure": [
+      3,
+      1
+     ],
+     "vote.single_reading": [
+      3,
+      3
+     ]
+    },
+    "by_risk": {
+     "0.0": [
+      0,
+      2
+     ],
+     "0.1": [
+      0,
+      1
+     ],
+     "0.4": [
+      3,
+      0
+     ]
+    },
+    "checked_by_detector": 6,
+    "confirmed_by_second_reader": 0,
+    "flagged_by_detector": 3,
+    "items": 8,
+    "other": [
+     {
+      "bar": null,
+      "codes": [
+       "engine.gated_out"
+      ]
+     }
+    ],
+    "right_bars": 3,
+    "right_bars_with_risk": 1,
+    "top": [
+     {
+      "bar": 4,
+      "codes": [
+       "e11.unread_acc",
+       "homr.rhythm_unsure"
+      ],
+      "part": "P1",
+      "risk": 0.4
+     },
+     {
+      "bar": 5,
+      "codes": [
+       "e11.rhythm",
+       "homr.rhythm_unsure"
+      ],
+      "part": "P1",
+      "risk": 0.4
+     },
+     {
+      "bar": 6,
+      "codes": [
+       "e11.rhythm",
+       "homr.rhythm_unsure"
+      ],
+      "part": "P1",
+      "risk": 0.4
+     },
+     {
+      "bar": 2,
+      "codes": [
+       "homr.rhythm_unsure"
+      ],
+      "part": "P1",
+      "risk": 0.1
+     }
+    ],
+    "with_risk": 4,
+    "wrong_bars": 3,
+    "wrong_bars_with_risk": 3
+   },
+   "truth": {
+    "differences": [
+     {
+      "bar": 4,
+      "extra": [
+       "4.25:F#5/0.25"
+      ],
+      "missing": [
+       "4.25:F5/0.25"
+      ],
+      "staff": 1
+     },
+     {
+      "bar": 5,
+      "extra": [
+       "3.875:Ab5/0.125",
+       "4:F5/0.125"
+      ],
+      "missing": [
+       "3.875:Ab5/0.5",
+       "4.375:F5/0.125"
+      ],
+      "staff": 1
+     },
+     {
+      "bar": 6,
+      "extra": [
+       "3.625:G5/0.375",
+       "3:G5/0.5",
+       "4:C5/0.125"
+      ],
+      "missing": [
+       "3.5:G5/0.5",
+       "4.125:G5/0.25",
+       "4.375:C5/0.125"
+      ],
+      "staff": 1
+     }
+    ],
+    "f1": 0.8438,
+    "f1_with_duration": 0.8125,
+    "noteheads_read": 32,
+    "noteheads_truth": 32,
+    "right": 27,
+    "right_pitch": 31,
+    "right_with_duration": 26,
+    "staves": [
+     {
+      "bars_read": 6,
+      "bars_truth": 6,
+      "f1": 0.8438,
+      "f1_with_duration": 0.8125,
+      "noteheads_read": 32,
+      "noteheads_truth": 32,
+      "right": 27,
+      "right_pitch": 31,
+      "right_with_duration": 26,
+      "staff": 1
+     }
+    ],
+    "staves_fit": true,
+    "staves_read": 1,
+    "staves_truth": 1
+   }
+  },
+  {
+   "expect": {
+    "bars": [
+     6,
+     [
+      6
+     ],
+     true
+    ],
+    "clefs": [
+     [
+      "G2"
+     ],
+     [
+      "G2"
+     ],
+     true
+    ],
+    "key": [
+     "-3",
+     [
+      "-3"
+     ],
+     true
+    ],
+    "staves": [
+     1,
+     1,
+     true
+    ],
+    "systems": [
+     1,
+     [
+      1
+     ],
+     true
+    ],
+    "time": [
+     "9/8",
+     [
+      "8/8"
+     ],
+     false
+    ]
+   },
+   "found": {
+    "bars": [
+     6
+    ],
+    "clef_changes": 0,
+    "clefs": [
+     "G2"
+    ],
+    "key": [
+     "-3"
+    ],
+    "notes_without_position": 0,
+    "part_names": [
+     "Voice"
+    ],
+    "parts": 1,
+    "pitched_notes": 32,
+    "staves": 1,
+    "staves_per_part": [
+     1
+    ],
+    "systems": [
+     1
+    ],
+    "time": [
+     "8/8"
+    ],
+    "unusual_barlines": []
+   },
+   "name": "synth-mono-photo",
+   "review": {
+    "by_code": {
+     "e11.missed_note": [
+      1,
+      0
+     ],
+     "e11.rhythm": [
+      3,
+      1
+     ],
+     "e11.tie": [
+      1,
+      0
+     ],
+     "e11.unsure": [
+      4,
+      1
+     ],
+     "homr.rhythm_unsure": [
+      3,
+      0
+     ],
+     "vote.single_reading": [
+      4,
+      2
+     ]
+    },
+    "by_risk": {
+     "0.0": [
+      0,
+      1
+     ],
+     "0.1": [
+      1,
+      0
+     ],
+     "0.3": [
+      1,
+      1
+     ],
+     "0.4": [
+      2,
+      0
+     ]
+    },
+    "checked_by_detector": 6,
+    "confirmed_by_second_reader": 0,
+    "flagged_by_detector": 4,
+    "items": 9,
+    "other": [
+     {
+      "bar": null,
+      "codes": [
+       "vote.second_reader_layout"
+      ]
+     },
+     {
+      "bar": null,
+      "codes": [
+       "engine.gated_out"
+      ]
+     }
+    ],
+    "right_bars": 2,
+    "right_bars_with_risk": 1,
+    "top": [
+     {
+      "bar": 1,
+      "codes": [
+       "e11.rhythm",
+       "homr.rhythm_unsure"
+      ],
+      "part": "P1",
+      "risk": 0.4
+     },
+     {
+      "bar": 4,
+      "codes": [
+       "e11.rhythm",
+       "homr.rhythm_unsure"
+      ],
+      "part": "P1",
+      "risk": 0.4
+     },
+     {
+      "bar": 2,
+      "codes": [
+       "e11.rhythm"
+      ],
+      "part": "P1",
+      "risk": 0.3
+     },
+     {
+      "bar": 5,
+      "codes": [
+       "e11.missed_note",
+       "e11.rhythm",
+       "e11.tie"
+      ],
+      "part": "P1",
+      "risk": 0.3
+     },
+     {
+      "bar": 6,
+      "codes": [
+       "homr.rhythm_unsure"
+      ],
+      "part": "P1",
+      "risk": 0.1
+     }
+    ],
+    "with_risk": 5,
+    "wrong_bars": 4,
+    "wrong_bars_with_risk": 4
+   },
+   "truth": {
+    "differences": [
+     {
+      "bar": 1,
+      "extra": [
+       "3.75:C4/0.25",
+       "4:C4/0.125"
+      ],
+      "missing": [
+       "4.25:C4/0.125",
+       "4.375:C4/0.125"
+      ],
+      "staff": 1
+     },
+     {
+      "bar": 4,
+      "extra": [
+       "4.25:F5/0.375"
+      ],
+      "missing": [
+       "4.25:F5/0.25"
+      ],
+      "staff": 1
+     },
+     {
+      "bar": 5,
+      "extra": [
+       "3.875:Ab5/0.125",
+       "4:F5/0.125"
+      ],
+      "missing": [
+       "3.875:Ab5/0.5",
+       "4.375:F5/0.125"
+      ],
+      "staff": 1
+     },
+     {
+      "bar": 6,
+      "extra": [
+       "3.25:G5/0.5",
+       "3.875:G5/0.25",
+       "4.125:C5/0.125"
+      ],
+      "missing": [
+       "3.5:G5/0.5",
+       "4.125:G5/0.25",
+       "4.375:C5/0.125"
+      ],
+      "staff": 1
+     }
+    ],
+    "f1": 0.8125,
+    "f1_with_duration": 0.75,
+    "noteheads_read": 32,
+    "noteheads_truth": 32,
+    "right": 26,
+    "right_pitch": 32,
+    "right_with_duration": 24,
+    "staves": [
+     {
+      "bars_read": 6,
+      "bars_truth": 6,
+      "f1": 0.8125,
+      "f1_with_duration": 0.75,
+      "noteheads_read": 32,
+      "noteheads_truth": 32,
+      "right": 26,
+      "right_pitch": 32,
+      "right_with_duration": 24,
+      "staff": 1
+     }
+    ],
+    "staves_fit": true,
+    "staves_read": 1,
+    "staves_truth": 1
+   }
+  },
+  {
+   "expect": {
+    "bars": [
+     5,
+     [
+      5
+     ],
+     true
+    ],
+    "clefs": [
+     [
+      "F4"
+     ],
+     [
+      "F4"
+     ],
+     true
+    ],
+    "key": [
+     "2",
+     [
+      "2"
+     ],
+     true
+    ],
+    "staves": [
+     1,
+     1,
+     true
+    ],
+    "systems": [
+     1,
+     [
+      1
+     ],
+     true
+    ],
+    "time": [
+     "4/4",
+     [
+      "6/4"
+     ],
+     false
+    ]
+   },
+   "found": {
+    "bars": [
+     5
+    ],
+    "clef_changes": 0,
+    "clefs": [
+     "F4"
+    ],
+    "key": [
+     "2"
+    ],
+    "notes_without_position": 0,
+    "part_names": [
+     "Voice"
+    ],
+    "parts": 1,
+    "pitched_notes": 45,
+    "staves": 1,
+    "staves_per_part": [
+     1
+    ],
+    "systems": [
+     1
+    ],
+    "time": [
+     "6/4"
+    ],
+    "unusual_barlines": []
+   },
+   "name": "synth-duet",
+   "review": {
+    "by_code": {
+     "e11.missed_note": [
+      1,
+      0
+     ],
+     "e11.missing_acc": [
+      1,
+      0
+     ],
+     "e11.phantom_note": [
+      1,
+      0
+     ],
+     "e11.unread_acc": [
+      1,
+      0
+     ],
+     "e11.unsure": [
+      1,
+      0
+     ],
+     "homr.head_none": [
+      1,
+      0
+     ],
+     "homr.head_shared": [
+      2,
+      0
+     ],
+     "homr.pitch_off_head": [
+      1,
+      0
+     ],
+     "homr.pitch_unsure": [
+      2,
+      0
+     ],
+     "homr.rhythm_unsure": [
+      3,
+      1
+     ],
+     "vote.single_reading": [
+      3,
+      2
+     ]
+    },
+    "by_risk": {
+     "0.0": [
+      0,
+      1
+     ],
+     "0.1": [
+      0,
+      1
+     ],
+     "0.3": [
+      1,
+      0
+     ],
+     "0.6": [
+      1,
+      0
+     ],
+     "0.9": [
+      1,
+      0
+     ]
+    },
+    "checked_by_detector": 5,
+    "confirmed_by_second_reader": 0,
+    "flagged_by_detector": 2,
+    "items": 7,
+    "other": [
+     {
+      "bar": null,
+      "codes": [
+       "engine.gated_out"
+      ]
+     },
+     {
+      "bar": 1,
+      "codes": [
+       "attr.time_uncertain"
+      ]
+     }
+    ],
+    "right_bars": 2,
+    "right_bars_with_risk": 1,
+    "top": [
+     {
+      "bar": 4,
+      "codes": [
+       "e11.missed_note",
+       "e11.missing_acc",
+       "e11.phantom_note",
+       "homr.head_none",
+       "homr.pitch_unsure",
+       "homr.rhythm_unsure"
+      ],
+      "part": "P1",
+      "risk": 0.9
+     },
+     {
+      "bar": 5,
+      "codes": [
+       "e11.unread_acc",
+       "homr.head_shared",
+       "homr.pitch_off_head",
+       "homr.pitch_unsure",
+       "homr.rhythm_unsure"
+      ],
+      "part": "P1",
+      "risk": 0.6
+     },
+     {
+      "bar": 1,
+      "codes": [
+       "homr.head_shared",
+       "homr.rhythm_unsure"
+      ],
+      "part": "P1",
+      "risk": 0.3
+     },
+     {
+      "bar": 2,
+      "codes": [
+       "homr.rhythm_unsure"
+      ],
+      "part": "P1",
+      "risk": 0.1
+     }
+    ],
+    "with_risk": 4,
+    "wrong_bars": 3,
+    "wrong_bars_with_risk": 3
+   },
+   "truth": {
+    "differences": [
+     {
+      "bar": 1,
+      "extra": [
+       "0.75:C#3/1.5",
+       "0:C3/0.25",
+       "4.25:G3/2",
+       "7.25:C3/0.25"
+      ],
+      "missing": [
+       "0.5:C#3/1.5",
+       "0:C#3/0.25",
+       "0:C3/0.5",
+       "2:G3/2",
+       "3.75:C#3/0.25"
+      ],
+      "staff": 1
+     },
+     {
+      "bar": 4,
+      "extra": [
+       "3.5:C3/0.5",
+       "4:D3/0.5"
+      ],
+      "missing": [
+       "3.5:C#3/0.5",
+       "3.5:D3/0.5"
+      ],
+      "staff": 1
+     },
+     {
+      "bar": 5,
+      "extra": [
+       "0:C#3/2",
+       "1:C#3/0.25",
+       "2.625:E3/0.125",
+       "2.75:B3/0.125"
+      ],
+      "missing": [
+       "0:D3/2",
+       "2.625:E3/0.25"
+      ],
+      "staff": 1
+     }
+    ],
+    "f1": 0.8276,
+    "f1_with_duration": 0.7816,
+    "noteheads_read": 44,
+    "noteheads_truth": 43,
+    "right": 36,
+    "right_pitch": 39,
+    "right_with_duration": 34,
+    "staves": [
+     {
+      "bars_read": 5,
+      "bars_truth": 5,
+      "f1": 0.8276,
+      "f1_with_duration": 0.7816,
+      "noteheads_read": 44,
+      "noteheads_truth": 43,
+      "right": 36,
+      "right_pitch": 39,
+      "right_with_duration": 34,
+      "staff": 1
+     }
+    ],
+    "staves_fit": true,
+    "staves_read": 1,
+    "staves_truth": 1
+   }
+  },
+  {
+   "expect": {
+    "bars": [
+     5,
+     [
+      5
+     ],
+     true
+    ],
+    "clefs": [
+     [
+      "F4"
+     ],
+     [
+      "F4"
+     ],
+     true
+    ],
+    "key": [
+     "2",
+     [
+      "2"
+     ],
+     true
+    ],
+    "staves": [
+     1,
+     1,
+     true
+    ],
+    "systems": [
+     1,
+     [
+      1
+     ],
+     true
+    ],
+    "time": [
+     "4/4",
+     [
+      "5/4"
+     ],
+     false
+    ]
+   },
+   "found": {
+    "bars": [
+     5
+    ],
+    "clef_changes": 0,
+    "clefs": [
+     "F4"
+    ],
+    "key": [
+     "2"
+    ],
+    "notes_without_position": 0,
+    "part_names": [
+     "Voice"
+    ],
+    "parts": 1,
+    "pitched_notes": 43,
+    "staves": 1,
+    "staves_per_part": [
+     1
+    ],
+    "systems": [
+     1
+    ],
+    "time": [
+     "5/4"
+    ],
+    "unusual_barlines": []
+   },
+   "name": "synth-duet-photo",
+   "review": {
+    "by_code": {
+     "e11.missed_note": [
+      1,
+      0
+     ],
+     "e11.missing_acc": [
+      1,
+      0
+     ],
+     "e11.unread_acc": [
+      1,
+      0
+     ],
+     "e11.unsure": [
+      1,
+      0
+     ],
+     "homr.head_shared": [
+      3,
+      1
+     ],
+     "homr.pitch_off_head": [
+      1,
+      1
+     ],
+     "homr.pitch_unsure": [
+      3,
+      0
+     ],
+     "homr.rhythm_unsure": [
+      4,
+      0
+     ],
+     "vote.single_reading": [
+      4,
+      1
+     ]
+    },
+    "by_risk": {
+     "0.1": [
+      1,
+      0
+     ],
+     "0.3": [
+      1,
+      1
+     ],
+     "0.6": [
+      2,
+      0
+     ]
+    },
+    "checked_by_detector": 5,
+    "confirmed_by_second_reader": 0,
+    "flagged_by_detector": 2,
+    "items": 7,
+    "other": [
+     {
+      "bar": null,
+      "codes": [
+       "vote.second_reader_layout"
+      ]
+     },
+     {
+      "bar": null,
+      "codes": [
+       "engine.gated_out"
+      ]
+     }
+    ],
+    "right_bars": 1,
+    "right_bars_with_risk": 1,
+    "top": [
+     {
+      "bar": 1,
+      "codes": [
+       "e11.unread_acc",
+       "homr.head_shared",
+       "homr.pitch_unsure",
+       "homr.rhythm_unsure"
+      ],
+      "part": "P1",
+      "risk": 0.6
+     },
+     {
+      "bar": 5,
+      "codes": [
+       "e11.missed_note",
+       "e11.missing_acc",
+       "homr.head_shared",
+       "homr.pitch_unsure",
+       "homr.rhythm_unsure"
+      ],
+      "part": "P1",
+      "risk": 0.6
+     },
+     {
+      "bar": 2,
+      "codes": [
+       "homr.head_shared",
+       "homr.pitch_off_head",
+       "homr.pitch_unsure",
+       "homr.rhythm_unsure"
+      ],
+      "part": "P1",
+      "risk": 0.3
+     },
+     {
+      "bar": 4,
+      "codes": [
+       "homr.head_shared",
+       "homr.pitch_off_head"
+      ],
+      "part": "P1",
+      "risk": 0.3
+     },
+     {
+      "bar": 3,
+      "codes": [
+       "homr.rhythm_unsure"
+      ],
+      "part": "P1",
+      "risk": 0.1
+     }
+    ],
+    "with_risk": 5,
+    "wrong_bars": 4,
+    "wrong_bars_with_risk": 4
+   },
+   "truth": {
+    "differences": [
+     {
+      "bar": 1,
+      "extra": [
+       "0.25:E3/0.75",
+       "0:C3/0.25",
+       "1:C3/2",
+       "3:G3/2",
+       "4.75:C3/0.25"
+      ],
+      "missing": [
+       "0.25:E3/0.5",
+       "0.5:C#3/1.5",
+       "0:C#3/0.25",
+       "0:C3/0.5",
+       "2:G3/2",
+       "3.75:C#3/0.25"
+      ],
+      "staff": 1
+     },
+     {
+      "bar": 2,
+      "extra": [
+       "1.75:C#3/2",
+       "3.75:C4/0.5",
+       "4.25:C#3/0.25"
+      ],
+      "missing": [
+       "1.5:C#3/2",
+       "3.5:C4/0.5",
+       "3.75:C#3/0.25"
+      ],
+      "staff": 1
+     },
+     {
+      "bar": 3,
+      "extra": [
+       "2.5:G2/1",
+       "3.5:C#4/0.25",
+       "3.75:E3/0.5",
+       "4.25:F#3/0.5",
+       "4.75:A3/0.125"
+      ],
+      "missing": [
+       "1.75:G2/1",
+       "2.5:C#4/0.25",
+       "2.75:E3/0.5",
+       "3.25:F#3/0.5",
+       "3.75:A3/0.25"
+      ],
+      "staff": 1
+     },
+     {
+      "bar": 5,
+      "extra": [
+       "0.25:D3/0.5",
+       "0.75:Bb2/0.25",
+       "0:C3/0.25",
+       "0:C3/2",
+       "2.5:D3/0.125",
+       "2.625:E3/0.125",
+       "2.75:B3/0.125",
+       "2.875:Ab3/1",
+       "4.125:Ab2/0.25",
+       "4.375:C#2/0.25"
+      ],
+      "missing": [
+       "0:C#3/1",
+       "0:D3/2",
+       "1.25:D3/0.5",
+       "1.75:Bb2/0.25",
+       "2.5:C#3/0.125",
+       "2.625:E3/0.25",
+       "2.75:E2/0.5",
+       "2.875:B3/0.125",
+       "3.5:Ab2/0.25",
+       "3.75:C#2/0.25",
+       "3:Ab3/1"
+      ],
+      "staff": 1
+     }
+    ],
+    "f1": 0.5,
+    "f1_with_duration": 0.4286,
+    "noteheads_read": 41,
+    "noteheads_truth": 43,
+    "right": 21,
+    "right_pitch": 37,
+    "right_with_duration": 18,
+    "staves": [
+     {
+      "bars_read": 5,
+      "bars_truth": 5,
+      "f1": 0.5,
+      "f1_with_duration": 0.4286,
+      "noteheads_read": 41,
+      "noteheads_truth": 43,
+      "right": 21,
+      "right_pitch": 37,
+      "right_with_duration": 18,
+      "staff": 1
+     }
+    ],
+    "staves_fit": true,
+    "staves_read": 1,
+    "staves_truth": 1
+   }
+  },
+  {
+   "expect": {
+    "bars": [
+     5,
+     [
+      5
+     ],
+     true
+    ],
+    "clefs": [
+     [
+      "G2",
+      "F4"
+     ],
+     [
+      "G2",
+      "F4"
+     ],
+     true
+    ],
+    "key": [
+     "2",
+     [
+      "2"
+     ],
+     true
+    ],
+    "staves": [
+     2,
+     2,
+     true
+    ],
+    "systems": [
+     1,
+     [
+      1
+     ],
+     true
+    ],
+    "time": [
+     "6/8",
+     [
+      "4/8"
+     ],
+     false
+    ]
+   },
+   "found": {
+    "bars": [
+     5
+    ],
+    "clef_changes": 0,
+    "clefs": [
+     "G2",
+     "F4"
+    ],
+    "key": [
+     "2"
+    ],
+    "notes_without_position": 0,
+    "part_names": [
+     "Piano"
+    ],
+    "parts": 1,
+    "pitched_notes": 95,
+    "staves": 2,
+    "staves_per_part": [
+     2
+    ],
+    "systems": [
+     1
+    ],
+    "time": [
+     "4/8"
+    ],
+    "unusual_barlines": []
+   },
+   "name": "synth-piano",
+   "review": {
+    "checked_by_detector": 5,
+    "confirmed_by_second_reader": 0,
+    "flagged_by_detector": 5,
+    "items": 7,
+    "other": [
+     {
+      "bar": null,
+      "codes": [
+       "engine.gated_out"
+      ]
+     }
+    ],
+    "top": [
+     {
+      "bar": 1,
+      "codes": [
+       "e11.missed_note",
+       "e11.phantom_note",
+       "e11.pitch_odd",
+       "e11.pitch_step",
+       "homr.head_shared",
+       "homr.pitch_off_head",
+       "homr.rhythm_unsure"
+      ],
+      "part": "P1",
+      "risk": 0.9
+     },
+     {
+      "bar": 4,
+      "codes": [
+       "e11.missed_note",
+       "e11.phantom_note",
+       "e11.pitch_odd",
+       "e11.unread_acc",
+       "homr.head_none",
+       "homr.pitch_off_head",
+       "homr.pitch_unsure",
+       "homr.rhythm_unsure"
+      ],
+      "part": "P1",
+      "risk": 0.9
+     },
+     {
+      "bar": 3,
+      "codes": [
+       "e11.missed_note",
+       "e11.missing_acc",
+       "homr.head_none",
+       "homr.pitch_off_head",
+       "homr.pitch_unsure",
+       "homr.rhythm_unsure"
+      ],
+      "part": "P1",
+      "risk": 0.6
+     },
+     {
+      "bar": 5,
+      "codes": [
+       "e11.missed_note",
+       "e11.phantom_note",
+       "e11.pitch_step",
+       "homr.head_none",
+       "homr.pitch_off_head",
+       "homr.rhythm_unsure"
+      ],
+      "part": "P1",
+      "risk": 0.6
+     },
+     {
+      "bar": 2,
+      "codes": [
+       "e11.missed_note",
+       "e11.phantom_note",
+       "e11.unread_acc",
+       "homr.head_none",
+       "homr.pitch_off_head"
+      ],
+      "part": "P1",
+      "risk": 0.4
+     }
+    ],
+    "with_risk": 5
+   },
+   "truth": {
+    "differences": [
+     {
+      "bar": 1,
+      "extra": [
+       "0.75:B3/1",
+       "0:C#4/0.75",
+       "0:G4/2",
+       "2.25:C#5/0.125",
+       "2.25:Eb4/0.125"
+      ],
+      "missing": [
+       "0.375:G4/2",
+       "0.5:C#4/0.75",
+       "0:F#4/0.375",
+       "1.25:B3/1",
+       "2.375:C#5/0.5",
+       "2.5:Eb4/0.5"
+      ],
+      "staff": 1
+     },
+     {
+      "bar": 2,
+      "extra": [
+       "0.75:C#4/0.25",
+       "0:D4/0.5",
+       "1.25:A5/0.25",
+       "1.25:F#4/1",
+       "1.5:Ab5/0.25",
+       "1:G5/0.25",
+       "2.25:D4/0.5",
+       "2.25:F5/0.5",
+       "2.75:C5/0.125",
+       "2.75:D4/0.375",
+       "3.125:D4/0.375",
+       "3.125:D5/0.125",
+       "3.25:F#5/0.25"
+      ],
+      "missing": [
+       "1.125:F#4/1",
+       "1.5:A5/0.25",
+       "1.75:Ab5/0.25",
+       "1:G5/0.5",
+       "2.125:D4/0.5",
+       "2.5:C5/0.125",
+       "2.625:D4/0.375",
+       "2.625:D5/0.125",
+       "2.75:F#5/0.25",
+       "2:F5/0.5"
+      ],
+      "staff": 1
+     },
+     {
+      "bar": 3,
+      "extra": [
+       "0.75:E5/0.25",
+       "1.25:A4/0.5",
+       "1.25:F#5/0.75",
+       "1:E5/0.25",
+       "2.75:C#4/0.5",
+       "2:Ab5/0.5",
+       "2:D4/0.75",
+       "3.25:C#5/0.25",
+       "3.25:C4/0.25",
+       "3.5:C4/0.125",
+       "3.5:D5/0.125",
+       "3.625:F#4/0.125"
+      ],
+      "missing": [
+       "1.5:D4/0.75",
+       "1.75:Ab5/0.5",
+       "1:A4/0.5",
+       "1:F#5/0.75",
+       "2.25:C#4/0.5",
+       "2.5:C#5/0.25",
+       "2.75:C#4/0.125",
+       "2.75:D5/0.25",
+       "2.875:F#4/0.125"
+      ],
+      "staff": 1
+     },
+     {
+      "bar": 4,
+      "extra": [
+       "0.25:G4/0.5",
+       "1.75:C#4/0.5",
+       "1.75:G5/0.5",
+       "2.25:D5/0.5",
+       "2.5:D4/0.25"
+      ],
+      "missing": [
+       "0.75:G4/0.5",
+       "1.75:C#4/1",
+       "2.75:D4/0.25",
+       "2:D5/1"
+      ],
+      "staff": 1
+     },
+     {
+      "bar": 5,
+      "extra": [
+       "0.75:F#4/0.5",
+       "1.25:A4/0.25",
+       "1.5:C4/0.125",
+       "1.625:F#4/0.5",
+       "2.5:Ab4/0.125",
+       "2.5:Eb5/0.5",
+       "2.625:C#5/0.125",
+       "3.25:A4/0.125",
+       "3.25:C#5/0.125"
+      ],
+      "missing": [
+       "0.75:F#4/0.25",
+       "1.5:C4/0.25",
+       "1.75:F#4/0.5",
+       "1:A4/0.5",
+       "2.25:Ab4/0.125",
+       "2.25:Eb5/0.5",
+       "2.375:C#5/0.5",
+       "2.75:C#5/0.125",
+       "2.875:A4/0.125",
+       "2.875:C#5/0.125"
+      ],
+      "staff": 1
+     },
+     {
+      "bar": 1,
+      "extra": [
+       "0:B2/2",
+       "0:B3/2",
+       "2:B2/0.25"
+      ],
+      "missing": [
+       "0.25:B2/2",
+       "0.25:B3/2",
+       "0:B2/0.25",
+       "2.25:B2/0.25"
+      ],
+      "staff": 2
+     },
+     {
+      "bar": 3,
+      "extra": [
+       "0.75:B2/0.5",
+       "0.75:D3/0.5",
+       "0.75:E3/0.5",
+       "0.75:G2/0.5",
+       "2.75:B2/1",
+       "2.75:B3/1",
+       "2.75:D3/1",
+       "2.75:G3/1"
+      ],
+      "missing": [
+       "0.5:B2/0.5",
+       "0.5:D3/0.5",
+       "0.5:E3/0.5",
+       "0.5:G2/0.5",
+       "0:F#2/0.5",
+       "2:B2/1",
+       "2:B3/1",
+       "2:D3/1",
+       "2:G3/1"
+      ],
+      "staff": 2
+     },
+     {
+      "bar": 4,
+      "extra": [
+       "0.5:B2/0.5",
+       "0.5:G2/0.5",
+       "0.5:G3/0.5",
+       "1.5:E3/0.5",
+       "1:B2/0.5",
+       "1:G2/0.5",
+       "1:G3/0.5",
+       "2.25:C3/0.25",
+       "2.25:E3/0.25",
+       "2.5:B3/0.125",
+       "2.5:C3/0.125",
+       "2:C#3/0.25",
+       "2:E3/0.25"
+      ],
+      "missing": [
+       "0.5:A2/0.5",
+       "0.5:F#3/0.5",
+       "1.125:A2/0.5",
+       "1.625:E3/1",
+       "1:B2/0.125",
+       "1:G2/0.125",
+       "1:G3/0.125",
+       "2.625:C#3/0.25",
+       "2.625:E3/0.25",
+       "2.875:B3/0.125",
+       "2.875:C3/0.125"
+      ],
+      "staff": 2
+     },
+     {
+      "bar": 5,
+      "extra": [
+       "0.5:A3/0.25",
+       "0.5:C#4/0.25",
+       "0.5:D3/0.25",
+       "0.5:F#3/0.25",
+       "0.75:A3/0.5",
+       "0.75:C#4/0.5",
+       "0.75:F#2/0.5",
+       "0.75:F#3/0.5",
+       "0:A2/0.25",
+       "1.5:B2/1",
+       "2.5:E4/0.75",
+       "2.5:G2/0.75",
+       "2.5:G3/0.75"
+      ],
+      "missing": [
+       "0.5:A3/0.125",
+       "0.5:D3/0.125",
+       "0.5:D4/0.125",
+       "0.5:F#3/0.125",
+       "0.625:A3/0.5",
+       "0.625:C#4/0.5",
+       "0.625:F#2/0.5",
+       "0.625:F#3/0.5",
+       "0:A2/0.5",
+       "1.125:B2/1",
+       "2.125:E4/0.75",
+       "2.125:G2/0.75",
+       "2.125:G3/0.75"
+      ],
+      "staff": 2
+     }
+    ],
+    "f1": 0.2919,
+    "f1_with_duration": 0.1514,
+    "noteheads_read": 95,
+    "noteheads_truth": 90,
+    "right": 27,
+    "right_pitch": 81,
+    "right_with_duration": 14,
+    "staves": [
+     {
+      "bars_read": 5,
+      "bars_truth": 5,
+      "f1": 0.2913,
+      "f1_with_duration": 0.1942,
+      "noteheads_read": 54,
+      "noteheads_truth": 49,
+      "right": 15,
+      "right_pitch": 46,
+      "right_with_duration": 10,
+      "staff": 1
+     },
+     {
+      "bars_read": 5,
+      "bars_truth": 5,
+      "f1": 0.2927,
+      "f1_with_duration": 0.0976,
+      "noteheads_read": 41,
+      "noteheads_truth": 41,
+      "right": 12,
+      "right_pitch": 35,
+      "right_with_duration": 4,
+      "staff": 2
+     }
+    ],
+    "staves_fit": true,
+    "staves_read": 2,
+    "staves_truth": 2
+   }
+  },
+  {
+   "expect": {
+    "bars": [
+     5,
+     [
+      5
+     ],
+     true
+    ],
+    "clefs": [
+     [
+      "G2",
+      "F4"
+     ],
+     [
+      "G2",
+      "F4"
+     ],
+     true
+    ],
+    "key": [
+     "2",
+     [
+      "2"
+     ],
+     true
+    ],
+    "staves": [
+     2,
+     2,
+     true
+    ],
+    "systems": [
+     1,
+     [
+      1
+     ],
+     true
+    ],
+    "time": [
+     "6/8",
+     [
+      "5/8"
+     ],
+     false
+    ]
+   },
+   "found": {
+    "bars": [
+     5
+    ],
+    "clef_changes": 0,
+    "clefs": [
+     "G2",
+     "F4"
+    ],
+    "key": [
+     "2"
+    ],
+    "notes_without_position": 0,
+    "part_names": [
+     "Piano"
+    ],
+    "parts": 1,
+    "pitched_notes": 94,
+    "staves": 2,
+    "staves_per_part": [
+     2
+    ],
+    "systems": [
+     1
+    ],
+    "time": [
+     "5/8"
+    ],
+    "unusual_barlines": []
+   },
+   "name": "synth-piano-photo",
+   "review": {
+    "checked_by_detector": 5,
+    "confirmed_by_second_reader": 0,
+    "flagged_by_detector": 5,
+    "items": 7,
+    "other": [
+     {
+      "bar": null,
+      "codes": [
+       "vote.second_reader_layout"
+      ]
+     },
+     {
+      "bar": null,
+      "codes": [
+       "text.title_unverified"
+      ]
+     }
+    ],
+    "top": [
+     {
+      "bar": 1,
+      "codes": [
+       "e11.missing_acc",
+       "e11.phantom_note",
+       "e11.pitch_clef",
+       "e11.pitch_odd",
+       "e11.pitch_step",
+       "e11.unread_acc",
+       "homr.head_none",
+       "homr.pitch_unsure",
+       "homr.rhythm_unsure"
+      ],
+      "part": "P1",
+      "risk": 0.9
+     },
+     {
+      "bar": 2,
+      "codes": [
+       "e11.missed_note",
+       "e11.phantom_note",
+       "e11.pitch_clef",
+       "e11.pitch_step",
+       "e11.unread_acc",
+       "homr.head_none",
+       "homr.head_shared",
+       "homr.pitch_off_head",
+       "homr.rhythm_unsure"
+      ],
+      "part": "P1",
+      "risk": 0.9
+     },
+     {
+      "bar": 3,
+      "codes": [
+       "e11.missed_note",
+       "e11.pitch_clef",
+       "e11.pitch_odd",
+       "e11.pitch_step",
+       "homr.head_none",
+       "homr.head_shared",
+       "homr.pitch_off_head",
+       "homr.pitch_unsure",
+       "homr.rhythm_unsure"
+      ],
+      "part": "P1",
+      "risk": 0.9
+     },
+     {
+      "bar": 4,
+      "codes": [
+       "e11.missed_note",
+       "e11.phantom_note",
+       "e11.pitch_odd",
+       "e11.pitch_step",
+       "e11.unread_acc",
+       "homr.head_none",
+       "homr.pitch_off_head",
+       "homr.pitch_unsure",
+       "homr.rhythm_unsure"
+      ],
+      "part": "P1",
+      "risk": 0.6
+     },
+     {
+      "bar": 5,
+      "codes": [
+       "e11.missed_note",
+       "e11.missing_acc",
+       "e11.phantom_note",
+       "e11.pitch_clef",
+       "e11.pitch_odd",
+       "e11.pitch_step",
+       "homr.head_none",
+       "homr.pitch_off_head",
+       "homr.pitch_unsure",
+       "homr.rhythm_unsure"
+      ],
+      "part": "P1",
+      "risk": 0.6
+     }
+    ],
+    "with_risk": 5
+   },
+   "truth": {
+    "differences": [
+     {
+      "bar": 1,
+      "extra": [
+       "0.375:B3/2",
+       "2.375:C#4/0.75",
+       "2.375:G4/2",
+       "3.125:C#4/0.5",
+       "3.625:B3/0.5",
+       "4.375:C#5/0.5",
+       "4.875:Eb4/0.25"
+      ],
+      "missing": [
+       "0.375:G4/2",
+       "0.5:C#4/0.75",
+       "1.25:B3/1",
+       "2.375:C#5/0.5",
+       "2.5:Eb4/0.5"
+      ],
+      "staff": 1
+     },
+     {
+      "bar": 2,
+      "extra": [
+       "0.75:C#4/0.25",
+       "0:D4/0.5",
+       "1.25:A5/0.25",
+       "1.25:F#4/1",
+       "1.5:Ab5/0.25",
+       "1:G5/0.25",
+       "2.25:D4/0.5",
+       "2.25:F5/0.5",
+       "2.75:C5/0.125",
+       "2.75:D4/0.375",
+       "2.875:D5/0.125",
+       "2.875:F#5/0.125"
+      ],
+      "missing": [
+       "1.125:F#4/1",
+       "1.5:A5/0.25",
+       "1.75:Ab5/0.25",
+       "1:G5/0.5",
+       "2.125:D4/0.5",
+       "2.5:C5/0.125",
+       "2.625:D4/0.375",
+       "2.625:D5/0.125",
+       "2.75:F#5/0.25",
+       "2:F5/0.5"
+      ],
+      "staff": 1
+     },
+     {
+      "bar": 3,
+      "extra": [
+       "0.25:A4/0.5",
+       "0.25:F#5/0.75",
+       "0.75:D4/0.75",
+       "1.5:C#4/0.5",
+       "2.25:D4/0.25",
+       "2.25:D5/0.25",
+       "2:C#4/0.25",
+       "2:C#5/0.25"
+      ],
+      "missing": [
+       "0:E5/0.75",
+       "1.5:D4/0.75",
+       "1.75:Ab5/0.5",
+       "1:A4/0.5",
+       "1:F#5/0.75",
+       "2.25:C#4/0.5",
+       "2.5:C#5/0.25",
+       "2.75:C#4/0.125",
+       "2.75:D5/0.25",
+       "2.875:F#4/0.125"
+      ],
+      "staff": 1
+     },
+     {
+      "bar": 4,
+      "extra": [
+       "0.5:C#5/0.5",
+       "0.5:G4/0.5",
+       "0:F#4/0.5",
+       "1.5:G5/0.5",
+       "2.5:D4/0.25",
+       "2:C#4/0.5"
+      ],
+      "missing": [
+       "0.25:C#5/0.5",
+       "0.75:G4/0.5",
+       "1.75:C#4/1",
+       "2.75:D4/0.25"
+      ],
+      "staff": 1
+     },
+     {
+      "bar": 5,
+      "extra": [
+       "0.25:E4/0.25",
+       "0.5:F#4/0.5",
+       "0:D4/0.25",
+       "2.25:F#4/0.5",
+       "2.75:Ab4/0.25",
+       "2.75:Eb5/0.5",
+       "2:C4/0.25",
+       "2:D5/0.75",
+       "3.25:A4/0.125",
+       "3.25:C#5/0.25",
+       "3.5:A4/0.125",
+       "3.5:C#5/0.125"
+      ],
+      "missing": [
+       "0.5:E4/0.25",
+       "0.75:F#4/0.25",
+       "0:D4/0.5",
+       "1.5:C4/0.25",
+       "1.5:D5/0.75",
+       "1.75:F#4/0.5",
+       "2.25:Ab4/0.125",
+       "2.25:Eb5/0.5",
+       "2.375:C#5/0.5",
+       "2.75:C#5/0.125",
+       "2.875:A4/0.125",
+       "2.875:C#5/0.125"
+      ],
+      "staff": 1
+     },
+     {
+      "bar": 1,
+      "extra": [
+       "0.375:B2/2",
+       "2.375:B2/2",
+       "2.375:B3/2",
+       "4.375:B2/0.25"
+      ],
+      "missing": [
+       "0.25:B2/2",
+       "0.25:B3/2",
+       "2.25:B2/0.25"
+      ],
+      "staff": 2
+     },
+     {
+      "bar": 3,
+      "extra": [
+       "0:B2/0.5",
+       "0:D3/0.5",
+       "0:E3/0.5",
+       "0:G2/0.5",
+       "1.5:B2/1",
+       "1.5:B3/1",
+       "1.5:D3/1",
+       "1.5:G3/1"
+      ],
+      "missing": [
+       "0.5:B2/0.5",
+       "0.5:D3/0.5",
+       "0.5:E3/0.5",
+       "0.5:G2/0.5",
+       "0:F#2/0.5",
+       "2:B2/1",
+       "2:B3/1",
+       "2:D3/1",
+       "2:G3/1"
+      ],
+      "staff": 2
+     },
+     {
+      "bar": 4,
+      "extra": [
+       "0.5:B2/0.5",
+       "0.5:G2/0.5",
+       "1.5:C#3/0.25",
+       "1.5:E3/0.25",
+       "1:B2/0.5",
+       "1:G2/0.5",
+       "1:G3/0.5",
+       "2.5:B2/0.25",
+       "2.5:G3/0.25",
+       "2:E3/0.5"
+      ],
+      "missing": [
+       "0.5:A2/0.5",
+       "1.125:A2/0.5",
+       "1.625:E3/1",
+       "1:B2/0.125",
+       "1:G2/0.125",
+       "1:G3/0.125",
+       "2.625:C#3/0.25",
+       "2.625:E3/0.25",
+       "2.875:B3/0.125",
+       "2.875:C3/0.125"
+      ],
+      "staff": 2
+     },
+     {
+      "bar": 5,
+      "extra": [
+       "0.25:A2/0.25",
+       "0.25:B2/0.25",
+       "0.25:F#3/0.25",
+       "0.5:A3/0.5",
+       "0.5:C#4/0.5",
+       "0.5:F#3/0.5",
+       "0.5:F2/0.5",
+       "0:A2/0.25",
+       "1:B2/1",
+       "2.75:E4/0.75",
+       "2.75:G2/0.75",
+       "2.75:G3/0.75",
+       "2:E3/0.5"
+      ],
+      "missing": [
+       "0.5:A3/0.125",
+       "0.5:D3/0.125",
+       "0.5:D4/0.125",
+       "0.5:F#3/0.125",
+       "0.625:A3/0.5",
+       "0.625:C#4/0.5",
+       "0.625:F#2/0.5",
+       "0.625:F#3/0.5",
+       "0:A2/0.5",
+       "1.125:B2/1",
+       "2.125:E4/0.75",
+       "2.125:G2/0.75",
+       "2.125:G3/0.75"
+      ],
+      "staff": 2
+     }
+    ],
+    "f1": 0.2391,
+    "f1_with_duration": 0.1522,
+    "noteheads_read": 94,
+    "noteheads_truth": 90,
+    "right": 22,
+    "right_pitch": 77,
+    "right_with_duration": 14,
+    "staves": [
+     {
+      "bars_read": 5,
+      "bars_truth": 5,
+      "f1": 0.1961,
+      "f1_with_duration": 0.1569,
+      "noteheads_read": 53,
+      "noteheads_truth": 49,
+      "right": 10,
+      "right_pitch": 45,
+      "right_with_duration": 8,
+      "staff": 1
+     },
+     {
+      "bars_read": 5,
+      "bars_truth": 5,
+      "f1": 0.2927,
+      "f1_with_duration": 0.1463,
+      "noteheads_read": 41,
+      "noteheads_truth": 41,
+      "right": 12,
+      "right_pitch": 32,
+      "right_with_duration": 6,
+      "staff": 2
+     }
+    ],
+    "staves_fit": true,
+    "staves_read": 2,
+    "staves_truth": 2
+   }
+  },
+  {
+   "expect": {
+    "bars": [
+     11,
+     [
+      15
+     ],
+     false
+    ],
+    "clefs": [
+     [
+      "G2",
+      "G2",
+      "G2-8",
+      "F4",
+      "F4"
+     ],
+     [
+      "C1",
+      "G2-8",
+      "F4",
+      "F4",
+      "F4"
+     ],
+     false
+    ],
+    "key": [
+     "2",
+     [
+      "2"
+     ],
+     true
+    ],
+    "pieces": [
+     1,
+     null,
+     null
+    ],
+    "staves": [
+     5,
+     5,
+     true
+    ],
+    "systems": [
+     3,
+     [
+      2
+     ],
+     false
+    ],
+    "time": [
+     "4/4",
+     [
+      "4/4"
+     ],
+     true
+    ]
+   },
+   "found": {
+    "bars": [
+     15,
+     15,
+     15,
+     15,
+     15
+    ],
+    "clef_changes": 6,
+    "clefs": [
+     "C1",
+     "G2-8",
+     "F4",
+     "F4",
+     "F4"
+    ],
+    "key": [
+     "2"
+    ],
+    "notes_without_position": 0,
+    "part_names": [
+     "Flauto / traverso / Obhoe / Vinlina",
+     "",
+     "",
+     "",
+     ""
+    ],
+    "parts": 5,
+    "pitched_notes": 279,
+    "staves": 5,
+    "staves_per_part": [
+     1,
+     1,
+     1,
+     1,
+     1
+    ],
+    "systems": [
+     2,
+     2,
+     2,
+     2,
+     2
+    ],
+    "time": [
+     "4/4"
+    ],
+    "unusual_barlines": []
+   },
+   "name": "bwv248-28-nba",
+   "review": {
+    "by_code": {
+     "e11.rhythm": [
+      0,
+      3
+     ],
+     "e11.unread_acc": [
+      0,
+      2
+     ],
+     "homr.head_none": [
+      0,
+      2
+     ],
+     "homr.pitch_off_head": [
+      0,
+      7
+     ],
+     "homr.rhythm_unsure": [
+      0,
+      2
+     ],
+     "layout.part_not_read": [
+      12,
+      8
+     ],
+     "layout.system_disputed": [
+      1,
+      19
+     ],
+     "vote.engines_disagree": [
+      0,
+      1
+     ],
+     "vote.single_reading": [
+      1,
+      16
+     ],
+     "vote.two_readers_agree": [
+      0,
+      7
+     ],
+     "vote.unverified": [
+      0,
+      4
+     ]
+    },
+    "by_risk": {
+     "0.0": [
+      1,
+      38
+     ],
+     "0.1": [
+      0,
+      11
+     ],
+     "0.3": [
+      0,
+      5
+     ],
+     "0.6": [
+      12,
+      8
+     ]
+    },
+    "checked_by_detector": 17,
+    "confirmed_by_second_reader": 34,
+    "flagged_by_detector": 4,
+    "items": 70,
+    "other": [
+     {
+      "bar": 5,
+      "codes": [
+       "layout.staff_count_changes"
+      ]
+     },
+     {
+      "bar": 9,
+      "codes": [
+       "layout.staff_count_changes"
+      ]
+     },
+     {
+      "bar": null,
+      "codes": [
+       "vote.second_reader_layout"
+      ]
+     },
+     {
+      "bar": null,
+      "codes": [
+       "vote.second_reader_layout"
+      ]
+     },
+     {
+      "bar": 1,
+      "codes": [
+       "layout.system_disputed",
+       "vote.single_reading"
+      ]
+     },
+     {
+      "bar": 2,
+      "codes": [
+       "layout.system_disputed",
+       "vote.single_reading"
+      ]
+     },
+     {
+      "bar": 5,
+      "codes": [
+       "layout.system_disputed",
+       "vote.single_reading"
+      ]
+     },
+     {
+      "bar": 6,
+      "codes": [
+       "layout.system_disputed",
+       "vote.single_reading"
+      ]
+     },
+     {
+      "bar": 7,
+      "codes": [
+       "layout.system_disputed",
+       "vote.single_reading"
+      ]
+     },
+     {
+      "bar": 5,
+      "codes": [
+       "layout.system_disputed",
+       "vote.single_reading"
+      ]
+     },
+     {
+      "bar": 7,
+      "codes": [
+       "layout.system_disputed",
+       "vote.single_reading"
+      ]
+     },
+     {
+      "bar": 8,
+      "codes": [
+       "layout.system_disputed",
+       "vote.single_reading"
+      ]
+     },
+     {
+      "bar": 5,
+      "codes": [
+       "layout.system_disputed",
+       "vote.single_reading"
+      ]
+     },
+     {
+      "bar": 8,
+      "codes": [
+       "layout.system_disputed",
+       "vote.single_reading"
+      ]
+     },
+     {
+      "bar": 5,
+      "codes": [
+       "layout.system_disputed",
+       "vote.unverified"
+      ]
+     },
+     {
+      "bar": 7,
+      "codes": [
+       "layout.system_disputed",
+       "vote.unverified"
+      ]
+     }
+    ],
+    "right_bars": 62,
+    "right_bars_with_risk": 24,
+    "top": [
+     {
+      "bar": 1,
+      "codes": [
+       "layout.part_not_read"
+      ],
+      "part": "P2",
+      "risk": 0.6
+     },
+     {
+      "bar": 2,
+      "codes": [
+       "layout.part_not_read"
+      ],
+      "part": "P2",
+      "risk": 0.6
+     },
+     {
+      "bar": 3,
+      "codes": [
+       "layout.part_not_read"
+      ],
+      "part": "P2",
+      "risk": 0.6
+     },
+     {
+      "bar": 4,
+      "codes": [
+       "layout.part_not_read"
+      ],
+      "part": "P2",
+      "risk": 0.6
+     },
+     {
+      "bar": 1,
+      "codes": [
+       "layout.part_not_read"
+      ],
+      "part": "P3",
+      "risk": 0.6
+     }
+    ],
+    "with_risk": 36,
+    "wrong_bars": 13,
+    "wrong_bars_with_risk": 12
+   },
+   "truth": {
+    "differences": [
+     {
+      "bar": null,
+      "extra": [
+       "0:B3/1",
+       "1:B3/1",
+       "2.5:D4/0.5",
+       "2:E4/0.5",
+       "3:C#4/1"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0.5:A3/0.25",
+       "0.75:G3/0.25",
+       "0:B3/0.5",
+       "1.5:F#3/0.5",
+       "1:A3/0.5",
+       "2:G3/2"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0:G3/1",
+       "1.5:F#3/0.5",
+       "1:G3/0.5",
+       "2.5:A3/0.5",
+       "2:E3/0.5",
+       "3.5:D3/0.5",
+       "3:F#3/0.5"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0:F#3/1"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": 1,
+      "extra": [
+       "0:F#5/1"
+      ],
+      "missing": [
+       "0:A4/1"
+      ],
+      "staff": 1
+     },
+     {
+      "bar": 1,
+      "extra": [
+       "0:C#4/1"
+      ],
+      "missing": [
+       "0:E4/1"
+      ],
+      "staff": 2
+     },
+     {
+      "bar": 2,
+      "extra": [
+       "0:C#4/1",
+       "1.5:C#4/0.5",
+       "1:D4/0.5",
+       "2.5:E4/0.5",
+       "2:B3/0.5",
+       "3.5:E4/0.5",
+       "3:C#4/0.5"
+      ],
+      "missing": [
+       "0:F#4/1",
+       "1.5:E4/0.5",
+       "1:F#4/0.5",
+       "2.5:G4/0.5",
+       "2:D4/0.5",
+       "3.5:C#4/0.5",
+       "3:E4/0.5"
+      ],
+      "staff": 2
+     },
+     {
+      "bar": 3,
+      "extra": [
+       "0.5:D4/1",
+       "0:A3/0.5",
+       "1.5:C#4/0.5",
+       "2:A3/2"
+      ],
+      "missing": [
+       "0.5:G4/0.25",
+       "0.75:F#4/0.25",
+       "0:A4/0.5",
+       "1.5:E4/0.5",
+       "1:G4/0.5",
+       "2:F#4/2"
+      ],
+      "staff": 2
+     },
+     {
+      "bar": 4,
+      "extra": [
+       "0:F#4/1",
+       "1:E4/1",
+       "2:D4/1",
+       "3:E4/1"
+      ],
+      "missing": [
+       "0:A4/1",
+       "1:A4/1",
+       "2.5:C#5/0.5",
+       "2:D5/0.5",
+       "3:B4/1"
+      ],
+      "staff": 2
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0.5:D3/0.5",
+       "0:F#3/0.5",
+       "1.5:A2/0.5",
+       "1:A3/0.5",
+       "2:D3/2"
+      ],
+      "missing": [],
+      "staff": 3
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0.5:E3/0.5",
+       "0:F#3/0.5",
+       "1:D3/1",
+       "2:G3/1.5",
+       "3.5:F#3/0.25",
+       "3.75:E3/0.25"
+      ],
+      "missing": [],
+      "staff": 3
+     },
+     {
+      "bar": 1,
+      "extra": [],
+      "missing": [
+       "0:C#4/1"
+      ],
+      "staff": 3
+     },
+     {
+      "bar": 2,
+      "extra": [],
+      "missing": [
+       "0:C#4/1",
+       "1.5:C#4/0.5",
+       "1:D4/0.5",
+       "2.5:E4/0.5",
+       "2:B3/0.5",
+       "3.5:E4/0.5",
+       "3:C#4/0.5"
+      ],
+      "staff": 3
+     },
+     {
+      "bar": 3,
+      "extra": [
+       "0.5:G3/0.5"
+      ],
+      "missing": [
+       "0.5:D4/1",
+       "1.5:C#4/0.5",
+       "2:A3/2"
+      ],
+      "staff": 3
+     },
+     {
+      "bar": 4,
+      "extra": [
+       "0.5:E3/0.5",
+       "0:F#3/0.5",
+       "1.5:C#3/0.5",
+       "1:D3/0.5",
+       "2.5:A3/0.5",
+       "2:B2/0.5",
+       "3.5:E3/0.5",
+       "3:Ab3/0.5"
+      ],
+      "missing": [
+       "0:F#4/1",
+       "1:E4/1",
+       "2:D4/1",
+       "3:E4/1"
+      ],
+      "staff": 3
+     },
+     {
+      "bar": 1,
+      "extra": [],
+      "missing": [
+       "0.5:G3/0.5",
+       "0:A3/0.5"
+      ],
+      "staff": 4
+     },
+     {
+      "bar": 2,
+      "extra": [],
+      "missing": [
+       "0.5:E3/0.5",
+       "0:F#3/0.5",
+       "1:D3/1",
+       "2:G3/1.5",
+       "3.5:F#3/0.25",
+       "3.75:E3/0.25"
+      ],
+      "staff": 4
+     },
+     {
+      "bar": 3,
+      "extra": [],
+      "missing": [
+       "0.5:D3/0.5",
+       "0:F#3/0.5",
+       "1.5:A2/0.5",
+       "1:A3/0.5",
+       "2:D3/2"
+      ],
+      "staff": 4
+     },
+     {
+      "bar": 4,
+      "extra": [],
+      "missing": [
+       "0.5:E3/0.5",
+       "0:F#3/0.5",
+       "1.5:C#3/0.5",
+       "1:D3/0.5",
+       "2.5:A3/0.5",
+       "2:B2/0.5",
+       "3.5:E3/0.5",
+       "3:Ab3/0.5"
+      ],
+      "staff": 4
+     }
+    ],
+    "f1": 0.7371,
+    "f1_with_duration": 0.7371,
+    "noteheads_read": 213,
+    "noteheads_truth": 213,
+    "right": 157,
+    "right_pitch": 161,
+    "right_with_duration": 157,
+    "staves": [
+     {
+      "bars_read": 15,
+      "bars_truth": 11,
+      "f1": 0.7961,
+      "f1_with_duration": 0.7961,
+      "noteheads_read": 61,
+      "noteheads_truth": 42,
+      "right": 41,
+      "right_pitch": 41,
+      "right_with_duration": 41,
+      "staff": 1,
+      "staff_read": 1
+     },
+     {
+      "bars_read": 15,
+      "bars_truth": 11,
+      "f1": 0.6667,
+      "f1_with_duration": 0.6667,
+      "noteheads_read": 51,
+      "noteheads_truth": 54,
+      "right": 35,
+      "right_pitch": 39,
+      "right_with_duration": 35,
+      "staff": 2,
+      "staff_read": 2
+     },
+     {
+      "bars_read": 15,
+      "bars_truth": 11,
+      "f1": 0.6789,
+      "f1_with_duration": 0.6789,
+      "noteheads_read": 57,
+      "noteheads_truth": 52,
+      "right": 37,
+      "right_pitch": 37,
+      "right_with_duration": 37,
+      "staff": 3,
+      "staff_read": 3
+     },
+     {
+      "bars_read": 15,
+      "bars_truth": 11,
+      "f1": 0.8073,
+      "f1_with_duration": 0.8073,
+      "noteheads_read": 44,
+      "noteheads_truth": 65,
+      "right": 44,
+      "right_pitch": 44,
+      "right_with_duration": 44,
+      "staff": 4,
+      "staff_read": 4
+     }
+    ],
+    "staves_compared": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "staves_fit": true,
+    "staves_read": 5,
+    "staves_truth": 4
+   }
+  },
+  {
+   "expect": {
+    "bars": [
+     13,
+     [
+      17
+     ],
+     false
+    ],
+    "clefs": [
+     [
+      "G2",
+      "G2",
+      "G2-8",
+      "F4",
+      "F4"
+     ],
+     [
+      "C1",
+      "G2",
+      "F4",
+      "F4",
+      "F4"
+     ],
+     false
+    ],
+    "key": [
+     "3",
+     [
+      "3"
+     ],
+     true
+    ],
+    "pieces": [
+     1,
+     null,
+     null
+    ],
+    "staves": [
+     5,
+     5,
+     true
+    ],
+    "systems": [
+     3,
+     [
+      2
+     ],
+     false
+    ],
+    "time": [
+     "4/4",
+     [
+      "4/4"
+     ],
+     true
+    ]
+   },
+   "found": {
+    "bars": [
+     17,
+     17,
+     17,
+     17,
+     17
+    ],
+    "clef_changes": 5,
+    "clefs": [
+     "C1",
+     "G2",
+     "F4",
+     "F4",
+     "F4"
+    ],
+    "key": [
+     "3"
+    ],
+    "notes_without_position": 0,
+    "part_names": [
+     "Soprano / Oboe / d’amore / Violinol",
+     "",
+     "",
+     "",
+     ""
+    ],
+    "parts": 5,
+    "pitched_notes": 293,
+    "staves": 5,
+    "staves_per_part": [
+     1,
+     1,
+     1,
+     1,
+     1
+    ],
+    "systems": [
+     2,
+     2,
+     2,
+     2,
+     2
+    ],
+    "time": [
+     "4/4"
+    ],
+    "unusual_barlines": []
+   },
+   "name": "bwv248-46-nba",
+   "review": {
+    "by_code": {
+     "e11.missed_note": [
+      0,
+      1
+     ],
+     "e11.phantom_note": [
+      0,
+      1
+     ],
+     "e11.tie": [
+      0,
+      1
+     ],
+     "e11.unread_acc": [
+      0,
+      2
+     ],
+     "homr.head_none": [
+      0,
+      1
+     ],
+     "homr.pitch_off_head": [
+      2,
+      6
+     ],
+     "homr.rhythm_unsure": [
+      0,
+      2
+     ],
+     "layout.part_not_read": [
+      12,
+      8
+     ],
+     "layout.system_disputed": [
+      4,
+      16
+     ],
+     "vote.single_reading": [
+      4,
+      21
+     ],
+     "vote.two_readers_agree": [
+      0,
+      4
+     ],
+     "vote.unverified": [
+      0,
+      4
+     ]
+    },
+    "by_risk": {
+     "0.0": [
+      2,
+      51
+     ],
+     "0.1": [
+      2,
+      5
+     ],
+     "0.3": [
+      0,
+      4
+     ],
+     "0.4": [
+      0,
+      1
+     ],
+     "0.6": [
+      12,
+      8
+     ]
+    },
+    "checked_by_detector": 25,
+    "confirmed_by_second_reader": 36,
+    "flagged_by_detector": 4,
+    "items": 74,
+    "other": [
+     {
+      "bar": 5,
+      "codes": [
+       "layout.staff_count_changes"
+      ]
+     },
+     {
+      "bar": 9,
+      "codes": [
+       "layout.staff_count_changes"
+      ]
+     },
+     {
+      "bar": null,
+      "codes": [
+       "vote.second_reader_layout"
+      ]
+     },
+     {
+      "bar": null,
+      "codes": [
+       "vote.second_reader_layout"
+      ]
+     },
+     {
+      "bar": null,
+      "codes": [
+       "engine.gated_out"
+      ]
+     },
+     {
+      "bar": 1,
+      "codes": [
+       "layout.system_disputed",
+       "vote.single_reading"
+      ]
+     },
+     {
+      "bar": 4,
+      "codes": [
+       "layout.system_disputed",
+       "vote.single_reading"
+      ]
+     },
+     {
+      "bar": 5,
+      "codes": [
+       "layout.system_disputed",
+       "vote.single_reading"
+      ]
+     },
+     {
+      "bar": 6,
+      "codes": [
+       "layout.system_disputed",
+       "vote.single_reading"
+      ]
+     },
+     {
+      "bar": 7,
+      "codes": [
+       "layout.system_disputed",
+       "vote.single_reading"
+      ]
+     },
+     {
+      "bar": 8,
+      "codes": [
+       "layout.system_disputed",
+       "vote.single_reading"
+      ]
+     },
+     {
+      "bar": 6,
+      "codes": [
+       "layout.system_disputed",
+       "vote.single_reading"
+      ]
+     },
+     {
+      "bar": 8,
+      "codes": [
+       "layout.system_disputed",
+       "vote.single_reading"
+      ]
+     },
+     {
+      "bar": 5,
+      "codes": [
+       "layout.system_disputed",
+       "vote.single_reading"
+      ]
+     },
+     {
+      "bar": 6,
+      "codes": [
+       "layout.system_disputed",
+       "vote.single_reading"
+      ]
+     },
+     {
+      "bar": 7,
+      "codes": [
+       "layout.system_disputed",
+       "vote.single_reading"
+      ]
+     },
+     {
+      "bar": 8,
+      "codes": [
+       "layout.system_disputed",
+       "vote.single_reading"
+      ]
+     },
+     {
+      "bar": 5,
+      "codes": [
+       "layout.system_disputed",
+       "vote.unverified"
+      ]
+     },
+     {
+      "bar": 8,
+      "codes": [
+       "layout.system_disputed",
+       "vote.unverified"
+      ]
+     }
+    ],
+    "right_bars": 69,
+    "right_bars_with_risk": 18,
+    "top": [
+     {
+      "bar": 1,
+      "codes": [
+       "layout.part_not_read"
+      ],
+      "part": "P2",
+      "risk": 0.6
+     },
+     {
+      "bar": 2,
+      "codes": [
+       "layout.part_not_read"
+      ],
+      "part": "P2",
+      "risk": 0.6
+     },
+     {
+      "bar": 3,
+      "codes": [
+       "layout.part_not_read"
+      ],
+      "part": "P2",
+      "risk": 0.6
+     },
+     {
+      "bar": 4,
+      "codes": [
+       "layout.part_not_read"
+      ],
+      "part": "P2",
+      "risk": 0.6
+     },
+     {
+      "bar": 1,
+      "codes": [
+       "layout.part_not_read"
+      ],
+      "part": "P3",
+      "risk": 0.6
+     }
+    ],
+    "with_risk": 32,
+    "wrong_bars": 16,
+    "wrong_bars_with_risk": 14
+   },
+   "truth": {
+    "differences": [
+     {
+      "bar": null,
+      "extra": [
+       "0:F#4/2",
+       "3:F#4/1"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0:Ab4/1",
+       "1:A4/1",
+       "2.5:A4/0.5",
+       "2:B4/0.5",
+       "3:Ab4/1"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0:F#4/1",
+       "1:C#5/1",
+       "2:C#5/1",
+       "3.5:A4/0.5",
+       "3:B4/0.5"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0:F#4/1"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": 1,
+      "extra": [
+       "0:F#4/1"
+      ],
+      "missing": [
+       "0:A4/1"
+      ],
+      "staff": 1
+     },
+     {
+      "bar": 2,
+      "extra": [
+       "0.5:F#4/0.5",
+       "0:E4/0.5",
+       "1.5:A4/0.5",
+       "1:Ab4/0.5",
+       "2:B4/1",
+       "3:E4/1"
+      ],
+      "missing": [
+       "0:A4/1",
+       "1:E5/1",
+       "2:E5/1",
+       "3.5:C#5/0.5",
+       "3:D5/0.5"
+      ],
+      "staff": 1
+     },
+     {
+      "bar": 3,
+      "extra": [
+       "0:Eb4/1",
+       "1:E4/1",
+       "2.5:A4/0.5",
+       "2:D4/0.5",
+       "3:Ab4/1"
+      ],
+      "missing": [
+       "0:B4/1",
+       "1:C#5/1",
+       "2.5:C#5/0.5",
+       "2:D5/0.5",
+       "3:B4/1"
+      ],
+      "staff": 1
+     },
+     {
+      "bar": 4,
+      "extra": [
+       "0:E4/2",
+       "3:F#4/1"
+      ],
+      "missing": [
+       "0:A4/2",
+       "3:A4/1"
+      ],
+      "staff": 1
+     },
+     {
+      "bar": 1,
+      "extra": [
+       "0.5:D5/0.5",
+       "0:C#5/0.5"
+      ],
+      "missing": [
+       "0:F#4/1"
+      ],
+      "staff": 2
+     },
+     {
+      "bar": 2,
+      "extra": [
+       "0:E5/1",
+       "1.5:C#5/0.5",
+       "1:D5/0.5",
+       "3:A4/1"
+      ],
+      "missing": [
+       "0.5:F#4/0.5",
+       "0:E4/0.5",
+       "1.5:A4/0.5",
+       "1:Ab4/0.5",
+       "3:E4/1"
+      ],
+      "staff": 2
+     },
+     {
+      "bar": 3,
+      "extra": [
+       "0:B4/1",
+       "1.5:G4/0.5",
+       "1:A4/0.5",
+       "2:A4/1",
+       "3.5:D5/0.5",
+       "3:E5/0.5"
+      ],
+      "missing": [
+       "0:Eb4/1",
+       "1:E4/1",
+       "2.5:A4/0.5",
+       "2:D4/0.5",
+       "3:Ab4/1"
+      ],
+      "staff": 2
+     },
+     {
+      "bar": 4,
+      "extra": [
+       "0:C#5/2",
+       "3:A4/1"
+      ],
+      "missing": [
+       "0:E4/2",
+       "3:F#4/1"
+      ],
+      "staff": 2
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0:A2/2",
+       "3:D3/1"
+      ],
+      "missing": [],
+      "staff": 3
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0.5:G3/0.5",
+       "1.5:E3/0.5",
+       "1:F#3/0.5",
+       "2.5:D3/0.5",
+       "2:F#3/0.5",
+       "3:E3/1"
+      ],
+      "missing": [],
+      "staff": 3
+     },
+     {
+      "bar": 1,
+      "extra": [],
+      "missing": [
+       "0.5:D4/0.5",
+       "0:C#4/0.5"
+      ],
+      "staff": 3
+     },
+     {
+      "bar": 2,
+      "extra": [],
+      "missing": [
+       "0:E4/1",
+       "1.5:C#4/0.5",
+       "1:D4/0.5",
+       "2:B3/1",
+       "3:A3/1"
+      ],
+      "staff": 3
+     },
+     {
+      "bar": 3,
+      "extra": [
+       "0:F#3/1"
+      ],
+      "missing": [
+       "0:B3/1",
+       "1.5:G3/0.5",
+       "1:A3/0.5",
+       "2:A3/1",
+       "3.5:D4/0.5",
+       "3:E4/0.5"
+      ],
+      "staff": 3
+     },
+     {
+      "bar": 4,
+      "extra": [
+       "0:C#4/1",
+       "1.5:A3/0.5",
+       "1:B3/0.5",
+       "2:Ab3/1"
+      ],
+      "missing": [
+       "0:C#4/2"
+      ],
+      "staff": 3
+     },
+     {
+      "bar": 1,
+      "extra": [],
+      "missing": [
+       "0:F#3/1"
+      ],
+      "staff": 4
+     },
+     {
+      "bar": 2,
+      "extra": [],
+      "missing": [
+       "0:C#4/1",
+       "1.5:A3/0.5",
+       "1:B3/0.5",
+       "2:Ab3/1",
+       "3:A3/1"
+      ],
+      "staff": 4
+     },
+     {
+      "bar": 3,
+      "extra": [],
+      "missing": [
+       "0.5:G3/0.5",
+       "1.5:E3/0.5",
+       "1:F#3/0.5",
+       "2.5:D3/0.5",
+       "2:F#3/0.5",
+       "3:E3/1"
+      ],
+      "staff": 4
+     },
+     {
+      "bar": 4,
+      "extra": [],
+      "missing": [
+       "0:A2/2",
+       "3:D3/1"
+      ],
+      "staff": 4
+     }
+    ],
+    "f1": 0.7706,
+    "f1_with_duration": 0.7662,
+    "noteheads_read": 231,
+    "noteheads_truth": 231,
+    "right": 178,
+    "right_pitch": 181,
+    "right_with_duration": 177,
+    "staves": [
+     {
+      "bars_read": 17,
+      "bars_truth": 13,
+      "f1": 0.6491,
+      "f1_with_duration": 0.6491,
+      "noteheads_read": 64,
+      "noteheads_truth": 50,
+      "right": 37,
+      "right_pitch": 38,
+      "right_with_duration": 37,
+      "staff": 1,
+      "staff_read": 1
+     },
+     {
+      "bars_read": 17,
+      "bars_truth": 13,
+      "f1": 0.784,
+      "f1_with_duration": 0.784,
+      "noteheads_read": 63,
+      "noteheads_truth": 62,
+      "right": 49,
+      "right_pitch": 51,
+      "right_with_duration": 49,
+      "staff": 2,
+      "staff_read": 2
+     },
+     {
+      "bars_read": 17,
+      "bars_truth": 13,
+      "f1": 0.7826,
+      "f1_with_duration": 0.7652,
+      "noteheads_read": 57,
+      "noteheads_truth": 58,
+      "right": 45,
+      "right_pitch": 45,
+      "right_with_duration": 44,
+      "staff": 3,
+      "staff_read": 3
+     },
+     {
+      "bars_read": 17,
+      "bars_truth": 13,
+      "f1": 0.8704,
+      "f1_with_duration": 0.8704,
+      "noteheads_read": 47,
+      "noteheads_truth": 61,
+      "right": 47,
+      "right_pitch": 47,
+      "right_with_duration": 47,
+      "staff": 4,
+      "staff_read": 4
+     }
+    ],
+    "staves_compared": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "staves_fit": true,
+    "staves_read": 5,
+    "staves_truth": 4
+   }
+  },
+  {
+   "expect": {
+    "bars": [
+     5,
+     [
+      5
+     ],
+     true
+    ],
+    "clefs": [
+     [
+      "F4"
+     ],
+     [
+      "F4"
+     ],
+     true
+    ],
+    "key": [
+     "2",
+     [
+      "2"
+     ],
+     true
+    ],
+    "staves": [
+     1,
+     1,
+     true
+    ],
+    "systems": [
+     1,
+     [
+      1
+     ],
+     true
+    ],
+    "time": [
+     "4/4",
+     [
+      "6/4"
+     ],
+     false
+    ]
+   },
+   "found": {
+    "bars": [
+     5
+    ],
+    "clef_changes": 0,
+    "clefs": [
+     "F4"
+    ],
+    "key": [
+     "2"
+    ],
+    "notes_without_position": 0,
+    "part_names": [
+     "Voice"
+    ],
+    "parts": 1,
+    "pitched_notes": 45,
+    "staves": 1,
+    "staves_per_part": [
+     1
+    ],
+    "systems": [
+     1
+    ],
+    "time": [
+     "6/4"
+    ],
+    "unusual_barlines": []
+   },
+   "name": "synth-duet-takes",
+   "review": {
+    "by_code": {
+     "e11.missed_note": [
+      1,
+      0
+     ],
+     "e11.missing_acc": [
+      1,
+      0
+     ],
+     "e11.phantom_note": [
+      1,
+      0
+     ],
+     "e11.unread_acc": [
+      1,
+      0
+     ],
+     "e11.unsure": [
+      1,
+      0
+     ],
+     "homr.head_none": [
+      1,
+      0
+     ],
+     "homr.head_shared": [
+      2,
+      0
+     ],
+     "homr.pitch_off_head": [
+      1,
+      0
+     ],
+     "homr.pitch_unsure": [
+      2,
+      0
+     ],
+     "homr.rhythm_unsure": [
+      3,
+      1
+     ],
+     "vote.single_reading": [
+      3,
+      2
+     ],
+     "vote.takes_disagree": [
+      3,
+      2
+     ]
+    },
+    "by_risk": {
+     "0.3": [
+      0,
+      1
+     ],
+     "0.4": [
+      0,
+      1
+     ],
+     "0.6": [
+      2,
+      0
+     ],
+     "0.9": [
+      1,
+      0
+     ]
+    },
+    "checked_by_detector": 5,
+    "confirmed_by_second_reader": 0,
+    "flagged_by_detector": 2,
+    "items": 8,
+    "other": [
+     {
+      "bar": null,
+      "codes": [
+       "vote.second_reader_layout"
+      ]
+     },
+     {
+      "bar": null,
+      "codes": [
+       "engine.gated_out"
+      ]
+     },
+     {
+      "bar": 1,
+      "codes": [
+       "attr.time_uncertain"
+      ]
+     }
+    ],
+    "right_bars": 2,
+    "right_bars_with_risk": 2,
+    "top": [
+     {
+      "bar": 4,
+      "codes": [
+       "e11.missed_note",
+       "e11.missing_acc",
+       "e11.phantom_note",
+       "homr.head_none",
+       "homr.pitch_unsure",
+       "homr.rhythm_unsure",
+       "vote.takes_disagree"
+      ],
+      "part": "P1",
+      "risk": 0.9
+     },
+     {
+      "bar": 1,
+      "codes": [
+       "homr.head_shared",
+       "homr.rhythm_unsure",
+       "vote.takes_disagree"
+      ],
+      "part": "P1",
+      "risk": 0.6
+     },
+     {
+      "bar": 5,
+      "codes": [
+       "e11.unread_acc",
+       "homr.head_shared",
+       "homr.pitch_off_head",
+       "homr.pitch_unsure",
+       "homr.rhythm_unsure",
+       "vote.takes_disagree"
+      ],
+      "part": "P1",
+      "risk": 0.6
+     },
+     {
+      "bar": 2,
+      "codes": [
+       "homr.rhythm_unsure",
+       "vote.takes_disagree"
+      ],
+      "part": "P1",
+      "risk": 0.4
+     },
+     {
+      "bar": 3,
+      "codes": [
+       "vote.takes_disagree"
+      ],
+      "part": "P1",
+      "risk": 0.3
+     }
+    ],
+    "with_risk": 5,
+    "wrong_bars": 3,
+    "wrong_bars_with_risk": 3
+   },
+   "truth": {
+    "differences": [
+     {
+      "bar": 1,
+      "extra": [
+       "0.75:C#3/1.5",
+       "0:C3/0.25",
+       "4.25:G3/2",
+       "7.25:C3/0.25"
+      ],
+      "missing": [
+       "0.5:C#3/1.5",
+       "0:C#3/0.25",
+       "0:C3/0.5",
+       "2:G3/2",
+       "3.75:C#3/0.25"
+      ],
+      "staff": 1
+     },
+     {
+      "bar": 4,
+      "extra": [
+       "3.5:C3/0.5",
+       "4:D3/0.5"
+      ],
+      "missing": [
+       "3.5:C#3/0.5",
+       "3.5:D3/0.5"
+      ],
+      "staff": 1
+     },
+     {
+      "bar": 5,
+      "extra": [
+       "0:C#3/2",
+       "1:C#3/0.25",
+       "2.625:E3/0.125",
+       "2.75:B3/0.125"
+      ],
+      "missing": [
+       "0:D3/2",
+       "2.625:E3/0.25"
+      ],
+      "staff": 1
+     }
+    ],
+    "f1": 0.8276,
+    "f1_with_duration": 0.7816,
+    "noteheads_read": 44,
+    "noteheads_truth": 43,
+    "right": 36,
+    "right_pitch": 39,
+    "right_with_duration": 34,
+    "staves": [
+     {
+      "bars_read": 5,
+      "bars_truth": 5,
+      "f1": 0.8276,
+      "f1_with_duration": 0.7816,
+      "noteheads_read": 44,
+      "noteheads_truth": 43,
+      "right": 36,
+      "right_pitch": 39,
+      "right_with_duration": 34,
+      "staff": 1
+     }
+    ],
+    "staves_fit": true,
+    "staves_read": 1,
+    "staves_truth": 1
+   }
+  },
+  {
+   "expect": {
+    "bars": [
+     6,
+     [
+      6
+     ],
+     true
+    ],
+    "clefs": [
+     [
+      "G2"
+     ],
+     [
+      "G2"
+     ],
+     true
+    ],
+    "key": [
+     "-3",
+     [
+      "-3"
+     ],
+     true
+    ],
+    "staves": [
+     1,
+     1,
+     true
+    ],
+    "systems": [
+     1,
+     [
+      1
+     ],
+     true
+    ],
+    "time": [
+     "9/8",
+     [
+      "8/8"
+     ],
+     false
+    ]
+   },
+   "found": {
+    "bars": [
+     6
+    ],
+    "clef_changes": 0,
+    "clefs": [
+     "G2"
+    ],
+    "key": [
+     "-3"
+    ],
+    "notes_without_position": 0,
+    "part_names": [
+     "Voice"
+    ],
+    "parts": 1,
+    "pitched_notes": 32,
+    "staves": 1,
+    "staves_per_part": [
+     1
+    ],
+    "systems": [
+     1
+    ],
+    "time": [
+     "8/8"
+    ],
+    "unusual_barlines": []
+   },
+   "name": "synth-mono-takes",
+   "review": {
+    "by_code": {
+     "e11.missed_note": [
+      1,
+      0
+     ],
+     "e11.rhythm": [
+      3,
+      1
+     ],
+     "e11.tie": [
+      1,
+      0
+     ],
+     "e11.unsure": [
+      4,
+      1
+     ],
+     "homr.rhythm_unsure": [
+      3,
+      0
+     ],
+     "vote.single_reading": [
+      4,
+      2
+     ],
+     "vote.takes_disagree": [
+      3,
+      0
+     ]
+    },
+    "by_risk": {
+     "0.0": [
+      0,
+      1
+     ],
+     "0.3": [
+      1,
+      1
+     ],
+     "0.4": [
+      3,
+      0
+     ]
+    },
+    "checked_by_detector": 6,
+    "confirmed_by_second_reader": 0,
+    "flagged_by_detector": 4,
+    "items": 9,
+    "other": [
+     {
+      "bar": null,
+      "codes": [
+       "vote.second_reader_layout"
+      ]
+     },
+     {
+      "bar": null,
+      "codes": [
+       "engine.gated_out"
+      ]
+     }
+    ],
+    "right_bars": 2,
+    "right_bars_with_risk": 1,
+    "top": [
+     {
+      "bar": 1,
+      "codes": [
+       "e11.rhythm",
+       "homr.rhythm_unsure",
+       "vote.takes_disagree"
+      ],
+      "part": "P1",
+      "risk": 0.4
+     },
+     {
+      "bar": 4,
+      "codes": [
+       "e11.rhythm",
+       "homr.rhythm_unsure",
+       "vote.takes_disagree"
+      ],
+      "part": "P1",
+      "risk": 0.4
+     },
+     {
+      "bar": 6,
+      "codes": [
+       "homr.rhythm_unsure",
+       "vote.takes_disagree"
+      ],
+      "part": "P1",
+      "risk": 0.4
+     },
+     {
+      "bar": 2,
+      "codes": [
+       "e11.rhythm"
+      ],
+      "part": "P1",
+      "risk": 0.3
+     },
+     {
+      "bar": 5,
+      "codes": [
+       "e11.missed_note",
+       "e11.rhythm",
+       "e11.tie"
+      ],
+      "part": "P1",
+      "risk": 0.3
+     }
+    ],
+    "with_risk": 5,
+    "wrong_bars": 4,
+    "wrong_bars_with_risk": 4
+   },
+   "truth": {
+    "differences": [
+     {
+      "bar": 1,
+      "extra": [
+       "3.75:C4/0.25",
+       "4:C4/0.125"
+      ],
+      "missing": [
+       "4.25:C4/0.125",
+       "4.375:C4/0.125"
+      ],
+      "staff": 1
+     },
+     {
+      "bar": 4,
+      "extra": [
+       "4.25:F5/0.375"
+      ],
+      "missing": [
+       "4.25:F5/0.25"
+      ],
+      "staff": 1
+     },
+     {
+      "bar": 5,
+      "extra": [
+       "3.875:Ab5/0.125",
+       "4:F5/0.125"
+      ],
+      "missing": [
+       "3.875:Ab5/0.5",
+       "4.375:F5/0.125"
+      ],
+      "staff": 1
+     },
+     {
+      "bar": 6,
+      "extra": [
+       "3.25:G5/0.5",
+       "3.875:G5/0.25",
+       "4.125:C5/0.125"
+      ],
+      "missing": [
+       "3.5:G5/0.5",
+       "4.125:G5/0.25",
+       "4.375:C5/0.125"
+      ],
+      "staff": 1
+     }
+    ],
+    "f1": 0.8125,
+    "f1_with_duration": 0.75,
+    "noteheads_read": 32,
+    "noteheads_truth": 32,
+    "right": 26,
+    "right_pitch": 32,
+    "right_with_duration": 24,
+    "staves": [
+     {
+      "bars_read": 6,
+      "bars_truth": 6,
+      "f1": 0.8125,
+      "f1_with_duration": 0.75,
+      "noteheads_read": 32,
+      "noteheads_truth": 32,
+      "right": 26,
+      "right_pitch": 32,
+      "right_with_duration": 24,
+      "staff": 1
+     }
+    ],
+    "staves_fit": true,
+    "staves_read": 1,
+    "staves_truth": 1
+   }
+  },
+  {
+   "expect": {
+    "bars": [
+     10,
+     [
+      10
+     ],
+     true
+    ],
+    "clefs": [
+     [
+      "G2",
+      "G2",
+      "F4",
+      "F4"
+     ],
+     [
+      "G2",
+      "G2",
+      "F4",
+      "F4"
+     ],
+     true
+    ],
+    "key": [
+     "3",
+     [
+      "3"
+     ],
+     true
+    ],
+    "pieces": [
+     1,
+     null,
+     null
+    ],
+    "staves": [
+     4,
+     4,
+     true
+    ],
+    "systems": [
+     2,
+     [
+      2
+     ],
+     true
+    ],
+    "time": [
+     "4/4",
+     [
+      "4/4"
+     ],
+     true
+    ]
+   },
+   "found": {
+    "bars": [
+     10,
+     10,
+     10,
+     10
+    ],
+    "clef_changes": 0,
+    "clefs": [
+     "G2",
+     "G2",
+     "F4",
+     "F4"
+    ],
+    "key": [
+     "3"
+    ],
+    "notes_without_position": 0,
+    "part_names": [
+     "Voice",
+     "Voice",
+     "Voice",
+     "Voice"
+    ],
+    "parts": 4,
+    "pitched_notes": 163,
+    "staves": 4,
+    "staves_per_part": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "systems": [
+     2,
+     2,
+     2,
+     2
+    ],
+    "time": [
+     "4/4"
+    ],
+    "unusual_barlines": []
+   },
+   "name": "bwv66-takes",
+   "review": {
+    "by_code": {
+     "e11.pitch_clef": [
+      0,
+      1
+     ],
+     "vote.single_reading": [
+      0,
+      40
+     ]
+    },
+    "by_risk": {
+     "0.0": [
+      0,
+      39
+     ],
+     "0.3": [
+      0,
+      1
+     ]
+    },
+    "checked_by_detector": 40,
+    "confirmed_by_second_reader": 0,
+    "flagged_by_detector": 1,
+    "items": 52,
+    "other": [
+     {
+      "bar": null,
+      "codes": [
+       "vote.second_reader_layout"
+      ]
+     },
+     {
+      "bar": null,
+      "codes": [
+       "vote.second_reader_layout"
+      ]
+     },
+     {
+      "bar": null,
+      "codes": [
+       "vote.second_reader_layout"
+      ]
+     },
+     {
+      "bar": null,
+      "codes": [
+       "vote.second_reader_layout"
+      ]
+     },
+     {
+      "bar": null,
+      "codes": [
+       "vote.second_reader_layout"
+      ]
+     },
+     {
+      "bar": null,
+      "codes": [
+       "vote.second_reader_layout"
+      ]
+     },
+     {
+      "bar": null,
+      "codes": [
+       "vote.second_reader_layout"
+      ]
+     },
+     {
+      "bar": null,
+      "codes": [
+       "vote.second_reader_layout"
+      ]
+     },
+     {
+      "bar": null,
+      "codes": [
+       "engine.gated_out"
+      ]
+     },
+     {
+      "bar": null,
+      "codes": [
+       "engine.gated_out"
+      ]
+     },
+     {
+      "bar": null,
+      "codes": [
+       "engine.gated_out"
+      ]
+     },
+     {
+      "bar": null,
+      "codes": [
+       "engine.gated_out"
+      ]
+     }
+    ],
+    "right_bars": 40,
+    "right_bars_with_risk": 1,
+    "top": [
+     {
+      "bar": 8,
+      "codes": [
+       "e11.pitch_clef"
+      ],
+      "part": "P2",
+      "risk": 0.3
+     }
+    ],
+    "with_risk": 1,
+    "wrong_bars": 0,
+    "wrong_bars_with_risk": 0
+   },
+   "truth": {
+    "differences": [],
+    "f1": 1.0,
+    "f1_with_duration": 1.0,
+    "noteheads_read": 163,
+    "noteheads_truth": 163,
+    "right": 163,
+    "right_pitch": 163,
+    "right_with_duration": 163,
+    "staves": [
+     {
+      "bars_read": 10,
+      "bars_truth": 10,
+      "f1": 1.0,
+      "f1_with_duration": 1.0,
+      "noteheads_read": 36,
+      "noteheads_truth": 36,
+      "right": 36,
+      "right_pitch": 36,
+      "right_with_duration": 36,
+      "staff": 1
+     },
+     {
+      "bars_read": 10,
+      "bars_truth": 10,
+      "f1": 1.0,
+      "f1_with_duration": 1.0,
+      "noteheads_read": 42,
+      "noteheads_truth": 42,
+      "right": 42,
+      "right_pitch": 42,
+      "right_with_duration": 42,
+      "staff": 2
+     },
+     {
+      "bars_read": 10,
+      "bars_truth": 10,
+      "f1": 1.0,
+      "f1_with_duration": 1.0,
+      "noteheads_read": 44,
+      "noteheads_truth": 44,
+      "right": 44,
+      "right_pitch": 44,
+      "right_with_duration": 44,
+      "staff": 3
+     },
+     {
+      "bars_read": 10,
+      "bars_truth": 10,
+      "f1": 1.0,
+      "f1_with_duration": 1.0,
+      "noteheads_read": 41,
+      "noteheads_truth": 41,
+      "right": 41,
+      "right_pitch": 41,
+      "right_with_duration": 41,
+      "staff": 4
+     }
+    ],
+    "staves_fit": true,
+    "staves_read": 4,
+    "staves_truth": 4
+   }
+  }
+ ]
+}
