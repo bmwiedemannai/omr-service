@@ -45,6 +45,8 @@ RUN zypper -n install --no-recommends --allow-unsigned-rpm \
 
 COPY container.conf /etc/omr-service/omr-service.conf
 COPY omr-service-container /usr/bin/omr-service-container
+# a source file in OBS keeps no file mode
+RUN chmod 755 /usr/bin/omr-service-container
 
 USER omr-service
 ENV LANG=C.UTF-8 TZ=UTC
