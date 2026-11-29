@@ -1,0 +1,24 @@
+# A user unit: the service runs as the person whose music-farm client and engine
+# checkouts it uses.   systemctl --user enable --now omr-service
+# (loginctl enable-linger $USER keeps it running without a login)
+[Unit]
+Description=omr-service: sheet music photos to MusicXML and LilyPond
+Documentation=file:///usr/share/doc/packages/omr-service/README.md
+After=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/omr-service -c %E/omr-service/omr-service.conf
+Restart=on-failure
+RestartSec=5
+# a stop ends the running engine processes and queues their jobs again
+KillSignal=SIGTERM
+TimeoutStopSec=30
+# engines are CPU-bound batch work
+Nice=5
+NoNewPrivileges=yes
+LockPersonality=yes
+RestrictSUIDSGID=yes
+
+[Install]
+WantedBy=default.target
