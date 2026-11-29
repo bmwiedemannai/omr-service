@@ -18,6 +18,8 @@
   GET    /v1/jobs/<id>/review/<item id>.png      the place of a review item on the page
   GET    /v1/jobs/<id>/layout                    what was found on the pages, for drawing:
                                                  systems, staffs, parts, joins, bar boxes
+  GET    /v1/jobs/<id>/score.pdf?view=1          a PDF to look at in the browser (without
+                                                 ?view=1 it is saved); also voices.pdf, piece-N.pdf
   GET    /v1/jobs/<id>/pages/<p>/takes/<t>/preview.jpg
                                                  the page image, at most 1600 pixels a side
   POST   /v1/jobs/<id>/review/<item id>          {"verdict": "ok" | "wrong" | "", "note"}
@@ -52,6 +54,7 @@ OUTPUTS = {"result.zip": "application/zip", "score.musicxml": "application/vnd.r
            "review.json": "application/json", "provenance.json": "application/json",
            "score.json": "application/json", "voices.ly": "text/x-lilypond; charset=utf-8",
            "voices.pdf": "application/pdf"}
+VEROVIO = "verovio-toolkit-wasm.js"       # in static/vendor/, put there by `make verovio`
 EXT = {"jpeg": "jpg", "png": "png", "tiff": "tif"}
 # the files of out/ a job's `outputs` names: those this server hands out
 SERVED = lambda name: name in OUTPUTS or bool(PIECE.fullmatch(name))
@@ -95,14 +98,17 @@ class Handler(BaseHTTPRequestHandler):
         if self.command != "HEAD":
             self.wfile.write(body)
 
-    def _file(self, path, ctype, download=None):
+    def _file(self, path, ctype, download=None, inline=None, keep=False):
         size = os.path.getsize(path)
         self.send_response(200)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(size))
-        self.send_header("Cache-Control", "no-store")
+        # keep: a file that is the same for everyone and changes with an installation only
+        self.send_header("Cache-Control", "public, max-age=86400" if keep else "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
-        if download:
+        if inline:
+            self.send_header("Content-Disposition", f'inline; filename="{inline}"')
+        elif download:
             self.send_header("Content-Disposition", f'attachment; filename="{download}"')
         self.end_headers()
         with open(path, "rb") as f:
@@ -280,12 +286,14 @@ class Handler(BaseHTTPRequestHandler):
                 p = self.server.store.path(job["id"], "out", rest)
                 if job["state"] in jobs.ACTIVE or not os.path.exists(p):
                     raise Refused(404, f"{rest} is not there")
-                return self._file(p, PIECE_TYPES[rest.rsplit(".", 1)[1]], rest)
+                return self._file(p, PIECE_TYPES[rest.rsplit(".", 1)[1]], rest,
+                                  inline=rest if self._view(rest, query) else None)
             if method == "GET" and rest in OUTPUTS:
                 p = self.server.store.path(job["id"], "out", rest)
                 if job["state"] in jobs.ACTIVE or not os.path.exists(p):
                     raise Refused(404, f"{rest} is not there (job state: {job['state']})")
-                return self._file(p, OUTPUTS[rest], None if rest.endswith(".json") else rest)
+                return self._file(p, OUTPUTS[rest], None if rest.endswith(".json") else rest,
+                                  inline=rest if self._view(rest, query) else None)
             raise Refused(404, "no such resource")
         except Refused as e:
             self._drain()
@@ -328,6 +336,11 @@ class Handler(BaseHTTPRequestHandler):
         if job["state"] in jobs.ACTIVE:
             raise Refused(409, "the job is running; wait for it or delete it")
 
+    @staticmethod
+    def _view(name, query):
+        """?view=1 on a PDF: show it in the browser instead of saving it."""
+        return name.endswith(".pdf") and query.get("view", ["0"])[0] == "1"
+
     def _info(self, user):
         cfg = self.server.cfg
         self._send(200, {
@@ -335,6 +348,9 @@ class Handler(BaseHTTPRequestHandler):
             "limits": {"image_mb": cfg.max_image // 2 ** 20, "pdf_mb": cfg.max_pdf // 2 ** 20,
                        "pages": cfg.max_pages, "takes_per_page": cfg.max_takes},
             "layouts": list(jobs.LAYOUTS), "stages": list(jobs.STAGES),
+            # the score view needs the Verovio toolkit next to the page (`make verovio`)
+            "score_view": "vendor/" + VEROVIO if os.path.isfile(os.path.join(STATIC, "vendor", VEROVIO))
+                          else None,
             "engines": {name: e.run for name, e in sorted(cfg.engines.items())}})
 
     def _status(self, job, query):
@@ -496,7 +512,7 @@ class Handler(BaseHTTPRequestHandler):
         ctype = mimetypes.guess_type(full)[0] or "application/octet-stream"
         if ctype.startswith("text/") or ctype.endswith("javascript"):
             ctype += "; charset=utf-8"
-        return self._file(full, ctype)
+        return self._file(full, ctype, keep=name.startswith("vendor/"))
 
     do_GET = do_POST = do_PUT = do_DELETE = _dispatch
 

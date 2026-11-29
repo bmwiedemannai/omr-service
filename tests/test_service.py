@@ -324,6 +324,45 @@ class Service(unittest.TestCase):
         _, prov = self.call("GET", f"/v1/jobs/{job}/provenance.json")
         self.assertEqual(prov["options"]["fixes"], {"P1:1": "C5/3 | A4/3"})
 
+    def headers(self, path, token=TOKEN_A):
+        req = urllib.request.Request(self.base + path)
+        if token:
+            req.add_header("Authorization", "Bearer " + token)
+        with urllib.request.urlopen(req, timeout=60) as r:
+            r.read()
+            return r.headers
+
+    def test_a_pdf_is_saved_or_shown_in_the_browser(self):
+        done = self.run_job({(1, 1): png()})
+        job, pdfs = done["id"], [n for n in done["outputs"] if n.endswith(".pdf")]
+        self.assertIn("score.pdf", pdfs)
+        for name in pdfs:
+            self.assertEqual(self.headers(f"/v1/jobs/{job}/{name}")["Content-Disposition"],
+                             f'attachment; filename="{name}"')
+            shown = self.headers(f"/v1/jobs/{job}/{name}?view=1")
+            self.assertEqual((shown["Content-Disposition"], shown["Content-Type"]),
+                             (f'inline; filename="{name}"', "application/pdf"))
+        # only a PDF is shown; anything else is saved as before
+        self.assertEqual(self.headers(f"/v1/jobs/{job}/score.ly?view=1")["Content-Disposition"],
+                         'attachment; filename="score.ly"')
+
+    def test_the_score_view_is_offered_where_its_toolkit_is_installed(self):
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as static:
+            with open(os.path.join(static, "index.html"), "w") as f:
+                f.write("<!doctype html>")
+            with mock.patch.object(server, "STATIC", static):
+                self.assertIsNone(self.call("GET", "/v1/info")[1]["score_view"])
+                self.assertEqual(self.call("GET", "/vendor/" + server.VEROVIO, token=None)[0], 404)
+                os.mkdir(os.path.join(static, "vendor"))
+                with open(os.path.join(static, "vendor", server.VEROVIO), "w") as f:
+                    f.write("var verovio = {};")
+                self.assertEqual(self.call("GET", "/v1/info")[1]["score_view"], "vendor/" + server.VEROVIO)
+                got = self.headers("/vendor/" + server.VEROVIO, token=None)
+                self.assertEqual(got["Cache-Control"], "public, max-age=86400")
+                self.assertIn("javascript", got["Content-Type"])
+                self.assertEqual(self.headers("/", token=None)["Cache-Control"], "no-store")
+
     def test_jobs_belong_to_their_owner(self):
         _, r = self.call("POST", "/v1/jobs", {})
         self.assertEqual(self.call("GET", f"/v1/jobs/{r['id']}", token=TOKEN_B)[0], 404)
