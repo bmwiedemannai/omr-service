@@ -22,7 +22,7 @@ VEROVIO_VERSION := 6.4.1
 VEROVIO_SHA256 := 682b0917fa3b1a4977ed69cc19615816c21a95a71334be261e64d0aa5fa8a584
 VENDOR := omrsvc/static/vendor
 
-.PHONY: all install check dist verovio
+.PHONY: all install check dist verovio obs
 
 all:
 
@@ -56,6 +56,17 @@ verovio:
 	        $(VENDOR)/verovio-toolkit-wasm.js && \
 	    printf 'verovio %s, LGPL-3.0-only, https://www.verovio.org, from the npm package\n' \
 	        $(VEROVIO_VERSION) > $(VENDOR)/verovio.txt
+
+# Put the sources of both packages into a checkout of the OBS project (osc co PROJECT;
+# osc mkpac omr-service omr-service-container the first time). Nothing is sent: look at
+# `osc status` there, write the .changes entry and `osc commit` yourself.
+OBS ?= $(HOME)/osc/home:bmwiedemannai:music
+obs: dist
+	test -d $(OBS)/omr-service -a -d $(OBS)/omr-service-container
+	rm -f $(OBS)/omr-service/omr-service-*.tar.gz $(OBS)/omr-service/homr-*.tar.gz
+	cp omr-service-$(VERSION).tar.gz homr-$(HOMR_REV).tar.gz omr-service.spec $(OBS)/omr-service/
+	cp dist/container/Dockerfile dist/container/container.conf dist/container/omr-service-container \
+	    $(OBS)/omr-service-container/
 
 check:
 	python3 -W error -m unittest discover -s tests
