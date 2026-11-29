@@ -1,0 +1,4976 @@
+{
+ "engine": "homr@47a7dbf7df",
+ "results": [
+  {
+   "expect": {
+    "bars": [
+     24,
+     [
+      24
+     ],
+     true
+    ],
+    "clefs": [
+     [
+      "G2",
+      "F4"
+     ],
+     [
+      "G2",
+      "F4"
+     ],
+     true
+    ],
+    "key": [
+     "-2",
+     [
+      "-2"
+     ],
+     true
+    ],
+    "pieces": [
+     1,
+     null,
+     null
+    ],
+    "staves": [
+     2,
+     2,
+     true
+    ],
+    "systems": [
+     4,
+     [
+      4
+     ],
+     true
+    ],
+    "time": [
+     "3/4",
+     [
+      "3/4"
+     ],
+     true
+    ]
+   },
+   "found": {
+    "bars": [
+     24
+    ],
+    "clef_changes": 0,
+    "clefs": [
+     "G2",
+     "F4"
+    ],
+    "key": [
+     "-2"
+    ],
+    "notes_without_position": 0,
+    "part_names": [
+     "Piano"
+    ],
+    "parts": 1,
+    "pitched_notes": 240,
+    "staves": 2,
+    "staves_per_part": [
+     2
+    ],
+    "systems": [
+     4
+    ],
+    "time": [
+     "3/4"
+    ],
+    "unusual_barlines": [
+     [
+      12,
+      "heavy-heavy"
+     ]
+    ]
+   },
+   "name": "aennchen",
+   "truth": {
+    "differences": [
+     {
+      "bar": 5,
+      "extra": [
+       "0:A3/1"
+      ],
+      "missing": [],
+      "staff": 2
+     }
+    ],
+    "f1": 0.9979,
+    "f1_with_duration": 0.9979,
+    "line_notes_right": 240,
+    "line_notes_truth": 241,
+    "lines": [
+     {
+      "bars_differing": [],
+      "extra_voice_notes": 0,
+      "f1": 1.0,
+      "line": "upper",
+      "notes_read": 60,
+      "notes_truth": 60,
+      "right": 60,
+      "staff": 1
+     },
+     {
+      "bars_differing": [],
+      "extra_voice_notes": 0,
+      "f1": 1.0,
+      "line": "lower",
+      "notes_read": 61,
+      "notes_truth": 61,
+      "right": 61,
+      "staff": 1
+     },
+     {
+      "bars_differing": [
+       5
+      ],
+      "extra_voice_notes": 0,
+      "f1": 0.9833,
+      "line": "upper",
+      "notes_read": 60,
+      "notes_truth": 60,
+      "right": 59,
+      "staff": 2
+     },
+     {
+      "bars_differing": [],
+      "extra_voice_notes": 0,
+      "f1": 1.0,
+      "line": "lower",
+      "notes_read": 60,
+      "notes_truth": 60,
+      "right": 60,
+      "staff": 2
+     }
+    ],
+    "noteheads_read": 237,
+    "noteheads_truth": 236,
+    "right": 236,
+    "right_with_duration": 236,
+    "staves": [
+     {
+      "bars_read": 24,
+      "bars_truth": 24,
+      "f1": 1.0,
+      "f1_with_duration": 1.0,
+      "noteheads_read": 119,
+      "noteheads_truth": 119,
+      "right": 119,
+      "right_with_duration": 119,
+      "staff": 1
+     },
+     {
+      "bars_read": 24,
+      "bars_truth": 24,
+      "f1": 0.9957,
+      "f1_with_duration": 0.9957,
+      "noteheads_read": 118,
+      "noteheads_truth": 117,
+      "right": 117,
+      "right_with_duration": 117,
+      "staff": 2
+     }
+    ],
+    "staves_read": 2,
+    "staves_truth": 2
+   }
+  },
+  {
+   "expect": {
+    "bars": [
+     13,
+     [
+      22
+     ],
+     false
+    ],
+    "key": [
+     "1",
+     [
+      "1"
+     ],
+     true
+    ],
+    "pieces": [
+     1,
+     null,
+     null
+    ],
+    "systems": [
+     3,
+     [
+      5
+     ],
+     false
+    ],
+    "time": [
+     "4/4",
+     [
+      "4/4"
+     ],
+     true
+    ]
+   },
+   "found": {
+    "bars": [
+     22
+    ],
+    "clef_changes": 3,
+    "clefs": [
+     "G2",
+     "G2"
+    ],
+    "key": [
+     "1"
+    ],
+    "notes_without_position": 0,
+    "part_names": [
+     "Piano"
+    ],
+    "parts": 1,
+    "pitched_notes": 144,
+    "staves": 2,
+    "staves_per_part": [
+     2
+    ],
+    "systems": [
+     5
+    ],
+    "time": [
+     "4/4"
+    ],
+    "unusual_barlines": [
+     [
+      4,
+      "repeat-backward"
+     ],
+     [
+      9,
+      "repeat-backward"
+     ],
+     [
+      13,
+      "repeat-backward"
+     ]
+    ]
+   },
+   "name": "all-mein-gedanken"
+  },
+  {
+   "expect": {
+    "bars": [
+     16,
+     [
+      16
+     ],
+     true
+    ],
+    "clefs": [
+     [
+      "G2",
+      "G2",
+      "F4"
+     ],
+     [
+      "G2",
+      "G2",
+      "F4"
+     ],
+     true
+    ],
+    "key": [
+     "0",
+     [
+      "0"
+     ],
+     true
+    ],
+    "pieces": [
+     1,
+     null,
+     null
+    ],
+    "staves": [
+     3,
+     3,
+     true
+    ],
+    "systems": [
+     4,
+     [
+      4
+     ],
+     true
+    ],
+    "time": [
+     "4/4",
+     [
+      "4/4"
+     ],
+     true
+    ]
+   },
+   "found": {
+    "bars": [
+     16,
+     16
+    ],
+    "clef_changes": 0,
+    "clefs": [
+     "G2",
+     "G2",
+     "F4"
+    ],
+    "key": [
+     "0"
+    ],
+    "notes_without_position": 0,
+    "part_names": [
+     "Voice",
+     "Piano"
+    ],
+    "parts": 2,
+    "pitched_notes": 166,
+    "staves": 3,
+    "staves_per_part": [
+     1,
+     2
+    ],
+    "systems": [
+     4,
+     4
+    ],
+    "time": [
+     "4/4"
+    ],
+    "unusual_barlines": []
+   },
+   "name": "vaccai-1"
+  },
+  {
+   "expect": {
+    "bars": [
+     17,
+     [
+      17
+     ],
+     true
+    ],
+    "clefs": [
+     [
+      "G2",
+      "G2",
+      "F4"
+     ],
+     [
+      "G2",
+      "G2",
+      "F4"
+     ],
+     true
+    ],
+    "key": [
+     "1",
+     [
+      "1"
+     ],
+     true
+    ],
+    "pieces": [
+     1,
+     null,
+     null
+    ],
+    "staves": [
+     3,
+     3,
+     true
+    ],
+    "systems": [
+     4,
+     [
+      4
+     ],
+     true
+    ],
+    "time": [
+     "6/8",
+     [
+      "6/8"
+     ],
+     true
+    ]
+   },
+   "found": {
+    "bars": [
+     17,
+     17
+    ],
+    "clef_changes": 0,
+    "clefs": [
+     "G2",
+     "G2",
+     "F4"
+    ],
+    "key": [
+     "1"
+    ],
+    "notes_without_position": 0,
+    "part_names": [
+     "Voice",
+     "Piano"
+    ],
+    "parts": 2,
+    "pitched_notes": 271,
+    "staves": 3,
+    "staves_per_part": [
+     1,
+     2
+    ],
+    "systems": [
+     4,
+     4
+    ],
+    "time": [
+     "6/8"
+    ],
+    "unusual_barlines": []
+   },
+   "name": "vaccai-terzen"
+  },
+  {
+   "expect": {
+    "bars": [
+     36,
+     [
+      36
+     ],
+     true
+    ],
+    "clefs": [
+     [
+      "G2"
+     ],
+     [
+      "G2"
+     ],
+     true
+    ],
+    "key": [
+     "1",
+     [
+      "1"
+     ],
+     true
+    ],
+    "pieces": [
+     2,
+     null,
+     null
+    ],
+    "staves": [
+     1,
+     1,
+     true
+    ],
+    "systems": [
+     7,
+     [
+      7
+     ],
+     true
+    ],
+    "time": [
+     "2/4",
+     [
+      "2/4"
+     ],
+     true
+    ]
+   },
+   "found": {
+    "bars": [
+     36
+    ],
+    "clef_changes": 0,
+    "clefs": [
+     "G2"
+    ],
+    "key": [
+     "1"
+    ],
+    "notes_without_position": 0,
+    "part_names": [
+     "Voice"
+    ],
+    "parts": 1,
+    "pitched_notes": 144,
+    "staves": 1,
+    "staves_per_part": [
+     1
+    ],
+    "systems": [
+     7
+    ],
+    "time": [
+     "2/4"
+    ],
+    "unusual_barlines": [
+     [
+      20,
+      "heavy-heavy"
+     ]
+    ]
+   },
+   "name": "exercises"
+  },
+  {
+   "expect": {
+    "bars": [
+     17,
+     [
+      17
+     ],
+     true
+    ],
+    "clefs": [
+     [
+      "G2",
+      "G2",
+      "F4"
+     ],
+     [
+      "G2",
+      "G2",
+      "F4"
+     ],
+     true
+    ],
+    "key": [
+     "-2",
+     [
+      "-2"
+     ],
+     true
+    ],
+    "pieces": [
+     1,
+     null,
+     null
+    ],
+    "staves": [
+     3,
+     3,
+     true
+    ],
+    "systems": [
+     4,
+     [
+      4
+     ],
+     true
+    ],
+    "time": [
+     "6/8",
+     [
+      "6/8"
+     ],
+     true
+    ]
+   },
+   "found": {
+    "bars": [
+     17,
+     17
+    ],
+    "clef_changes": 0,
+    "clefs": [
+     "G2",
+     "G2",
+     "F4"
+    ],
+    "key": [
+     "-2"
+    ],
+    "notes_without_position": 0,
+    "part_names": [
+     "Voice",
+     "Piano"
+    ],
+    "parts": 2,
+    "pitched_notes": 334,
+    "staves": 3,
+    "staves_per_part": [
+     1,
+     2
+    ],
+    "systems": [
+     4,
+     4
+    ],
+    "time": [
+     "6/8"
+    ],
+    "unusual_barlines": []
+   },
+   "name": "vaccai-3"
+  },
+  {
+   "expect": {
+    "bars": [
+     10,
+     [
+      10
+     ],
+     true
+    ],
+    "clefs": [
+     [
+      "G2",
+      "G2",
+      "F4",
+      "F4"
+     ],
+     [
+      "G2",
+      "G2",
+      "F4",
+      "F4"
+     ],
+     true
+    ],
+    "key": [
+     "3",
+     [
+      "3"
+     ],
+     true
+    ],
+    "pieces": [
+     1,
+     null,
+     null
+    ],
+    "staves": [
+     4,
+     4,
+     true
+    ],
+    "systems": [
+     2,
+     [
+      2
+     ],
+     true
+    ],
+    "time": [
+     "4/4",
+     [
+      "4/4"
+     ],
+     true
+    ]
+   },
+   "found": {
+    "bars": [
+     10,
+     10,
+     10,
+     10
+    ],
+    "clef_changes": 0,
+    "clefs": [
+     "G2",
+     "G2",
+     "F4",
+     "F4"
+    ],
+    "key": [
+     "3"
+    ],
+    "notes_without_position": 0,
+    "part_names": [
+     "Voice",
+     "Voice",
+     "Voice",
+     "Voice"
+    ],
+    "parts": 4,
+    "pitched_notes": 163,
+    "staves": 4,
+    "staves_per_part": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "systems": [
+     2,
+     2,
+     2,
+     2
+    ],
+    "time": [
+     "4/4"
+    ],
+    "unusual_barlines": []
+   },
+   "name": "bwv66-clean",
+   "truth": {
+    "differences": [],
+    "f1": 1.0,
+    "f1_with_duration": 1.0,
+    "noteheads_read": 163,
+    "noteheads_truth": 163,
+    "right": 163,
+    "right_pitch": 163,
+    "right_with_duration": 163,
+    "staves": [
+     {
+      "bars_read": 10,
+      "bars_truth": 10,
+      "f1": 1.0,
+      "f1_with_duration": 1.0,
+      "noteheads_read": 36,
+      "noteheads_truth": 36,
+      "right": 36,
+      "right_pitch": 36,
+      "right_with_duration": 36,
+      "staff": 1
+     },
+     {
+      "bars_read": 10,
+      "bars_truth": 10,
+      "f1": 1.0,
+      "f1_with_duration": 1.0,
+      "noteheads_read": 42,
+      "noteheads_truth": 42,
+      "right": 42,
+      "right_pitch": 42,
+      "right_with_duration": 42,
+      "staff": 2
+     },
+     {
+      "bars_read": 10,
+      "bars_truth": 10,
+      "f1": 1.0,
+      "f1_with_duration": 1.0,
+      "noteheads_read": 44,
+      "noteheads_truth": 44,
+      "right": 44,
+      "right_pitch": 44,
+      "right_with_duration": 44,
+      "staff": 3
+     },
+     {
+      "bars_read": 10,
+      "bars_truth": 10,
+      "f1": 1.0,
+      "f1_with_duration": 1.0,
+      "noteheads_read": 41,
+      "noteheads_truth": 41,
+      "right": 41,
+      "right_pitch": 41,
+      "right_with_duration": 41,
+      "staff": 4
+     }
+    ],
+    "staves_fit": true,
+    "staves_read": 4,
+    "staves_truth": 4
+   }
+  },
+  {
+   "expect": {
+    "bars": [
+     10,
+     [
+      10
+     ],
+     true
+    ],
+    "clefs": [
+     [
+      "G2",
+      "G2",
+      "F4",
+      "F4"
+     ],
+     [
+      "G2",
+      "G2",
+      "F4",
+      "F4"
+     ],
+     true
+    ],
+    "key": [
+     "3",
+     [
+      "3"
+     ],
+     true
+    ],
+    "pieces": [
+     1,
+     null,
+     null
+    ],
+    "staves": [
+     4,
+     4,
+     true
+    ],
+    "systems": [
+     2,
+     [
+      2
+     ],
+     true
+    ],
+    "time": [
+     "4/4",
+     [
+      "4/4"
+     ],
+     true
+    ]
+   },
+   "found": {
+    "bars": [
+     10,
+     10,
+     10,
+     10
+    ],
+    "clef_changes": 0,
+    "clefs": [
+     "G2",
+     "G2",
+     "F4",
+     "F4"
+    ],
+    "key": [
+     "3"
+    ],
+    "notes_without_position": 0,
+    "part_names": [
+     "Voice",
+     "Voice",
+     "Voice",
+     "Voice"
+    ],
+    "parts": 4,
+    "pitched_notes": 163,
+    "staves": 4,
+    "staves_per_part": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "systems": [
+     2,
+     2,
+     2,
+     2
+    ],
+    "time": [
+     "4/4"
+    ],
+    "unusual_barlines": []
+   },
+   "name": "bwv66-photo",
+   "truth": {
+    "differences": [],
+    "f1": 1.0,
+    "f1_with_duration": 1.0,
+    "noteheads_read": 163,
+    "noteheads_truth": 163,
+    "right": 163,
+    "right_pitch": 163,
+    "right_with_duration": 163,
+    "staves": [
+     {
+      "bars_read": 10,
+      "bars_truth": 10,
+      "f1": 1.0,
+      "f1_with_duration": 1.0,
+      "noteheads_read": 36,
+      "noteheads_truth": 36,
+      "right": 36,
+      "right_pitch": 36,
+      "right_with_duration": 36,
+      "staff": 1
+     },
+     {
+      "bars_read": 10,
+      "bars_truth": 10,
+      "f1": 1.0,
+      "f1_with_duration": 1.0,
+      "noteheads_read": 42,
+      "noteheads_truth": 42,
+      "right": 42,
+      "right_pitch": 42,
+      "right_with_duration": 42,
+      "staff": 2
+     },
+     {
+      "bars_read": 10,
+      "bars_truth": 10,
+      "f1": 1.0,
+      "f1_with_duration": 1.0,
+      "noteheads_read": 44,
+      "noteheads_truth": 44,
+      "right": 44,
+      "right_pitch": 44,
+      "right_with_duration": 44,
+      "staff": 3
+     },
+     {
+      "bars_read": 10,
+      "bars_truth": 10,
+      "f1": 1.0,
+      "f1_with_duration": 1.0,
+      "noteheads_read": 41,
+      "noteheads_truth": 41,
+      "right": 41,
+      "right_pitch": 41,
+      "right_with_duration": 41,
+      "staff": 4
+     }
+    ],
+    "staves_fit": true,
+    "staves_read": 4,
+    "staves_truth": 4
+   }
+  },
+  {
+   "expect": {
+    "bars": [
+     10,
+     [
+      10
+     ],
+     true
+    ],
+    "clefs": [
+     [
+      "G2",
+      "G2",
+      "F4",
+      "F4"
+     ],
+     [
+      "G2",
+      "G2",
+      "F4",
+      "F4"
+     ],
+     true
+    ],
+    "key": [
+     "3",
+     [
+      "3"
+     ],
+     true
+    ],
+    "pieces": [
+     1,
+     null,
+     null
+    ],
+    "staves": [
+     4,
+     4,
+     true
+    ],
+    "systems": [
+     2,
+     [
+      2
+     ],
+     true
+    ],
+    "time": [
+     "4/4",
+     [
+      "4/4"
+     ],
+     true
+    ]
+   },
+   "found": {
+    "bars": [
+     10,
+     10,
+     10,
+     10
+    ],
+    "clef_changes": 0,
+    "clefs": [
+     "G2",
+     "G2",
+     "F4",
+     "F4"
+    ],
+    "key": [
+     "3"
+    ],
+    "notes_without_position": 0,
+    "part_names": [
+     "Voice",
+     "Voice",
+     "Voice",
+     "Voice"
+    ],
+    "parts": 4,
+    "pitched_notes": 163,
+    "staves": 4,
+    "staves_per_part": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "systems": [
+     2,
+     2,
+     2,
+     2
+    ],
+    "time": [
+     "4/4"
+    ],
+    "unusual_barlines": []
+   },
+   "name": "bwv66-scan",
+   "truth": {
+    "differences": [],
+    "f1": 1.0,
+    "f1_with_duration": 1.0,
+    "noteheads_read": 163,
+    "noteheads_truth": 163,
+    "right": 163,
+    "right_pitch": 163,
+    "right_with_duration": 163,
+    "staves": [
+     {
+      "bars_read": 10,
+      "bars_truth": 10,
+      "f1": 1.0,
+      "f1_with_duration": 1.0,
+      "noteheads_read": 36,
+      "noteheads_truth": 36,
+      "right": 36,
+      "right_pitch": 36,
+      "right_with_duration": 36,
+      "staff": 1
+     },
+     {
+      "bars_read": 10,
+      "bars_truth": 10,
+      "f1": 1.0,
+      "f1_with_duration": 1.0,
+      "noteheads_read": 42,
+      "noteheads_truth": 42,
+      "right": 42,
+      "right_pitch": 42,
+      "right_with_duration": 42,
+      "staff": 2
+     },
+     {
+      "bars_read": 10,
+      "bars_truth": 10,
+      "f1": 1.0,
+      "f1_with_duration": 1.0,
+      "noteheads_read": 44,
+      "noteheads_truth": 44,
+      "right": 44,
+      "right_pitch": 44,
+      "right_with_duration": 44,
+      "staff": 3
+     },
+     {
+      "bars_read": 10,
+      "bars_truth": 10,
+      "f1": 1.0,
+      "f1_with_duration": 1.0,
+      "noteheads_read": 41,
+      "noteheads_truth": 41,
+      "right": 41,
+      "right_pitch": 41,
+      "right_with_duration": 41,
+      "staff": 4
+     }
+    ],
+    "staves_fit": true,
+    "staves_read": 4,
+    "staves_truth": 4
+   }
+  },
+  {
+   "expect": {
+    "bars": [
+     4,
+     [
+      4
+     ],
+     true
+    ],
+    "clefs": [
+     [
+      "G2"
+     ],
+     [
+      "G2"
+     ],
+     true
+    ],
+    "key": [
+     "1",
+     [
+      "1"
+     ],
+     true
+    ],
+    "staves": [
+     1,
+     1,
+     true
+    ],
+    "systems": [
+     1,
+     [
+      1
+     ],
+     true
+    ],
+    "time": [
+     "2/2",
+     [
+      "2/2"
+     ],
+     true
+    ]
+   },
+   "found": {
+    "bars": [
+     4
+    ],
+    "clef_changes": 0,
+    "clefs": [
+     "G2"
+    ],
+    "key": [
+     "1"
+    ],
+    "notes_without_position": 0,
+    "part_names": [
+     "Voice"
+    ],
+    "parts": 1,
+    "pitched_notes": 20,
+    "staves": 1,
+    "staves_per_part": [
+     1
+    ],
+    "systems": [
+     1
+    ],
+    "time": [
+     "2/2"
+    ],
+    "unusual_barlines": []
+   },
+   "name": "synth-soprano",
+   "truth": {
+    "differences": [
+     {
+      "bar": 4,
+      "extra": [
+       "2:A5/0.5"
+      ],
+      "missing": [],
+      "staff": 1
+     }
+    ],
+    "f1": 0.9744,
+    "f1_with_duration": 0.9744,
+    "noteheads_read": 20,
+    "noteheads_truth": 19,
+    "right": 19,
+    "right_pitch": 19,
+    "right_with_duration": 19,
+    "staves": [
+     {
+      "bars_read": 4,
+      "bars_truth": 4,
+      "f1": 0.9744,
+      "f1_with_duration": 0.9744,
+      "noteheads_read": 20,
+      "noteheads_truth": 19,
+      "right": 19,
+      "right_pitch": 19,
+      "right_with_duration": 19,
+      "staff": 1
+     }
+    ],
+    "staves_fit": true,
+    "staves_read": 1,
+    "staves_truth": 1
+   }
+  },
+  {
+   "expect": {
+    "bars": [
+     4,
+     [
+      4
+     ],
+     true
+    ],
+    "clefs": [
+     [
+      "G2"
+     ],
+     [
+      "G2"
+     ],
+     true
+    ],
+    "key": [
+     "1",
+     [
+      "1"
+     ],
+     true
+    ],
+    "staves": [
+     1,
+     1,
+     true
+    ],
+    "systems": [
+     1,
+     [
+      1
+     ],
+     true
+    ],
+    "time": [
+     "2/2",
+     [
+      "2/2"
+     ],
+     true
+    ]
+   },
+   "found": {
+    "bars": [
+     4
+    ],
+    "clef_changes": 0,
+    "clefs": [
+     "G2"
+    ],
+    "key": [
+     "1"
+    ],
+    "notes_without_position": 0,
+    "part_names": [
+     "Voice"
+    ],
+    "parts": 1,
+    "pitched_notes": 19,
+    "staves": 1,
+    "staves_per_part": [
+     1
+    ],
+    "systems": [
+     1
+    ],
+    "time": [
+     "2/2"
+    ],
+    "unusual_barlines": []
+   },
+   "name": "synth-soprano-photo",
+   "truth": {
+    "differences": [],
+    "f1": 1.0,
+    "f1_with_duration": 1.0,
+    "noteheads_read": 19,
+    "noteheads_truth": 19,
+    "right": 19,
+    "right_pitch": 19,
+    "right_with_duration": 19,
+    "staves": [
+     {
+      "bars_read": 4,
+      "bars_truth": 4,
+      "f1": 1.0,
+      "f1_with_duration": 1.0,
+      "noteheads_read": 19,
+      "noteheads_truth": 19,
+      "right": 19,
+      "right_pitch": 19,
+      "right_with_duration": 19,
+      "staff": 1
+     }
+    ],
+    "staves_fit": true,
+    "staves_read": 1,
+    "staves_truth": 1
+   }
+  },
+  {
+   "expect": {
+    "bars": [
+     4,
+     [
+      4
+     ],
+     true
+    ],
+    "clefs": [
+     [
+      "G2"
+     ],
+     [
+      "G2"
+     ],
+     true
+    ],
+    "key": [
+     "1",
+     [
+      "1"
+     ],
+     true
+    ],
+    "staves": [
+     1,
+     1,
+     true
+    ],
+    "systems": [
+     1,
+     [
+      1
+     ],
+     true
+    ],
+    "time": [
+     "2/2",
+     [
+      "2/2"
+     ],
+     true
+    ]
+   },
+   "found": {
+    "bars": [
+     4
+    ],
+    "clef_changes": 0,
+    "clefs": [
+     "G2"
+    ],
+    "key": [
+     "1"
+    ],
+    "notes_without_position": 0,
+    "part_names": [
+     "Voice"
+    ],
+    "parts": 1,
+    "pitched_notes": 20,
+    "staves": 1,
+    "staves_per_part": [
+     1
+    ],
+    "systems": [
+     1
+    ],
+    "time": [
+     "2/2"
+    ],
+    "unusual_barlines": []
+   },
+   "name": "synth-soprano-old",
+   "truth": {
+    "differences": [
+     {
+      "bar": 4,
+      "extra": [
+       "2:A5/0.5"
+      ],
+      "missing": [],
+      "staff": 1
+     }
+    ],
+    "f1": 0.9744,
+    "f1_with_duration": 0.9744,
+    "noteheads_read": 20,
+    "noteheads_truth": 19,
+    "right": 19,
+    "right_pitch": 19,
+    "right_with_duration": 19,
+    "staves": [
+     {
+      "bars_read": 4,
+      "bars_truth": 4,
+      "f1": 0.9744,
+      "f1_with_duration": 0.9744,
+      "noteheads_read": 20,
+      "noteheads_truth": 19,
+      "right": 19,
+      "right_pitch": 19,
+      "right_with_duration": 19,
+      "staff": 1
+     }
+    ],
+    "staves_fit": true,
+    "staves_read": 1,
+    "staves_truth": 1
+   }
+  },
+  {
+   "expect": {
+    "bars": [
+     4,
+     [
+      4
+     ],
+     true
+    ],
+    "clefs": [
+     [
+      "G2"
+     ],
+     [
+      "G2"
+     ],
+     true
+    ],
+    "key": [
+     "1",
+     [
+      "1"
+     ],
+     true
+    ],
+    "staves": [
+     1,
+     1,
+     true
+    ],
+    "systems": [
+     1,
+     [
+      1
+     ],
+     true
+    ],
+    "time": [
+     "2/2",
+     [
+      "2/2"
+     ],
+     true
+    ]
+   },
+   "found": {
+    "bars": [
+     4
+    ],
+    "clef_changes": 0,
+    "clefs": [
+     "G2"
+    ],
+    "key": [
+     "1"
+    ],
+    "notes_without_position": 0,
+    "part_names": [
+     "Voice"
+    ],
+    "parts": 1,
+    "pitched_notes": 19,
+    "staves": 1,
+    "staves_per_part": [
+     1
+    ],
+    "systems": [
+     1
+    ],
+    "time": [
+     "2/2"
+    ],
+    "unusual_barlines": []
+   },
+   "name": "synth-soprano-old-photo",
+   "truth": {
+    "differences": [],
+    "f1": 1.0,
+    "f1_with_duration": 1.0,
+    "noteheads_read": 19,
+    "noteheads_truth": 19,
+    "right": 19,
+    "right_pitch": 19,
+    "right_with_duration": 19,
+    "staves": [
+     {
+      "bars_read": 4,
+      "bars_truth": 4,
+      "f1": 1.0,
+      "f1_with_duration": 1.0,
+      "noteheads_read": 19,
+      "noteheads_truth": 19,
+      "right": 19,
+      "right_pitch": 19,
+      "right_with_duration": 19,
+      "staff": 1
+     }
+    ],
+    "staves_fit": true,
+    "staves_read": 1,
+    "staves_truth": 1
+   }
+  },
+  {
+   "expect": {
+    "bars": [
+     5,
+     [
+      4
+     ],
+     false
+    ],
+    "clefs": [
+     [
+      "F4"
+     ],
+     [
+      "F4"
+     ],
+     true
+    ],
+    "key": [
+     "1",
+     [
+      "0"
+     ],
+     false
+    ],
+    "staves": [
+     1,
+     1,
+     true
+    ],
+    "systems": [
+     1,
+     [
+      1
+     ],
+     true
+    ],
+    "time": [
+     "4/4",
+     [
+      "4/4"
+     ],
+     true
+    ]
+   },
+   "found": {
+    "bars": [
+     4
+    ],
+    "clef_changes": 0,
+    "clefs": [
+     "F4"
+    ],
+    "key": [
+     "0"
+    ],
+    "notes_without_position": 0,
+    "part_names": [
+     "Voice"
+    ],
+    "parts": 1,
+    "pitched_notes": 18,
+    "staves": 1,
+    "staves_per_part": [
+     1
+    ],
+    "systems": [
+     1
+    ],
+    "time": [
+     "4/4"
+    ],
+    "unusual_barlines": []
+   },
+   "name": "synth-bass",
+   "truth": {
+    "differences": [
+     {
+      "bar": 1,
+      "extra": [],
+      "missing": [
+       "0.5:C#4/0.5",
+       "0:E4/0.5",
+       "1.5:C#4/0.5",
+       "1:A3/0.5",
+       "2.5:D4/0.5",
+       "2:D4/0.5",
+       "3.5:D3/0.5"
+      ],
+      "staff": 1
+     },
+     {
+      "bar": 2,
+      "extra": [
+       "1.5:Eb4/0.5"
+      ],
+      "missing": [
+       "0:A3/0.5",
+       "1.5:B3/0.5",
+       "2.5:A3/0.5",
+       "2:C4/0.5",
+       "3:Eb4/0.5"
+      ],
+      "staff": 1
+     },
+     {
+      "bar": 3,
+      "extra": [
+       "0.5:F3/0.5",
+       "1:F3/0.5",
+       "3.5:F3/0.5"
+      ],
+      "missing": [
+       "0.5:F#3/0.5",
+       "1:F#3/0.5",
+       "3.5:F#3/0.5"
+      ],
+      "staff": 1
+     }
+    ],
+    "f1": 0.5957,
+    "f1_with_duration": 0.5957,
+    "noteheads_read": 18,
+    "noteheads_truth": 29,
+    "right": 14,
+    "right_pitch": 15,
+    "right_with_duration": 14,
+    "staves": [
+     {
+      "bars_read": 4,
+      "bars_truth": 5,
+      "f1": 0.5957,
+      "f1_with_duration": 0.5957,
+      "noteheads_read": 18,
+      "noteheads_truth": 29,
+      "right": 14,
+      "right_pitch": 15,
+      "right_with_duration": 14,
+      "staff": 1
+     }
+    ],
+    "staves_fit": true,
+    "staves_read": 1,
+    "staves_truth": 1
+   }
+  },
+  {
+   "expect": {
+    "bars": [
+     5,
+     [
+      5
+     ],
+     true
+    ],
+    "clefs": [
+     [
+      "F4"
+     ],
+     [
+      "F4"
+     ],
+     true
+    ],
+    "key": [
+     "1",
+     [
+      "1"
+     ],
+     true
+    ],
+    "staves": [
+     1,
+     1,
+     true
+    ],
+    "systems": [
+     1,
+     [
+      1
+     ],
+     true
+    ],
+    "time": [
+     "4/4",
+     [
+      "4/4"
+     ],
+     true
+    ]
+   },
+   "found": {
+    "bars": [
+     5
+    ],
+    "clef_changes": 0,
+    "clefs": [
+     "F4"
+    ],
+    "key": [
+     "1"
+    ],
+    "notes_without_position": 0,
+    "part_names": [
+     "Voice"
+    ],
+    "parts": 1,
+    "pitched_notes": 29,
+    "staves": 1,
+    "staves_per_part": [
+     1
+    ],
+    "systems": [
+     1
+    ],
+    "time": [
+     "4/4"
+    ],
+    "unusual_barlines": []
+   },
+   "name": "synth-bass-photo",
+   "truth": {
+    "differences": [],
+    "f1": 1.0,
+    "f1_with_duration": 1.0,
+    "noteheads_read": 29,
+    "noteheads_truth": 29,
+    "right": 29,
+    "right_pitch": 29,
+    "right_with_duration": 29,
+    "staves": [
+     {
+      "bars_read": 5,
+      "bars_truth": 5,
+      "f1": 1.0,
+      "f1_with_duration": 1.0,
+      "noteheads_read": 29,
+      "noteheads_truth": 29,
+      "right": 29,
+      "right_pitch": 29,
+      "right_with_duration": 29,
+      "staff": 1
+     }
+    ],
+    "staves_fit": true,
+    "staves_read": 1,
+    "staves_truth": 1
+   }
+  },
+  {
+   "expect": {
+    "bars": [
+     6,
+     [
+      6
+     ],
+     true
+    ],
+    "clefs": [
+     [
+      "G2"
+     ],
+     [
+      "G2"
+     ],
+     true
+    ],
+    "key": [
+     "-3",
+     [
+      "-3"
+     ],
+     true
+    ],
+    "staves": [
+     1,
+     1,
+     true
+    ],
+    "systems": [
+     1,
+     [
+      1
+     ],
+     true
+    ],
+    "time": [
+     "9/8",
+     [
+      "8/8"
+     ],
+     false
+    ]
+   },
+   "found": {
+    "bars": [
+     6
+    ],
+    "clef_changes": 0,
+    "clefs": [
+     "G2"
+    ],
+    "key": [
+     "-3"
+    ],
+    "notes_without_position": 0,
+    "part_names": [
+     "Voice"
+    ],
+    "parts": 1,
+    "pitched_notes": 32,
+    "staves": 1,
+    "staves_per_part": [
+     1
+    ],
+    "systems": [
+     1
+    ],
+    "time": [
+     "8/8"
+    ],
+    "unusual_barlines": []
+   },
+   "name": "synth-mono",
+   "truth": {
+    "differences": [
+     {
+      "bar": 4,
+      "extra": [
+       "4.25:F#5/0.25"
+      ],
+      "missing": [
+       "4.25:F5/0.25"
+      ],
+      "staff": 1
+     },
+     {
+      "bar": 5,
+      "extra": [
+       "3.875:Ab5/0.125",
+       "4:F5/0.125"
+      ],
+      "missing": [
+       "3.875:Ab5/0.5",
+       "4.375:F5/0.125"
+      ],
+      "staff": 1
+     },
+     {
+      "bar": 6,
+      "extra": [
+       "3.625:G5/0.375",
+       "3:G5/0.5",
+       "4:C5/0.125"
+      ],
+      "missing": [
+       "3.5:G5/0.5",
+       "4.125:G5/0.25",
+       "4.375:C5/0.125"
+      ],
+      "staff": 1
+     }
+    ],
+    "f1": 0.8438,
+    "f1_with_duration": 0.8125,
+    "noteheads_read": 32,
+    "noteheads_truth": 32,
+    "right": 27,
+    "right_pitch": 31,
+    "right_with_duration": 26,
+    "staves": [
+     {
+      "bars_read": 6,
+      "bars_truth": 6,
+      "f1": 0.8438,
+      "f1_with_duration": 0.8125,
+      "noteheads_read": 32,
+      "noteheads_truth": 32,
+      "right": 27,
+      "right_pitch": 31,
+      "right_with_duration": 26,
+      "staff": 1
+     }
+    ],
+    "staves_fit": true,
+    "staves_read": 1,
+    "staves_truth": 1
+   }
+  },
+  {
+   "expect": {
+    "bars": [
+     6,
+     [
+      6
+     ],
+     true
+    ],
+    "clefs": [
+     [
+      "G2"
+     ],
+     [
+      "G2"
+     ],
+     true
+    ],
+    "key": [
+     "-3",
+     [
+      "-3"
+     ],
+     true
+    ],
+    "staves": [
+     1,
+     1,
+     true
+    ],
+    "systems": [
+     1,
+     [
+      1
+     ],
+     true
+    ],
+    "time": [
+     "9/8",
+     [
+      "8/8"
+     ],
+     false
+    ]
+   },
+   "found": {
+    "bars": [
+     6
+    ],
+    "clef_changes": 0,
+    "clefs": [
+     "G2"
+    ],
+    "key": [
+     "-3"
+    ],
+    "notes_without_position": 0,
+    "part_names": [
+     "Voice"
+    ],
+    "parts": 1,
+    "pitched_notes": 32,
+    "staves": 1,
+    "staves_per_part": [
+     1
+    ],
+    "systems": [
+     1
+    ],
+    "time": [
+     "8/8"
+    ],
+    "unusual_barlines": []
+   },
+   "name": "synth-mono-photo",
+   "truth": {
+    "differences": [
+     {
+      "bar": 1,
+      "extra": [
+       "3.75:C4/0.25",
+       "4:C4/0.125"
+      ],
+      "missing": [
+       "4.25:C4/0.125",
+       "4.375:C4/0.125"
+      ],
+      "staff": 1
+     },
+     {
+      "bar": 4,
+      "extra": [
+       "4.25:F5/0.375"
+      ],
+      "missing": [
+       "4.25:F5/0.25"
+      ],
+      "staff": 1
+     },
+     {
+      "bar": 5,
+      "extra": [
+       "3.875:Ab5/0.125",
+       "4:F5/0.125"
+      ],
+      "missing": [
+       "3.875:Ab5/0.5",
+       "4.375:F5/0.125"
+      ],
+      "staff": 1
+     },
+     {
+      "bar": 6,
+      "extra": [
+       "3.25:G5/0.5",
+       "3.875:G5/0.25",
+       "4.125:C5/0.125"
+      ],
+      "missing": [
+       "3.5:G5/0.5",
+       "4.125:G5/0.25",
+       "4.375:C5/0.125"
+      ],
+      "staff": 1
+     }
+    ],
+    "f1": 0.8125,
+    "f1_with_duration": 0.75,
+    "noteheads_read": 32,
+    "noteheads_truth": 32,
+    "right": 26,
+    "right_pitch": 32,
+    "right_with_duration": 24,
+    "staves": [
+     {
+      "bars_read": 6,
+      "bars_truth": 6,
+      "f1": 0.8125,
+      "f1_with_duration": 0.75,
+      "noteheads_read": 32,
+      "noteheads_truth": 32,
+      "right": 26,
+      "right_pitch": 32,
+      "right_with_duration": 24,
+      "staff": 1
+     }
+    ],
+    "staves_fit": true,
+    "staves_read": 1,
+    "staves_truth": 1
+   }
+  },
+  {
+   "expect": {
+    "bars": [
+     5,
+     [
+      5
+     ],
+     true
+    ],
+    "clefs": [
+     [
+      "F4"
+     ],
+     [
+      "F4"
+     ],
+     true
+    ],
+    "key": [
+     "2",
+     [
+      "2"
+     ],
+     true
+    ],
+    "staves": [
+     1,
+     1,
+     true
+    ],
+    "systems": [
+     1,
+     [
+      1
+     ],
+     true
+    ],
+    "time": [
+     "4/4",
+     [
+      "6/4"
+     ],
+     false
+    ]
+   },
+   "found": {
+    "bars": [
+     5
+    ],
+    "clef_changes": 0,
+    "clefs": [
+     "F4"
+    ],
+    "key": [
+     "2"
+    ],
+    "notes_without_position": 0,
+    "part_names": [
+     "Voice"
+    ],
+    "parts": 1,
+    "pitched_notes": 45,
+    "staves": 1,
+    "staves_per_part": [
+     1
+    ],
+    "systems": [
+     1
+    ],
+    "time": [
+     "6/4"
+    ],
+    "unusual_barlines": []
+   },
+   "name": "synth-duet",
+   "truth": {
+    "differences": [
+     {
+      "bar": 1,
+      "extra": [
+       "0.75:C#3/1.5",
+       "0:C3/0.25",
+       "4.25:G3/2",
+       "7.25:C3/0.25"
+      ],
+      "missing": [
+       "0.5:C#3/1.5",
+       "0:C#3/0.25",
+       "0:C3/0.5",
+       "2:G3/2",
+       "3.75:C#3/0.25"
+      ],
+      "staff": 1
+     },
+     {
+      "bar": 4,
+      "extra": [
+       "3.5:C3/0.5",
+       "4:D3/0.5"
+      ],
+      "missing": [
+       "3.5:C#3/0.5",
+       "3.5:D3/0.5"
+      ],
+      "staff": 1
+     },
+     {
+      "bar": 5,
+      "extra": [
+       "0:C#3/2",
+       "1:C#3/0.25",
+       "2.625:E3/0.125",
+       "2.75:B3/0.125"
+      ],
+      "missing": [
+       "0:D3/2",
+       "2.625:E3/0.25"
+      ],
+      "staff": 1
+     }
+    ],
+    "f1": 0.8276,
+    "f1_with_duration": 0.7816,
+    "noteheads_read": 44,
+    "noteheads_truth": 43,
+    "right": 36,
+    "right_pitch": 39,
+    "right_with_duration": 34,
+    "staves": [
+     {
+      "bars_read": 5,
+      "bars_truth": 5,
+      "f1": 0.8276,
+      "f1_with_duration": 0.7816,
+      "noteheads_read": 44,
+      "noteheads_truth": 43,
+      "right": 36,
+      "right_pitch": 39,
+      "right_with_duration": 34,
+      "staff": 1
+     }
+    ],
+    "staves_fit": true,
+    "staves_read": 1,
+    "staves_truth": 1
+   }
+  },
+  {
+   "expect": {
+    "bars": [
+     5,
+     [
+      5
+     ],
+     true
+    ],
+    "clefs": [
+     [
+      "F4"
+     ],
+     [
+      "F4"
+     ],
+     true
+    ],
+    "key": [
+     "2",
+     [
+      "2"
+     ],
+     true
+    ],
+    "staves": [
+     1,
+     1,
+     true
+    ],
+    "systems": [
+     1,
+     [
+      1
+     ],
+     true
+    ],
+    "time": [
+     "4/4",
+     [
+      "5/4"
+     ],
+     false
+    ]
+   },
+   "found": {
+    "bars": [
+     5
+    ],
+    "clef_changes": 0,
+    "clefs": [
+     "F4"
+    ],
+    "key": [
+     "2"
+    ],
+    "notes_without_position": 0,
+    "part_names": [
+     "Voice"
+    ],
+    "parts": 1,
+    "pitched_notes": 43,
+    "staves": 1,
+    "staves_per_part": [
+     1
+    ],
+    "systems": [
+     1
+    ],
+    "time": [
+     "5/4"
+    ],
+    "unusual_barlines": []
+   },
+   "name": "synth-duet-photo",
+   "truth": {
+    "differences": [
+     {
+      "bar": 1,
+      "extra": [
+       "0.25:E3/0.75",
+       "0:C3/0.25",
+       "1:C3/2",
+       "3:G3/2",
+       "4.75:C3/0.25"
+      ],
+      "missing": [
+       "0.25:E3/0.5",
+       "0.5:C#3/1.5",
+       "0:C#3/0.25",
+       "0:C3/0.5",
+       "2:G3/2",
+       "3.75:C#3/0.25"
+      ],
+      "staff": 1
+     },
+     {
+      "bar": 2,
+      "extra": [
+       "1.75:C#3/2",
+       "3.75:C4/0.5",
+       "4.25:C#3/0.25"
+      ],
+      "missing": [
+       "1.5:C#3/2",
+       "3.5:C4/0.5",
+       "3.75:C#3/0.25"
+      ],
+      "staff": 1
+     },
+     {
+      "bar": 3,
+      "extra": [
+       "2.5:G2/1",
+       "3.5:C#4/0.25",
+       "3.75:E3/0.5",
+       "4.25:F#3/0.5",
+       "4.75:A3/0.125"
+      ],
+      "missing": [
+       "1.75:G2/1",
+       "2.5:C#4/0.25",
+       "2.75:E3/0.5",
+       "3.25:F#3/0.5",
+       "3.75:A3/0.25"
+      ],
+      "staff": 1
+     },
+     {
+      "bar": 5,
+      "extra": [
+       "0.25:D3/0.5",
+       "0.75:Bb2/0.25",
+       "0:C3/0.25",
+       "0:C3/2",
+       "2.5:D3/0.125",
+       "2.625:E3/0.125",
+       "2.75:B3/0.125",
+       "2.875:Ab3/1",
+       "4.125:Ab2/0.25",
+       "4.375:C#2/0.25"
+      ],
+      "missing": [
+       "0:C#3/1",
+       "0:D3/2",
+       "1.25:D3/0.5",
+       "1.75:Bb2/0.25",
+       "2.5:C#3/0.125",
+       "2.625:E3/0.25",
+       "2.75:E2/0.5",
+       "2.875:B3/0.125",
+       "3.5:Ab2/0.25",
+       "3.75:C#2/0.25",
+       "3:Ab3/1"
+      ],
+      "staff": 1
+     }
+    ],
+    "f1": 0.5,
+    "f1_with_duration": 0.4286,
+    "noteheads_read": 41,
+    "noteheads_truth": 43,
+    "right": 21,
+    "right_pitch": 37,
+    "right_with_duration": 18,
+    "staves": [
+     {
+      "bars_read": 5,
+      "bars_truth": 5,
+      "f1": 0.5,
+      "f1_with_duration": 0.4286,
+      "noteheads_read": 41,
+      "noteheads_truth": 43,
+      "right": 21,
+      "right_pitch": 37,
+      "right_with_duration": 18,
+      "staff": 1
+     }
+    ],
+    "staves_fit": true,
+    "staves_read": 1,
+    "staves_truth": 1
+   }
+  },
+  {
+   "expect": {
+    "bars": [
+     5,
+     [
+      5
+     ],
+     true
+    ],
+    "clefs": [
+     [
+      "G2",
+      "F4"
+     ],
+     [
+      "G2",
+      "F4"
+     ],
+     true
+    ],
+    "key": [
+     "2",
+     [
+      "2"
+     ],
+     true
+    ],
+    "staves": [
+     2,
+     2,
+     true
+    ],
+    "systems": [
+     1,
+     [
+      1
+     ],
+     true
+    ],
+    "time": [
+     "6/8",
+     [
+      "4/8"
+     ],
+     false
+    ]
+   },
+   "found": {
+    "bars": [
+     5
+    ],
+    "clef_changes": 0,
+    "clefs": [
+     "G2",
+     "F4"
+    ],
+    "key": [
+     "2"
+    ],
+    "notes_without_position": 0,
+    "part_names": [
+     "Piano"
+    ],
+    "parts": 1,
+    "pitched_notes": 95,
+    "staves": 2,
+    "staves_per_part": [
+     2
+    ],
+    "systems": [
+     1
+    ],
+    "time": [
+     "4/8"
+    ],
+    "unusual_barlines": []
+   },
+   "name": "synth-piano",
+   "truth": {
+    "differences": [
+     {
+      "bar": 1,
+      "extra": [
+       "0.75:B3/1",
+       "0:C#4/0.75",
+       "0:G4/2",
+       "2.25:C#5/0.125",
+       "2.25:Eb4/0.125"
+      ],
+      "missing": [
+       "0.375:G4/2",
+       "0.5:C#4/0.75",
+       "0:F#4/0.375",
+       "1.25:B3/1",
+       "2.375:C#5/0.5",
+       "2.5:Eb4/0.5"
+      ],
+      "staff": 1
+     },
+     {
+      "bar": 2,
+      "extra": [
+       "0.75:C#4/0.25",
+       "0:D4/0.5",
+       "1.25:A5/0.25",
+       "1.25:F#4/1",
+       "1.5:Ab5/0.25",
+       "1:G5/0.25",
+       "2.25:D4/0.5",
+       "2.25:F5/0.5",
+       "2.75:C5/0.125",
+       "2.75:D4/0.375",
+       "3.125:D4/0.375",
+       "3.125:D5/0.125",
+       "3.25:F#5/0.25"
+      ],
+      "missing": [
+       "1.125:F#4/1",
+       "1.5:A5/0.25",
+       "1.75:Ab5/0.25",
+       "1:G5/0.5",
+       "2.125:D4/0.5",
+       "2.5:C5/0.125",
+       "2.625:D4/0.375",
+       "2.625:D5/0.125",
+       "2.75:F#5/0.25",
+       "2:F5/0.5"
+      ],
+      "staff": 1
+     },
+     {
+      "bar": 3,
+      "extra": [
+       "0.75:E5/0.25",
+       "1.25:A4/0.5",
+       "1.25:F#5/0.75",
+       "1:E5/0.25",
+       "2.75:C#4/0.5",
+       "2:Ab5/0.5",
+       "2:D4/0.75",
+       "3.25:C#5/0.25",
+       "3.25:C4/0.25",
+       "3.5:C4/0.125",
+       "3.5:D5/0.125",
+       "3.625:F#4/0.125"
+      ],
+      "missing": [
+       "1.5:D4/0.75",
+       "1.75:Ab5/0.5",
+       "1:A4/0.5",
+       "1:F#5/0.75",
+       "2.25:C#4/0.5",
+       "2.5:C#5/0.25",
+       "2.75:C#4/0.125",
+       "2.75:D5/0.25",
+       "2.875:F#4/0.125"
+      ],
+      "staff": 1
+     },
+     {
+      "bar": 4,
+      "extra": [
+       "0.25:G4/0.5",
+       "1.75:C#4/0.5",
+       "1.75:G5/0.5",
+       "2.25:D5/0.5",
+       "2.5:D4/0.25"
+      ],
+      "missing": [
+       "0.75:G4/0.5",
+       "1.75:C#4/1",
+       "2.75:D4/0.25",
+       "2:D5/1"
+      ],
+      "staff": 1
+     },
+     {
+      "bar": 5,
+      "extra": [
+       "0.75:F#4/0.5",
+       "1.25:A4/0.25",
+       "1.5:C4/0.125",
+       "1.625:F#4/0.5",
+       "2.5:Ab4/0.125",
+       "2.5:Eb5/0.5",
+       "2.625:C#5/0.125",
+       "3.25:A4/0.125",
+       "3.25:C#5/0.125"
+      ],
+      "missing": [
+       "0.75:F#4/0.25",
+       "1.5:C4/0.25",
+       "1.75:F#4/0.5",
+       "1:A4/0.5",
+       "2.25:Ab4/0.125",
+       "2.25:Eb5/0.5",
+       "2.375:C#5/0.5",
+       "2.75:C#5/0.125",
+       "2.875:A4/0.125",
+       "2.875:C#5/0.125"
+      ],
+      "staff": 1
+     },
+     {
+      "bar": 1,
+      "extra": [
+       "0:B2/2",
+       "0:B3/2",
+       "2:B2/0.25"
+      ],
+      "missing": [
+       "0.25:B2/2",
+       "0.25:B3/2",
+       "0:B2/0.25",
+       "2.25:B2/0.25"
+      ],
+      "staff": 2
+     },
+     {
+      "bar": 3,
+      "extra": [
+       "0.75:B2/0.5",
+       "0.75:D3/0.5",
+       "0.75:E3/0.5",
+       "0.75:G2/0.5",
+       "2.75:B2/1",
+       "2.75:B3/1",
+       "2.75:D3/1",
+       "2.75:G3/1"
+      ],
+      "missing": [
+       "0.5:B2/0.5",
+       "0.5:D3/0.5",
+       "0.5:E3/0.5",
+       "0.5:G2/0.5",
+       "0:F#2/0.5",
+       "2:B2/1",
+       "2:B3/1",
+       "2:D3/1",
+       "2:G3/1"
+      ],
+      "staff": 2
+     },
+     {
+      "bar": 4,
+      "extra": [
+       "0.5:B2/0.5",
+       "0.5:G2/0.5",
+       "0.5:G3/0.5",
+       "1.5:E3/0.5",
+       "1:B2/0.5",
+       "1:G2/0.5",
+       "1:G3/0.5",
+       "2.25:C3/0.25",
+       "2.25:E3/0.25",
+       "2.5:B3/0.125",
+       "2.5:C3/0.125",
+       "2:C#3/0.25",
+       "2:E3/0.25"
+      ],
+      "missing": [
+       "0.5:A2/0.5",
+       "0.5:F#3/0.5",
+       "1.125:A2/0.5",
+       "1.625:E3/1",
+       "1:B2/0.125",
+       "1:G2/0.125",
+       "1:G3/0.125",
+       "2.625:C#3/0.25",
+       "2.625:E3/0.25",
+       "2.875:B3/0.125",
+       "2.875:C3/0.125"
+      ],
+      "staff": 2
+     },
+     {
+      "bar": 5,
+      "extra": [
+       "0.5:A3/0.25",
+       "0.5:C#4/0.25",
+       "0.5:D3/0.25",
+       "0.5:F#3/0.25",
+       "0.75:A3/0.5",
+       "0.75:C#4/0.5",
+       "0.75:F#2/0.5",
+       "0.75:F#3/0.5",
+       "0:A2/0.25",
+       "1.5:B2/1",
+       "2.5:E4/0.75",
+       "2.5:G2/0.75",
+       "2.5:G3/0.75"
+      ],
+      "missing": [
+       "0.5:A3/0.125",
+       "0.5:D3/0.125",
+       "0.5:D4/0.125",
+       "0.5:F#3/0.125",
+       "0.625:A3/0.5",
+       "0.625:C#4/0.5",
+       "0.625:F#2/0.5",
+       "0.625:F#3/0.5",
+       "0:A2/0.5",
+       "1.125:B2/1",
+       "2.125:E4/0.75",
+       "2.125:G2/0.75",
+       "2.125:G3/0.75"
+      ],
+      "staff": 2
+     }
+    ],
+    "f1": 0.2919,
+    "f1_with_duration": 0.1514,
+    "noteheads_read": 95,
+    "noteheads_truth": 90,
+    "right": 27,
+    "right_pitch": 81,
+    "right_with_duration": 14,
+    "staves": [
+     {
+      "bars_read": 5,
+      "bars_truth": 5,
+      "f1": 0.2913,
+      "f1_with_duration": 0.1942,
+      "noteheads_read": 54,
+      "noteheads_truth": 49,
+      "right": 15,
+      "right_pitch": 46,
+      "right_with_duration": 10,
+      "staff": 1
+     },
+     {
+      "bars_read": 5,
+      "bars_truth": 5,
+      "f1": 0.2927,
+      "f1_with_duration": 0.0976,
+      "noteheads_read": 41,
+      "noteheads_truth": 41,
+      "right": 12,
+      "right_pitch": 35,
+      "right_with_duration": 4,
+      "staff": 2
+     }
+    ],
+    "staves_fit": true,
+    "staves_read": 2,
+    "staves_truth": 2
+   }
+  },
+  {
+   "expect": {
+    "bars": [
+     5,
+     [
+      5
+     ],
+     true
+    ],
+    "clefs": [
+     [
+      "G2",
+      "F4"
+     ],
+     [
+      "G2",
+      "F4"
+     ],
+     true
+    ],
+    "key": [
+     "2",
+     [
+      "2"
+     ],
+     true
+    ],
+    "staves": [
+     2,
+     2,
+     true
+    ],
+    "systems": [
+     1,
+     [
+      1
+     ],
+     true
+    ],
+    "time": [
+     "6/8",
+     [
+      "5/8"
+     ],
+     false
+    ]
+   },
+   "found": {
+    "bars": [
+     5
+    ],
+    "clef_changes": 0,
+    "clefs": [
+     "G2",
+     "F4"
+    ],
+    "key": [
+     "2"
+    ],
+    "notes_without_position": 0,
+    "part_names": [
+     "Piano"
+    ],
+    "parts": 1,
+    "pitched_notes": 94,
+    "staves": 2,
+    "staves_per_part": [
+     2
+    ],
+    "systems": [
+     1
+    ],
+    "time": [
+     "5/8"
+    ],
+    "unusual_barlines": []
+   },
+   "name": "synth-piano-photo",
+   "truth": {
+    "differences": [
+     {
+      "bar": 1,
+      "extra": [
+       "0.375:B3/2",
+       "2.375:C#4/0.75",
+       "2.375:G4/2",
+       "3.125:C#4/0.5",
+       "3.625:B3/0.5",
+       "4.375:C#5/0.5",
+       "4.875:Eb4/0.25"
+      ],
+      "missing": [
+       "0.375:G4/2",
+       "0.5:C#4/0.75",
+       "1.25:B3/1",
+       "2.375:C#5/0.5",
+       "2.5:Eb4/0.5"
+      ],
+      "staff": 1
+     },
+     {
+      "bar": 2,
+      "extra": [
+       "0.75:C#4/0.25",
+       "0:D4/0.5",
+       "1.25:A5/0.25",
+       "1.25:F#4/1",
+       "1.5:Ab5/0.25",
+       "1:G5/0.25",
+       "2.25:D4/0.5",
+       "2.25:F5/0.5",
+       "2.75:C5/0.125",
+       "2.75:D4/0.375",
+       "2.875:D5/0.125",
+       "2.875:F#5/0.125"
+      ],
+      "missing": [
+       "1.125:F#4/1",
+       "1.5:A5/0.25",
+       "1.75:Ab5/0.25",
+       "1:G5/0.5",
+       "2.125:D4/0.5",
+       "2.5:C5/0.125",
+       "2.625:D4/0.375",
+       "2.625:D5/0.125",
+       "2.75:F#5/0.25",
+       "2:F5/0.5"
+      ],
+      "staff": 1
+     },
+     {
+      "bar": 3,
+      "extra": [
+       "0.25:A4/0.5",
+       "0.25:F#5/0.75",
+       "0.75:D4/0.75",
+       "1.5:C#4/0.5",
+       "2.25:D4/0.25",
+       "2.25:D5/0.25",
+       "2:C#4/0.25",
+       "2:C#5/0.25"
+      ],
+      "missing": [
+       "0:E5/0.75",
+       "1.5:D4/0.75",
+       "1.75:Ab5/0.5",
+       "1:A4/0.5",
+       "1:F#5/0.75",
+       "2.25:C#4/0.5",
+       "2.5:C#5/0.25",
+       "2.75:C#4/0.125",
+       "2.75:D5/0.25",
+       "2.875:F#4/0.125"
+      ],
+      "staff": 1
+     },
+     {
+      "bar": 4,
+      "extra": [
+       "0.5:C#5/0.5",
+       "0.5:G4/0.5",
+       "0:F#4/0.5",
+       "1.5:G5/0.5",
+       "2.5:D4/0.25",
+       "2:C#4/0.5"
+      ],
+      "missing": [
+       "0.25:C#5/0.5",
+       "0.75:G4/0.5",
+       "1.75:C#4/1",
+       "2.75:D4/0.25"
+      ],
+      "staff": 1
+     },
+     {
+      "bar": 5,
+      "extra": [
+       "0.25:E4/0.25",
+       "0.5:F#4/0.5",
+       "0:D4/0.25",
+       "2.25:F#4/0.5",
+       "2.75:Ab4/0.25",
+       "2.75:Eb5/0.5",
+       "2:C4/0.25",
+       "2:D5/0.75",
+       "3.25:A4/0.125",
+       "3.25:C#5/0.25",
+       "3.5:A4/0.125",
+       "3.5:C#5/0.125"
+      ],
+      "missing": [
+       "0.5:E4/0.25",
+       "0.75:F#4/0.25",
+       "0:D4/0.5",
+       "1.5:C4/0.25",
+       "1.5:D5/0.75",
+       "1.75:F#4/0.5",
+       "2.25:Ab4/0.125",
+       "2.25:Eb5/0.5",
+       "2.375:C#5/0.5",
+       "2.75:C#5/0.125",
+       "2.875:A4/0.125",
+       "2.875:C#5/0.125"
+      ],
+      "staff": 1
+     },
+     {
+      "bar": 1,
+      "extra": [
+       "0.375:B2/2",
+       "2.375:B2/2",
+       "2.375:B3/2",
+       "4.375:B2/0.25"
+      ],
+      "missing": [
+       "0.25:B2/2",
+       "0.25:B3/2",
+       "2.25:B2/0.25"
+      ],
+      "staff": 2
+     },
+     {
+      "bar": 3,
+      "extra": [
+       "0:B2/0.5",
+       "0:D3/0.5",
+       "0:E3/0.5",
+       "0:G2/0.5",
+       "1.5:B2/1",
+       "1.5:B3/1",
+       "1.5:D3/1",
+       "1.5:G3/1"
+      ],
+      "missing": [
+       "0.5:B2/0.5",
+       "0.5:D3/0.5",
+       "0.5:E3/0.5",
+       "0.5:G2/0.5",
+       "0:F#2/0.5",
+       "2:B2/1",
+       "2:B3/1",
+       "2:D3/1",
+       "2:G3/1"
+      ],
+      "staff": 2
+     },
+     {
+      "bar": 4,
+      "extra": [
+       "0.5:B2/0.5",
+       "0.5:G2/0.5",
+       "1.5:C#3/0.25",
+       "1.5:E3/0.25",
+       "1:B2/0.5",
+       "1:G2/0.5",
+       "1:G3/0.5",
+       "2.5:B2/0.25",
+       "2.5:G3/0.25",
+       "2:E3/0.5"
+      ],
+      "missing": [
+       "0.5:A2/0.5",
+       "1.125:A2/0.5",
+       "1.625:E3/1",
+       "1:B2/0.125",
+       "1:G2/0.125",
+       "1:G3/0.125",
+       "2.625:C#3/0.25",
+       "2.625:E3/0.25",
+       "2.875:B3/0.125",
+       "2.875:C3/0.125"
+      ],
+      "staff": 2
+     },
+     {
+      "bar": 5,
+      "extra": [
+       "0.25:A2/0.25",
+       "0.25:B2/0.25",
+       "0.25:F#3/0.25",
+       "0.5:A3/0.5",
+       "0.5:C#4/0.5",
+       "0.5:F#3/0.5",
+       "0.5:F2/0.5",
+       "0:A2/0.25",
+       "1:B2/1",
+       "2.75:E4/0.75",
+       "2.75:G2/0.75",
+       "2.75:G3/0.75",
+       "2:E3/0.5"
+      ],
+      "missing": [
+       "0.5:A3/0.125",
+       "0.5:D3/0.125",
+       "0.5:D4/0.125",
+       "0.5:F#3/0.125",
+       "0.625:A3/0.5",
+       "0.625:C#4/0.5",
+       "0.625:F#2/0.5",
+       "0.625:F#3/0.5",
+       "0:A2/0.5",
+       "1.125:B2/1",
+       "2.125:E4/0.75",
+       "2.125:G2/0.75",
+       "2.125:G3/0.75"
+      ],
+      "staff": 2
+     }
+    ],
+    "f1": 0.2391,
+    "f1_with_duration": 0.1522,
+    "noteheads_read": 94,
+    "noteheads_truth": 90,
+    "right": 22,
+    "right_pitch": 77,
+    "right_with_duration": 14,
+    "staves": [
+     {
+      "bars_read": 5,
+      "bars_truth": 5,
+      "f1": 0.1961,
+      "f1_with_duration": 0.1569,
+      "noteheads_read": 53,
+      "noteheads_truth": 49,
+      "right": 10,
+      "right_pitch": 45,
+      "right_with_duration": 8,
+      "staff": 1
+     },
+     {
+      "bars_read": 5,
+      "bars_truth": 5,
+      "f1": 0.2927,
+      "f1_with_duration": 0.1463,
+      "noteheads_read": 41,
+      "noteheads_truth": 41,
+      "right": 12,
+      "right_pitch": 32,
+      "right_with_duration": 6,
+      "staff": 2
+     }
+    ],
+    "staves_fit": true,
+    "staves_read": 2,
+    "staves_truth": 2
+   }
+  },
+  {
+   "expect": {
+    "bars": [
+     11,
+     [
+      51
+     ],
+     false
+    ],
+    "clefs": [
+     [
+      "G2",
+      "G2",
+      "G2-8",
+      "F4",
+      "F4"
+     ],
+     [
+      "C1",
+      "F4"
+     ],
+     false
+    ],
+    "key": [
+     "2",
+     [
+      "2"
+     ],
+     true
+    ],
+    "pieces": [
+     1,
+     null,
+     null
+    ],
+    "staves": [
+     5,
+     2,
+     false
+    ],
+    "systems": [
+     3,
+     [
+      14
+     ],
+     false
+    ],
+    "time": [
+     "4/4",
+     [
+      "4/4"
+     ],
+     true
+    ]
+   },
+   "found": {
+    "bars": [
+     51
+    ],
+    "clef_changes": 8,
+    "clefs": [
+     "C1",
+     "F4"
+    ],
+    "key": [
+     "2"
+    ],
+    "notes_without_position": 0,
+    "part_names": [
+     "Piano"
+    ],
+    "parts": 1,
+    "pitched_notes": 279,
+    "staves": 2,
+    "staves_per_part": [
+     2
+    ],
+    "systems": [
+     14
+    ],
+    "time": [
+     "4/4"
+    ],
+    "unusual_barlines": [
+     [
+      35,
+      "heavy-heavy"
+     ],
+     [
+      39,
+      "heavy-heavy"
+     ],
+     [
+      43,
+      "heavy-heavy"
+     ],
+     [
+      47,
+      "heavy-heavy"
+     ]
+    ]
+   },
+   "name": "bwv248-28-nba",
+   "truth": {
+    "differences": [
+     {
+      "bar": null,
+      "extra": [
+       "0:A2/3"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0.5:B2/0.5",
+       "0:Eb3/0.5",
+       "1.5:D3/0.5",
+       "1:E3/0.5",
+       "2.5:A2/0.5",
+       "2:C#3/0.5",
+       "3.5:D2/0.5",
+       "3:D3/0.5"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0.5:Ab3/0.5",
+       "0:F#3/0.5",
+       "1.5:Ab3/0.5",
+       "1:A3/0.5",
+       "2.5:E3/0.5",
+       "2:F#3/0.5",
+       "3.5:C#3/0.5",
+       "3:D3/0.5"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0.5:F#3/0.5",
+       "0:Ab3/0.5",
+       "1.5:Eb3/0.5",
+       "1:E3/0.5",
+       "2.5:F#3/0.5",
+       "2:E3/0.5",
+       "3.5:E3/0.5",
+       "3:G3/0.5"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0:A2/3"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0.5:B2/0.5",
+       "0:Eb3/0.5",
+       "1.5:D3/0.5",
+       "1:E3/0.5",
+       "2.5:A2/0.5",
+       "2:C#3/0.5",
+       "3:D3/1"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0.5:Ab3/0.5",
+       "0:F#3/0.5",
+       "1.5:Ab3/0.5",
+       "1:A3/0.5",
+       "2.5:E3/0.5",
+       "2:F#3/0.5",
+       "3.5:C#3/0.5",
+       "3:D3/0.5"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0.5:F#3/0.5",
+       "0:Ab3/0.5",
+       "1.5:Eb3/0.5",
+       "1:E3/0.5",
+       "2.5:F#3/0.5",
+       "2:E3/0.5",
+       "3.5:E3/0.5",
+       "3:G3/0.5"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "1.5:B4/0.5",
+       "1:C#5/0.5",
+       "2:C#5/1"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0:F#5/1",
+       "1:E5/2",
+       "3:D5/1"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0.5:Ab4/0.5",
+       "0:A4/0.5",
+       "1.5:B4/0.5",
+       "1:F#4/0.5",
+       "2.5:D5/0.5",
+       "2:C#5/0.5",
+       "3:E5/1"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0:Ab4/1",
+       "1:A4/1",
+       "2:Ab4/1",
+       "3:A4/1"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "1.5:D4/0.5",
+       "1:E4/0.5",
+       "2:E4/1"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "1:G4/2",
+       "3:F#4/1"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0.5:E4/0.5",
+       "0:F#4/0.5",
+       "1.5:F4/0.5",
+       "1:Eb4/0.5",
+       "2.5:Ab4/0.5",
+       "2:F#4/0.5",
+       "3:A4/1"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0:E4/1",
+       "1:F#4/1",
+       "2:E4/1",
+       "3.5:G4/0.5",
+       "3:E4/0.5"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0.5:A3/0.5",
+       "0:C#4/0.5",
+       "1.5:B2/0.5",
+       "1:B3/0.5",
+       "2:E3/1",
+       "3:A3/1"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0.5:Ab3/0.5",
+       "0:F#3/0.5",
+       "1.5:B3/0.5",
+       "1:A3/0.5",
+       "2.5:D4/0.5",
+       "2:C#4/0.5",
+       "3.5:Eb4/0.5",
+       "3:E4/0.5"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0.5:F#2/0.5",
+       "0:A2/0.5",
+       "1.5:E2/0.5",
+       "1:D2/0.5",
+       "2:A2/1",
+       "3.5:E3/0.5",
+       "3:D3/0.5"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0.5:A3/0.5",
+       "0:C#4/0.5",
+       "1:B3/1",
+       "2:E3/1",
+       "3:A3/1"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0.5:Ab3/0.5",
+       "0:F#3/0.5",
+       "1.5:B3/0.5",
+       "1:A3/0.5",
+       "2.5:D4/0.5",
+       "2:C#4/0.5",
+       "3.5:Eb4/0.5",
+       "3:E4/0.5"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0.5:F#3/0.5",
+       "0:A3/0.5",
+       "1.5:E3/0.5",
+       "1:D3/0.5",
+       "2:A3/1",
+       "3.5:E3/0.5",
+       "3:D3/0.5"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0.5:E5/0.5",
+       "0:C#5/0.5",
+       "1.5:A4/0.5",
+       "1:B4/0.5",
+       "2:Ab4/1",
+       "3.5:F#4/0.5",
+       "3:A4/0.5"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0.5:E5/0.5",
+       "0:F#5/0.5",
+       "1:E5/1",
+       "2:E5/1",
+       "3.5:B4/0.5",
+       "3:E5/0.5"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0.5:F#5/1",
+       "0:E5/0.5",
+       "1.5:E5/0.25",
+       "1.75:D5/0.25",
+       "2:C#5/1",
+       "3:A4/1"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0:E4/1.5",
+       "1.5:Eb4/0.5",
+       "2:B3/1",
+       "3.5:Eb4/0.5",
+       "3:C#4/0.5"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0.5:B4/0.5",
+       "0:A4/0.5",
+       "1.5:A4/0.25",
+       "1.75:Ab4/0.25",
+       "2:A4/1",
+       "3.5:F#4/0.5",
+       "3:Ab4/0.5"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0.5:A4/1",
+       "0:B4/0.5",
+       "1.5:Ab4/0.5",
+       "2:E4/1",
+       "3.5:G4/0.5",
+       "3:F#4/0.5"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0.5:E3/0.5",
+       "0:F#3/0.5",
+       "1.5:C#3/0.5",
+       "1:D3/0.5",
+       "2.5:A2/0.5",
+       "2:B2/0.5",
+       "3.5:E2/0.5",
+       "3:Ab2/0.5"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0.5:D3/0.5",
+       "0:F#3/0.5",
+       "1.5:A2/0.5",
+       "1:A3/0.5",
+       "2:D3/2"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0.5:E3/0.5",
+       "0:F#3/0.5",
+       "1:D3/1",
+       "2:G3/1.5",
+       "3.5:F#3/0.25",
+       "3.75:E3/0.25"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0:G3/0.5"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0:F#5/1",
+       "1:E5/1",
+       "2:D5/1",
+       "3:E5/1"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0.5:D5/1",
+       "0:A4/0.5",
+       "1.5:C#5/0.5",
+       "2:A4/2"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0:C#5/1",
+       "1.5:C#5/0.5",
+       "1:D5/0.5",
+       "2.5:E5/0.5",
+       "2:B4/0.5",
+       "3.5:E5/0.5",
+       "3:C#5/0.5"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0:C#5/1"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0:B3/1",
+       "1:B3/1",
+       "2.5:D4/0.5",
+       "2:E4/0.5",
+       "3:C#4/1"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0.5:A3/0.25",
+       "0.75:G3/0.25",
+       "0:B3/0.5",
+       "1.5:F#3/0.5",
+       "1:A3/0.5",
+       "2:G3/2"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0:G3/1",
+       "1.5:F#3/0.5",
+       "1:G3/0.5",
+       "2.5:A3/0.5",
+       "2:E3/0.5",
+       "3.5:D3/0.5",
+       "3:F#3/0.5"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0:F#3/1"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": 1,
+      "extra": [
+       "0:F#5/1"
+      ],
+      "missing": [
+       "0:A4/1"
+      ],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0.5:E3/0.5",
+       "0:F#3/0.5",
+       "1.5:C#3/0.5",
+       "1:D3/0.5",
+       "2.5:A3/0.5",
+       "2:B2/0.5",
+       "3.5:E3/0.5",
+       "3:Ab3/0.5"
+      ],
+      "missing": [],
+      "staff": 2
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0.5:D3/0.5",
+       "0:F#3/0.5",
+       "1.5:A2/0.5",
+       "1:A3/0.5",
+       "2:D3/2"
+      ],
+      "missing": [],
+      "staff": 2
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0.5:E3/0.5",
+       "0:F#3/0.5",
+       "1:D3/1",
+       "2:G3/1.5",
+       "3.5:F#3/0.25",
+       "3.75:E3/0.25"
+      ],
+      "missing": [],
+      "staff": 2
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0.5:G3/0.5",
+       "0:A3/0.5"
+      ],
+      "missing": [],
+      "staff": 2
+     },
+     {
+      "bar": 1,
+      "extra": [],
+      "missing": [
+       "0:E4/1"
+      ],
+      "staff": 2
+     },
+     {
+      "bar": 2,
+      "extra": [],
+      "missing": [
+       "0:F#4/1",
+       "1.5:E4/0.5",
+       "1:F#4/0.5",
+       "2.5:G4/0.5",
+       "2:D4/0.5",
+       "3.5:C#4/0.5",
+       "3:E4/0.5"
+      ],
+      "staff": 2
+     },
+     {
+      "bar": 3,
+      "extra": [],
+      "missing": [
+       "0.5:G4/0.25",
+       "0.75:F#4/0.25",
+       "0:A4/0.5",
+       "1.5:E4/0.5",
+       "1:G4/0.5",
+       "2:F#4/2"
+      ],
+      "staff": 2
+     },
+     {
+      "bar": 4,
+      "extra": [],
+      "missing": [
+       "0:A4/1",
+       "1:A4/1",
+       "2.5:C#5/0.5",
+       "2:D5/0.5",
+       "3:B4/1"
+      ],
+      "staff": 2
+     },
+     {
+      "bar": 5,
+      "extra": [],
+      "missing": [
+       "0.5:A4/1",
+       "0:B4/0.5",
+       "1.5:Ab4/0.5",
+       "2:E4/1",
+       "3.5:G4/0.5",
+       "3:F#4/0.5"
+      ],
+      "staff": 2
+     },
+     {
+      "bar": 6,
+      "extra": [],
+      "missing": [
+       "0.5:B4/0.5",
+       "0:A4/0.5",
+       "1.5:A4/0.25",
+       "1.75:Ab4/0.25",
+       "2:A4/1",
+       "3.5:F#4/0.5",
+       "3:Ab4/0.5"
+      ],
+      "staff": 2
+     },
+     {
+      "bar": 7,
+      "extra": [],
+      "missing": [
+       "0:E4/1.5",
+       "1.5:Eb4/0.5",
+       "2:B3/1",
+       "3.5:Eb4/0.5",
+       "3:C#4/0.5"
+      ],
+      "staff": 2
+     },
+     {
+      "bar": 8,
+      "extra": [],
+      "missing": [
+       "0:E4/1",
+       "1:F#4/1",
+       "2:E4/1",
+       "3.5:G4/0.5",
+       "3:E4/0.5"
+      ],
+      "staff": 2
+     },
+     {
+      "bar": 9,
+      "extra": [],
+      "missing": [
+       "0.5:E4/0.5",
+       "0:F#4/0.5",
+       "1.5:F4/0.5",
+       "1:Eb4/0.5",
+       "2.5:Ab4/0.5",
+       "2:F#4/0.5",
+       "3:A4/1"
+      ],
+      "staff": 2
+     },
+     {
+      "bar": 10,
+      "extra": [],
+      "missing": [
+       "1:G4/2",
+       "3:F#4/1"
+      ],
+      "staff": 2
+     },
+     {
+      "bar": 11,
+      "extra": [],
+      "missing": [
+       "1.5:D4/0.5",
+       "1:E4/0.5",
+       "2:E4/1"
+      ],
+      "staff": 2
+     }
+    ],
+    "f1": 0.1667,
+    "f1_with_duration": 0.1667,
+    "noteheads_read": 279,
+    "noteheads_truth": 213,
+    "right": 41,
+    "right_pitch": 41,
+    "right_with_duration": 41,
+    "staves": [
+     {
+      "bars_read": 51,
+      "bars_truth": 11,
+      "f1": 0.2733,
+      "f1_with_duration": 0.2733,
+      "noteheads_read": 258,
+      "noteheads_truth": 42,
+      "right": 41,
+      "right_pitch": 41,
+      "right_with_duration": 41,
+      "staff": 1,
+      "staff_read": 1
+     },
+     {
+      "bars_read": 51,
+      "bars_truth": 11,
+      "f1": 0.0,
+      "f1_with_duration": 0.0,
+      "noteheads_read": 21,
+      "noteheads_truth": 54,
+      "right": 0,
+      "right_pitch": 0,
+      "right_with_duration": 0,
+      "staff": 2,
+      "staff_read": 2
+     },
+     {
+      "bars_read": 0,
+      "bars_truth": 11,
+      "f1": 0.0,
+      "f1_with_duration": 0.0,
+      "noteheads_read": 0,
+      "noteheads_truth": 52,
+      "only_in": "truth",
+      "right": 0,
+      "right_pitch": 0,
+      "right_with_duration": 0,
+      "staff": 3,
+      "staff_read": 3
+     },
+     {
+      "bars_read": 0,
+      "bars_truth": 11,
+      "f1": 0.0,
+      "f1_with_duration": 0.0,
+      "noteheads_read": 0,
+      "noteheads_truth": 65,
+      "only_in": "truth",
+      "right": 0,
+      "right_pitch": 0,
+      "right_with_duration": 0,
+      "staff": 4,
+      "staff_read": 4
+     }
+    ],
+    "staves_compared": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "staves_fit": false,
+    "staves_read": 2,
+    "staves_truth": 4
+   }
+  },
+  {
+   "expect": {
+    "bars": [
+     13,
+     [
+      61
+     ],
+     false
+    ],
+    "clefs": [
+     [
+      "G2",
+      "G2",
+      "G2-8",
+      "F4",
+      "F4"
+     ],
+     [
+      "C1",
+      "F4"
+     ],
+     false
+    ],
+    "key": [
+     "3",
+     [
+      "3"
+     ],
+     true
+    ],
+    "pieces": [
+     1,
+     null,
+     null
+    ],
+    "staves": [
+     5,
+     2,
+     false
+    ],
+    "systems": [
+     3,
+     [
+      14
+     ],
+     false
+    ],
+    "time": [
+     "4/4",
+     [
+      "4/4"
+     ],
+     true
+    ]
+   },
+   "found": {
+    "bars": [
+     61
+    ],
+    "clef_changes": 6,
+    "clefs": [
+     "C1",
+     "F4"
+    ],
+    "key": [
+     "3"
+    ],
+    "notes_without_position": 0,
+    "part_names": [
+     "Piano"
+    ],
+    "parts": 1,
+    "pitched_notes": 293,
+    "staves": 2,
+    "staves_per_part": [
+     2
+    ],
+    "systems": [
+     14
+    ],
+    "time": [
+     "4/4"
+    ],
+    "unusual_barlines": [
+     [
+      41,
+      "heavy-heavy"
+     ],
+     [
+      46,
+      "heavy-heavy"
+     ],
+     [
+      51,
+      "heavy-heavy"
+     ],
+     [
+      56,
+      "heavy-heavy"
+     ]
+    ]
+   },
+   "name": "bwv248-46-nba",
+   "truth": {
+    "differences": [
+     {
+      "bar": null,
+      "extra": [
+       "0:A2/3"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0.5:Ab3/0.5",
+       "0:A3/0.5",
+       "1.5:E3/0.5",
+       "1:F#3/0.5",
+       "2.5:B2/0.5",
+       "2:D3/0.5",
+       "3:E3/1"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0:E3/2",
+       "2.5:F#3/0.5",
+       "3.5:E3/0.5",
+       "3:Ab3/0.5"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0.5:F#3/0.5",
+       "0:G3/0.5",
+       "1:E3/1",
+       "2:D3/1",
+       "3:A2/1"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0.5:E3/0.5",
+       "0:D3/0.5",
+       "1.5:C#3/0.5",
+       "1:D3/0.5",
+       "2:B2/1",
+       "3:F#3/1"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0:A2/3"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0.5:Ab3/0.5",
+       "0:A3/0.5",
+       "1.5:E3/0.5",
+       "1:F#3/0.5",
+       "2.5:B2/0.5",
+       "2:D3/0.5",
+       "3:E3/1"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0:E3/2",
+       "2.5:F#3/0.5",
+       "3.5:E3/0.5",
+       "3:Ab3/0.5"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0.5:F#3/0.5",
+       "0:G3/0.5",
+       "1:E3/1",
+       "2:D3/1",
+       "3:A2/1"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0.5:E3/0.5",
+       "0:D3/0.5",
+       "1.5:C#3/0.5",
+       "1:D3/0.5",
+       "2:B2/1",
+       "3:F#3/1"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0:C#5/3"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0.5:C#5/0.5",
+       "1.5:C#5/0.5",
+       "1:A4/0.5",
+       "2.5:D5/0.5",
+       "2:F#5/0.5",
+       "3.5:E5/0.5",
+       "3:B4/0.5"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0:B4/1",
+       "1.5:Eb5/0.5",
+       "1:C#5/0.5",
+       "2:E5/2"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0:D5/1",
+       "1:E5/1",
+       "2:A4/1",
+       "3:A4/1"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0.5:C#5/0.5",
+       "0:D5/0.5",
+       "1.5:E5/0.5",
+       "1:D5/0.5",
+       "2:F#5/1",
+       "3.5:E5/0.5",
+       "3:F#5/0.5"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0:E4/3"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0.5:E4/0.5",
+       "1:A4/1",
+       "3:Ab4/1"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0.5:Ab4/1",
+       "1.5:F#4/0.5",
+       "2.5:A4/0.5",
+       "2:Ab4/0.5",
+       "3:B4/1"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0.5:A4/0.5",
+       "0:B4/0.5",
+       "1:G4/1",
+       "2:F#4/1",
+       "3.5:A4/0.5",
+       "3:E4/0.5"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0:F#4/1.5",
+       "1.5:Ab4/0.25",
+       "1.75:Bb4/0.25",
+       "2:B4/1",
+       "3:Bb4/1"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0.5:B2/0.5",
+       "0:C#3/0.5",
+       "1:A2/1",
+       "2:E3/1",
+       "3:A2/1"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0.5:E3/0.5",
+       "0:F#3/0.5",
+       "1.5:C#3/0.5",
+       "1:D3/0.5",
+       "2:B2/1",
+       "3.5:D3/0.5",
+       "3:E3/0.5"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0.5:E3/0.5",
+       "0:Ab3/0.5",
+       "1.5:B2/0.5",
+       "1:B3/0.5",
+       "2:E3/1",
+       "3.5:Ab3/0.5",
+       "3:A3/0.5"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0.5:E3/1",
+       "0:Eb3/0.5",
+       "1.5:F3/0.5",
+       "2.5:F#3/0.5",
+       "3.5:A3/0.5",
+       "3:Ab3/0.5"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0.5:B2/0.5",
+       "0:C#3/0.5",
+       "1:A2/1",
+       "2:E3/1",
+       "3:A2/1"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0.5:E3/0.5",
+       "0:F#3/0.5",
+       "1.5:C#3/0.5",
+       "1:D3/0.5",
+       "2:B2/1",
+       "3.5:D3/0.5",
+       "3:E3/0.5"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0.5:E3/0.5",
+       "0:Ab3/0.5",
+       "1:B3/1",
+       "2:E3/1",
+       "3.5:Ab3/0.5",
+       "3:A3/0.5"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0.5:E3/1",
+       "0:Eb3/0.5",
+       "1.5:F3/0.5",
+       "2.5:F#3/0.5",
+       "3.5:A3/0.5",
+       "3:Ab3/0.5"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0.5:D5/0.5",
+       "0:E5/0.5",
+       "1.5:Eb5/0.5",
+       "1:C#5/0.5",
+       "2:E5/1",
+       "3:E5/1"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0:F#5/1",
+       "1:F#5/1",
+       "2:F#5/1",
+       "3:E5/1"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0.5:E5/1",
+       "0:B4/0.5",
+       "1.5:Eb5/0.5",
+       "2:E5/1",
+       "3:E5/1"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0:A4/1",
+       "1:Ab4/1",
+       "2.5:A4/0.5",
+       "2:B4/0.5",
+       "3:B4/1"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0.5:F#4/0.25",
+       "0.75:Ab4/0.25",
+       "0:E4/0.5",
+       "1.5:F#4/0.5",
+       "1:A4/0.5",
+       "2:Ab4/1",
+       "3.5:Ab4/0.5",
+       "3:A4/0.5"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0:A4/1",
+       "1:Bb4/1",
+       "2.5:A4/0.5",
+       "2:B4/0.5",
+       "3.5:F#4/0.5",
+       "3:Ab4/0.5"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0.5:F#4/0.25",
+       "0.75:Ab4/0.25",
+       "0:E4/0.5",
+       "1.5:F#4/0.5",
+       "1:A4/0.5",
+       "2:Ab4/1",
+       "3:A4/1"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0:F#4/1",
+       "1.5:C#4/0.5",
+       "1:E4/0.5",
+       "2.5:F#4/0.5",
+       "2:Ab4/0.5",
+       "3.5:Eb4/0.5",
+       "3:E4/0.5"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0:A2/2",
+       "3:D3/1"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0.5:G3/0.5",
+       "1.5:E3/0.5",
+       "1:F#3/0.5",
+       "2.5:D3/0.5",
+       "2:F#3/0.5",
+       "3.5:E2/0.5",
+       "3:E3/0.5"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "1.5:A3/0.5",
+       "1:B3/0.5",
+       "2:Ab3/1",
+       "3:A3/1"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0:E3/1"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0:E4/2",
+       "3:F#4/1"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0:Eb4/1",
+       "1:E4/1",
+       "2.5:A4/0.5",
+       "2:D4/0.5",
+       "3:Ab4/1"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0.5:F#4/0.5",
+       "0:E4/0.5",
+       "1.5:A4/0.5",
+       "1:Ab4/0.5",
+       "2:B4/1",
+       "3:E4/1"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0:F#4/1"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0:F#4/2",
+       "3:F#4/1"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0:Ab4/1",
+       "1:A4/1",
+       "2.5:A4/0.5",
+       "2:B4/0.5",
+       "3:Ab4/1"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0:F#4/1",
+       "1:C#5/1",
+       "2:C#5/1",
+       "3.5:A4/0.5",
+       "3:B4/0.5"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0:F#4/1"
+      ],
+      "missing": [],
+      "staff": 1
+     },
+     {
+      "bar": 1,
+      "extra": [
+       "0.5:D5/0.5",
+       "0:C#5/0.5"
+      ],
+      "missing": [
+       "0:A4/1"
+      ],
+      "staff": 1
+     },
+     {
+      "bar": 2,
+      "extra": [
+       "0:E5/1",
+       "1.5:C#5/0.5",
+       "1:D5/0.5",
+       "2:B4/1",
+       "3:A4/1"
+      ],
+      "missing": [
+       "0:A4/1",
+       "1:E5/1",
+       "2:E5/1",
+       "3.5:C#5/0.5",
+       "3:D5/0.5"
+      ],
+      "staff": 1
+     },
+     {
+      "bar": 3,
+      "extra": [
+       "1.5:G4/0.5",
+       "1:A4/0.5",
+       "2:A4/1",
+       "3.5:D5/0.5",
+       "3:E5/0.5"
+      ],
+      "missing": [
+       "1:C#5/1",
+       "2.5:C#5/0.5",
+       "2:D5/0.5",
+       "3:B4/1"
+      ],
+      "staff": 1
+     },
+     {
+      "bar": 4,
+      "extra": [
+       "0:C#5/2"
+      ],
+      "missing": [
+       "0:A4/2"
+      ],
+      "staff": 1
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0:A2/2",
+       "3:D3/1"
+      ],
+      "missing": [],
+      "staff": 2
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0.5:G3/0.5",
+       "1.5:E3/0.5",
+       "1:F#3/0.5",
+       "2.5:D3/0.5",
+       "2:F#3/0.5",
+       "3:E3/1"
+      ],
+      "missing": [],
+      "staff": 2
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0:C#4/1",
+       "1.5:A3/0.5",
+       "1:B3/0.5",
+       "2:Ab3/1",
+       "3:A3/1"
+      ],
+      "missing": [],
+      "staff": 2
+     },
+     {
+      "bar": null,
+      "extra": [
+       "0:F#3/1"
+      ],
+      "missing": [],
+      "staff": 2
+     },
+     {
+      "bar": 1,
+      "extra": [],
+      "missing": [
+       "0:F#4/1"
+      ],
+      "staff": 2
+     },
+     {
+      "bar": 2,
+      "extra": [],
+      "missing": [
+       "0.5:F#4/0.5",
+       "0:E4/0.5",
+       "1.5:A4/0.5",
+       "1:Ab4/0.5",
+       "2:B4/1",
+       "3:E4/1"
+      ],
+      "staff": 2
+     },
+     {
+      "bar": 3,
+      "extra": [],
+      "missing": [
+       "0:Eb4/1",
+       "1:E4/1",
+       "2.5:A4/0.5",
+       "2:D4/0.5",
+       "3:Ab4/1"
+      ],
+      "staff": 2
+     },
+     {
+      "bar": 4,
+      "extra": [],
+      "missing": [
+       "0:E4/2",
+       "3:F#4/1"
+      ],
+      "staff": 2
+     },
+     {
+      "bar": 5,
+      "extra": [],
+      "missing": [
+       "0:F#4/1",
+       "1.5:C#4/0.5",
+       "1:E4/0.5",
+       "2.5:F#4/0.5",
+       "2:Ab4/0.5",
+       "3.5:Eb4/0.5",
+       "3:E4/0.5"
+      ],
+      "staff": 2
+     },
+     {
+      "bar": 6,
+      "extra": [],
+      "missing": [
+       "0.5:F#4/0.25",
+       "0.75:Ab4/0.25",
+       "0:E4/0.5",
+       "1.5:F#4/0.5",
+       "1:A4/0.5",
+       "2:Ab4/1",
+       "3:A4/1"
+      ],
+      "staff": 2
+     },
+     {
+      "bar": 7,
+      "extra": [],
+      "missing": [
+       "0:A4/1",
+       "1:Bb4/1",
+       "2.5:A4/0.5",
+       "2:B4/0.5",
+       "3.5:F#4/0.5",
+       "3:Ab4/0.5"
+      ],
+      "staff": 2
+     },
+     {
+      "bar": 8,
+      "extra": [],
+      "missing": [
+       "0.5:F#4/0.25",
+       "0.75:Ab4/0.25",
+       "0:E4/0.5",
+       "1.5:F#4/0.5",
+       "1:A4/0.5",
+       "2:Ab4/1",
+       "3.5:Ab4/0.5",
+       "3:A4/0.5"
+      ],
+      "staff": 2
+     },
+     {
+      "bar": 9,
+      "extra": [],
+      "missing": [
+       "0:F#4/1.5",
+       "1.5:Ab4/0.25",
+       "1.75:Bb4/0.25",
+       "2:B4/1",
+       "3:Bb4/1"
+      ],
+      "staff": 2
+     },
+     {
+      "bar": 10,
+      "extra": [],
+      "missing": [
+       "0.5:A4/0.5",
+       "0:B4/0.5",
+       "1:G4/1",
+       "2:F#4/1",
+       "3.5:A4/0.5",
+       "3:E4/0.5"
+      ],
+      "staff": 2
+     },
+     {
+      "bar": 11,
+      "extra": [],
+      "missing": [
+       "0.5:Ab4/1",
+       "1.5:F#4/0.5",
+       "2.5:A4/0.5",
+       "2:Ab4/0.5",
+       "3:B4/1"
+      ],
+      "staff": 2
+     },
+     {
+      "bar": 12,
+      "extra": [],
+      "missing": [
+       "0.5:E4/0.5",
+       "1:A4/1",
+       "3:Ab4/1"
+      ],
+      "staff": 2
+     },
+     {
+      "bar": 13,
+      "extra": [],
+      "missing": [
+       "0:E4/3"
+      ],
+      "staff": 2
+     }
+    ],
+    "f1": 0.1489,
+    "f1_with_duration": 0.1489,
+    "noteheads_read": 293,
+    "noteheads_truth": 231,
+    "right": 39,
+    "right_pitch": 44,
+    "right_with_duration": 39,
+    "staves": [
+     {
+      "bars_read": 61,
+      "bars_truth": 13,
+      "f1": 0.2371,
+      "f1_with_duration": 0.2371,
+      "noteheads_read": 279,
+      "noteheads_truth": 50,
+      "right": 39,
+      "right_pitch": 44,
+      "right_with_duration": 39,
+      "staff": 1,
+      "staff_read": 1
+     },
+     {
+      "bars_read": 61,
+      "bars_truth": 13,
+      "f1": 0.0,
+      "f1_with_duration": 0.0,
+      "noteheads_read": 14,
+      "noteheads_truth": 62,
+      "right": 0,
+      "right_pitch": 0,
+      "right_with_duration": 0,
+      "staff": 2,
+      "staff_read": 2
+     },
+     {
+      "bars_read": 0,
+      "bars_truth": 13,
+      "f1": 0.0,
+      "f1_with_duration": 0.0,
+      "noteheads_read": 0,
+      "noteheads_truth": 58,
+      "only_in": "truth",
+      "right": 0,
+      "right_pitch": 0,
+      "right_with_duration": 0,
+      "staff": 3,
+      "staff_read": 3
+     },
+     {
+      "bars_read": 0,
+      "bars_truth": 13,
+      "f1": 0.0,
+      "f1_with_duration": 0.0,
+      "noteheads_read": 0,
+      "noteheads_truth": 61,
+      "only_in": "truth",
+      "right": 0,
+      "right_pitch": 0,
+      "right_with_duration": 0,
+      "staff": 4,
+      "staff_read": 4
+     }
+    ],
+    "staves_compared": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "staves_fit": false,
+    "staves_read": 2,
+    "staves_truth": 4
+   }
+  }
+ ]
+}
