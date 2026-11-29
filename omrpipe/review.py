@@ -23,6 +23,8 @@ from . import VERSION, musicxml
 PIECE = re.compile(r"piece-\d+\.(musicxml|ly|pdf)")
 QUIET = ("vote.unverified", "vote.single_reading", "e11.unsure", "vote.two_readers_agree")     # no crop for these alone
 SIGN_RISK = {1: 0.1, 2: 0.3, 3: 0.6}
+BARLINE_SURE = 0.55                    # below it a double barline or repeat is doubted (the bench has
+                                       # one wrong one at 0.48 and right ones from 0.63)
 RETAKE_SHARE, RETAKE_BARS = 0.4, 8     # suggest another photo where this share of a page is doubted
 NOT_READ = ["lyrics", "chord symbols", "tablature", "percussion notation", "handwriting"]
 RESULT_FILES = ["score.musicxml", "score.ly", "score.pdf", "voices.ly", "voices.pdf",
@@ -132,14 +134,23 @@ def review(job_dir):
                       **({"part": f"P{flag['part']}"} if "part" in flag else {}),
                       "reasons": [{k: v for k, v in flag.items() if k in ("code", "detail", "count")}]})
     last = max(score.bars, default=0)
-    seen = set()
+    seen = {}
     for a in score.attrs:
-        if a.kind == "barline" and a.bar + 1 < last and (a.bar, a.value) not in seen:
-            seen.add((a.bar, a.value))
-            row = next((r for r in bars["bars"] if r["bar"] == a.bar + 1), {})
-            items.append({"kind": "bar", "bar": a.bar + 1, "page": row.get("page"), "risk": None,
-                          "reasons": [{"code": "attr.barline_unusual",
-                                       "detail": f"{a.value} barline before the end of the piece"}]})
+        # every part carries the barline; the least sure reading of it counts
+        if a.kind == "barline" and a.bar + 1 < last:
+            known = seen.setdefault((a.bar, a.value), [])
+            if a.sure is not None:
+                known.append(a.sure)
+    for (bar, value), sure in sorted(seen.items()):
+        row = next((r for r in bars["bars"] if r["bar"] == bar + 1), {})
+        reasons = [{"code": "attr.barline_unusual",
+                    "detail": f"{value} barline before the end of the piece"}]
+        if sure and min(sure) < BARLINE_SURE:
+            reasons.append({"code": "attr.barline_unsure",
+                            "detail": f"the reader gave this barline {min(sure):.2f} of 1; "
+                                      "a plain barline is about as likely"})
+        items.append({"kind": "bar", "bar": bar + 1, "page": row.get("page"),
+                      "risk": 0.3 if len(reasons) > 1 else None, "reasons": reasons})
     n_takes = sum(len(p.get("takes", [])) for p in job["pages"])
     apart = sum(1 for f in bars["flags"] if f["code"] == "vote.takes_disagree" and "bar" not in f)
     check = (_load(os.path.join(out, "check.json")) or {}).get("bars", {})

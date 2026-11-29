@@ -37,6 +37,17 @@ class Attr(NamedTuple):
     kind: str               # "clef", "key", "time", "barline"
     staff: int              # 1-based; 0 = all staves of the part
     value: str              # "G2", "F4", "G2-8"; fifths "-2"; "3/4"; "light-heavy"
+    sure: float | None = None   # the reader's probability for it, where it wrote one
+
+
+def _sure(el):
+    """The probability in a reader's `<!-- check: pr=0.62 -->` comment directly in `el`."""
+    for child in el:
+        if not isinstance(child.tag, str):
+            m = re.search(r"check:.*\bpr=([0-9.]+)", child.text or "")
+            if m:
+                return float(m[1])
+    return None
 
 
 class Score(NamedTuple):
@@ -133,7 +144,7 @@ def read(path):
                     if rep is not None:
                         style = f"repeat-{rep.get('direction')}"
                     if style and style != "regular":
-                        attrs.append(Attr(pi, bi, "barline", 0, style))
+                        attrs.append(Attr(pi, bi, "barline", 0, style, _sure(el)))
                 elif el.tag == "backup":
                     t -= Fraction(int(el.findtext("duration")), div)
                 elif el.tag == "forward":

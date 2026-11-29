@@ -232,6 +232,25 @@ class Takes(Assemble):
         self.assertEqual([n.midi for n in score.notes if n.bar == 1], [71, 60])
         self.assertEqual([f["code"] for f in bars["flags"]], ["asm.fix_not_applied", "asm.fix_not_applied"])
 
+    def test_a_double_barline_the_reader_was_not_sure_of_is_listed_with_a_risk(self):
+        q = lambda step, x: note(step, 4, 4, 1, 1, pos=(x, 50))
+        line = lambda pr: f'<barline location="right"><bar-style>light-light</bar-style><!-- check: pr={pr} --></barline>'
+        for pr, codes, risk in (("0.48", ["attr.barline_unusual", "attr.barline_unsure"], 0.3),
+                                ("0.63", ["attr.barline_unusual"], None)):
+            text = parts(single([q("G", 10) + line(pr), q("A", 60), q("B", 110)]))
+            with open(os.path.join(self.tmp.name, "page/p001-t1.musicxml"), "w", encoding="utf-8") as f:
+                f.write(text)
+            with open(os.path.join(self.tmp.name, "job.json"), "w", encoding="utf-8") as f:
+                json.dump({"title": "", "layout": "asis", "part_names": [], "pages": [{"page": 1, "takes": [
+                    {"take": 1, "image": "page/p001-t1.png", "reading": "page/p001-t1.musicxml"}]}]}, f)
+            assemble.main(self.tmp.name)
+            review.review(self.tmp.name)
+            with open(os.path.join(self.tmp.name, "out", "review.json"), encoding="utf-8") as f:
+                rev = json.load(f)
+            found = [i for i in rev["items"] if "part" not in i and i["kind"] == "bar"]
+            self.assertEqual([([r["code"] for r in i["reasons"]], i["risk"], i["bar"]) for i in found],
+                             [(codes, risk, 1)], pr)
+
     def test_a_page_the_reader_doubts_much_of_suggests_another_photo(self):
         unsure = "<!-- check: pr=0.99 pp=0.40 head=shared off=2 -->"
         q = lambda step, x, doubt: note(step, 4, 4, 1, 1, pos=(x, 50)).replace("</note>", (unsure if doubt else "") + "</note>")
