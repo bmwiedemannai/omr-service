@@ -21,7 +21,7 @@ from collections import Counter, defaultdict
 from . import VERSION, musicxml
 
 PIECE = re.compile(r"piece-\d+\.(musicxml|ly|pdf)")
-QUIET = ("vote.unverified", "vote.single_reading", "e11.unsure")     # no crop for these alone
+QUIET = ("vote.unverified", "vote.single_reading", "e11.unsure", "vote.two_readers_agree")     # no crop for these alone
 SIGN_RISK = {1: 0.1, 2: 0.3, 3: 0.6}
 NOT_READ = ["lyrics", "chord symbols", "tablature", "percussion notation", "handwriting"]
 RESULT_FILES = ["score.musicxml", "score.ly", "score.pdf", "review.json", "provenance.json",
@@ -146,7 +146,7 @@ def review(job_dir):
         m = re.fullmatch(r"P(\d+)/s\d+/b(\d+)", key)
         if m:
             by_bar[(int(m[1]), int(m[2]))].append(value)
-    looked = flagged = 0
+    looked = flagged = confirmed = 0
     several = len({r.get("piece", 1) for r in bars["bars"]}) > 1
     for row in bars["bars"]:
         if not row.get("shown", True):
@@ -173,9 +173,31 @@ def review(job_dir):
                                 "detail": sig["detail"]})
             # an order, not a probability: more signs on one note come first
             risk = max(risk or 0, SIGN_RISK.get(len(sig["codes"]), SIGN_RISK[3]))
+        takes = row.get("takes")
+        if takes:
+            found = True
+            reasons.append({
+                "code": "vote.takes_disagree",
+                "detail": "the photos of this page were read differently here: "
+                          + "; ".join(f"take {n}: {text or 'nothing'}"
+                                      for n, text in sorted(takes["readings"].items()))
+                          + f". Used: take {takes['used']}"
+                          + ("" if takes["used"] == takes["carrier"] else
+                             f" (the rest of the page is from take {takes['carrier']})")})
+        second = row.get("second") if row.get("second", {}).get("used") else None
+        if second and not second["agrees"]:
+            found = True
+            reasons.append({"code": "vote.engines_disagree",
+                            "detail": "the second reader has: " + (second["reading"] or "nothing")})
         if found:
             risk = round(min(0.9, (risk or 0) + 0.3), 4)
-        if verdicts and all(v.get("checked") for v in verdicts):
+        if second and second["agrees"]:
+            confirmed += 1
+            if not reasons:
+                continue                      # two readers agree and nothing speaks against it
+            reasons.append({"code": "vote.two_readers_agree",
+                            "detail": "the second reader has the same notes"})
+        elif verdicts and all(v.get("checked") for v in verdicts):
             looked += 1
             left = sorted({x for v in verdicts for x in v.get("not_checked", [])})
             unsure = Counter(x["reason"] for v in verdicts for x in v.get("review", []))
@@ -200,6 +222,26 @@ def review(job_dir):
                       **({"piece": row["piece"], "piece_bar": row["piece_bar"]} if several else {}),
                       "risk": risk, "reasons": reasons,
                       "winner": " ".join(musicxml.fmt(n.onset, n.midi, n.dur) for n in notes)})
+    lyric_lines = bars.get("lyrics", [])
+    for line in lyric_lines:
+        reasons = []
+        fit = [p for p in line["problems"] if "syllable" in p or "notes" in p]
+        strange = [p for p in line["problems"] if p not in fit]
+        if fit:
+            reasons.append({"code": "lyrics.syllable_count", "detail": "; ".join(fit)})
+        if strange:
+            reasons.append({"code": "lyrics.unknown_word", "detail": "; ".join(strange)})
+        if line["conf"] < 75:
+            reasons.append({"code": "lyrics.low_ocr_confidence",
+                            "detail": f"the text reader gave this line {line['conf']} of 100"})
+        if not reasons:
+            continue
+        items.append({"kind": "lyric_line", "part": f"P{line['part']}",
+                      "part_name": names[line["part"] - 1], "verse": line["verse"],
+                      "bar": line["first_bar"], "last_bar": line["last_bar"], "page": line["page"],
+                      "take": next((r_["take"] for r_ in bars["bars"] if r_["page"] == line["page"]), 1),
+                      "bbox": line["bbox"], "risk": 0.3 if fit else 0.1 if line["conf"] < 75 else None,
+                      "reasons": reasons, "winner": line["text"]})
     for i, item in enumerate(items):
         item["id"] = f"r{i + 1:04d}"
     # what needs a look first comes first; the ids keep the order of the score
@@ -217,16 +259,23 @@ def review(job_dir):
                         "doubt of the reader on one note, 0.3 more for a finding of the detector; "
                         "not probabilities",
         "checked_by_detector": looked, "flagged_by_detector": flagged,
+        "confirmed_by_second_reader": confirmed,
         "crops": crops,
         "passed_through_unchecked": bars["passed_through"],
-        "not_read": NOT_READ,
+        "not_read": [x for x in NOT_READ if x != "lyrics" or not lyric_lines],
+        "lyrics": {"lines": len(lyric_lines), "verses": len({l["verse"] for l in lyric_lines}),
+                   "lines_listed": sum(1 for i in items if i["kind"] == "lyric_line"),
+                   "checked": "read once by one text reader, not cross-checked"},
         "sentence": (f"{nbars} bars in {len(names)} part(s); "
                      + (f"the detector compared {looked} part-bars with the page and disagrees in "
                         f"{flagged}; " if check else "")
-                     + f"{unverified} part-bars are unverified; one reader, no second one yet; "
+                     + (f"a second reader has the same notes in {confirmed} part-bars; " if confirmed
+                        else "")
+                     + f"{unverified} part-bars are unverified; "
                      f"{sum(1 for i in items if i['risk'])} bars carry a sign of doubt; "
-                     + ("lyrics are not read." if not bars["passed_through"].get("lyric")
-                        else "lyrics are passed through unchecked.")),
+                     + (f"lyrics: {len(lyric_lines)} lines in "
+                        f"{len({l['verse'] for l in lyric_lines})} verse(s), read once and not "
+                        "cross-checked." if lyric_lines else "no lyrics were read.")),
     }
     _dump({"summary": summary, "items": items}, os.path.join(out, "review.json"))
     inputs = []

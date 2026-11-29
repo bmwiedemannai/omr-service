@@ -1,6 +1,7 @@
 """omrpipe command line: one subcommand per pipeline stage or tool.
 
   omrpipe ingest IN OUT.png                      uploaded image -> upright PNG without metadata
+  omrpipe text PAGE.png [--lang deu]             lyrics, title and part names -> PAGE.text.json
   omrpipe assemble --job DIR                     page readings -> out/score.musicxml, out/bars.json
   omrpipe review --job DIR                       out/review.json, out/provenance.json
   omrpipe pack --job DIR                         out/result.zip (byte-stable)
@@ -30,6 +31,9 @@ def main(argv=None):
     p.add_argument("src")
     p.add_argument("dst")
     p.add_argument("--max-pixels", type=int, default=None)
+    p = sub.add_parser("text", help="read the text around the staffs of a page")
+    p.add_argument("png")
+    p.add_argument("--lang", default="deu")
     for name, text in (("assemble", "build the score from the page readings"),
                        ("review", "write the double-check list and the provenance record"),
                        ("pack", "write the result archive")):
@@ -46,6 +50,9 @@ def main(argv=None):
     if a.cmd == "ingest":
         from . import ingest
         return ingest.main(a.src, a.dst, a.max_pixels or ingest.MAX_PIXELS)
+    if a.cmd == "text":
+        from . import text
+        return text.main(a.png, a.lang)
     if a.cmd == "assemble":
         from . import assemble
         return assemble.main(a.job)

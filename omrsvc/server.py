@@ -14,6 +14,10 @@
                                                  score.json (what was inferred: parts,
                                                  systems, joins)
   GET    /v1/jobs/<id>/review/<item id>.png      the place of a review item on the page
+  GET    /v1/jobs/<id>/layout                    what was found on the pages, for drawing:
+                                                 systems, staffs, parts, joins, bar boxes
+  GET    /v1/jobs/<id>/pages/<p>/takes/<t>/preview.jpg
+                                                 the page image, at most 1600 pixels a side
   DELETE /v1/jobs/<id>                           cancel and remove
 
 Every call except /v1/health needs `Authorization: Bearer <token>` or the cookie the
@@ -44,7 +48,12 @@ OUTPUTS = {"result.zip": "application/zip", "score.musicxml": "application/vnd.r
 EXT = {"jpeg": "jpg", "png": "png", "tiff": "tif"}
 PIECE = re.compile(r"piece-\d+\.(musicxml|ly|pdf)")
 PIECE_TYPES = {"musicxml": OUTPUTS["score.musicxml"], "ly": OUTPUTS["score.ly"], "pdf": OUTPUTS["score.pdf"]}
+LANGUAGE = re.compile(r"none|[a-z_]{3,12}(\+[a-z_]{3,12}){0,3}")
 DRAIN_LIMIT = 512 * 2 ** 20      # a refused body up to this size is read and dropped
+PREVIEW = re.compile(r"pages/(\d{1,3})/takes/(\d)/preview\.jpg")
+PREVIEW_SIDE = 1600              # the longest side of a page preview, in pixels
+PREVIEW_LOCK = threading.Lock()  # one page image is decoded at a time
+OVER = ("done", "failed", "skipped")
 
 
 class Refused(Exception):
@@ -142,7 +151,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def _options(self, data, base=None):
         opts = dict(base or {"title": "", "layout": "asis", "part_names": [], "joins": {},
-                             "split_pieces": True})
+                             "split_pieces": True, "language": "deu"})
         if "title" in data:
             if not isinstance(data["title"], str) or len(data["title"]) > 200:
                 raise Refused(400, "title must be a string of at most 200 characters")
@@ -157,6 +166,11 @@ class Handler(BaseHTTPRequestHandler):
                     not all(isinstance(n, str) and len(n) <= 80 for n in names):
                 raise Refused(400, "part_names must be a list of short strings")
             opts["part_names"] = [n.strip() for n in names]
+        if "language" in data:
+            if not isinstance(data["language"], str) or not LANGUAGE.fullmatch(data["language"]):
+                raise Refused(400, 'language must be a Tesseract language such as "deu", '
+                                   '"deu+ita", or "none" to read no text')
+            opts["language"] = data["language"]
         if "split_pieces" in data:
             if not isinstance(data["split_pieces"], bool):
                 raise Refused(400, "split_pieces must be true or false")
@@ -229,6 +243,10 @@ class Handler(BaseHTTPRequestHandler):
                 if job["state"] in jobs.ACTIVE or not os.path.exists(p):
                     raise Refused(404, "no such image")
                 return self._file(p, "image/png")
+            if method == "GET" and rest == "layout":
+                return self._send(200, self._layout(job))
+            if method == "GET" and PREVIEW.fullmatch(rest):
+                return self._preview(job, *map(int, PREVIEW.fullmatch(rest).groups()))
             if method == "GET" and PIECE.fullmatch(rest):
                 p = self.server.store.path(job["id"], "out", rest)
                 if job["state"] in jobs.ACTIVE or not os.path.exists(p):
@@ -243,6 +261,8 @@ class Handler(BaseHTTPRequestHandler):
         except Refused as e:
             self._drain()
             return self._send(e.status, {"error": str(e)})
+        finally:
+            self._drain()        # a body nobody read must not be taken for the next request
 
     def _editable(self, job):
         if job["state"] in jobs.ACTIVE:
@@ -254,7 +274,7 @@ class Handler(BaseHTTPRequestHandler):
             "version": VERSION, "user": user, "source": cfg.source_url,
             "limits": {"image_mb": cfg.max_image // 2 ** 20, "pdf_mb": cfg.max_pdf // 2 ** 20,
                        "pages": cfg.max_pages, "takes_per_page": cfg.max_takes},
-            "layouts": list(jobs.LAYOUTS),
+            "layouts": list(jobs.LAYOUTS), "stages": list(jobs.STAGES),
             "engines": {name: e.run for name, e in sorted(cfg.engines.items())}})
 
     def _status(self, job, query):
@@ -266,6 +286,80 @@ class Handler(BaseHTTPRequestHandler):
             job = store.get(job["id"]) or job
         job["version"] = store.version
         self._send(200, job)
+
+    def _stage_over(self, job, name):
+        """True if the files of this stage are complete: nothing writes them now."""
+        return job["state"] not in jobs.ACTIVE or any(
+            s["name"] == name and s["state"] in OVER for s in job["stages"])
+
+    def _load(self, job, *parts):
+        """A JSON file of the job, or None if it is not there (or not whole yet)."""
+        try:
+            with open(self.server.store.path(job["id"], *parts), encoding="utf-8") as f:
+                data = json.load(f)
+        except (OSError, ValueError):
+            return None
+        return data if isinstance(data, dict) else None
+
+    def _layout(self, job):
+        """What the reader found on every page and what the service made of it, in
+        pixels of the page image: enough to draw it over the page preview.
+          parts   the names of the parts, top to bottom ([] before the score exists)
+          joins   score.json "joins": where the number of staffs changes
+          pages   [{page, take, width, height, preview, systems: [{section, staffs:
+                  [{top, bottom}]}]}]; top and bottom are the outer lines of a staff
+                  as points [x, y]; preview is the path of the image below this job
+          bars    [{part, bar, page, system, staff, bbox}] for every bar on a page
+        While a job runs, only what its finished stages left is listed."""
+        store, done = self.server.store, job["state"] not in jobs.ACTIVE
+        score = (self._load(job, "out", "score.json") if done else None) or {}
+        report = (self._load(job, "out", "bars.json") if done else None) or {}
+        carrier = {p.get("page"): p.get("take") for p in score.get("pages", [])}
+        pages = []
+        for page in sorted({t["page"] for t in job["takes"]}):
+            takes = [t["take"] for t in job["takes"] if t["page"] == page]
+            stems = {t: f"p{page:03d}-t{t}" for t in takes}
+            read = self._stage_over(job, "read")
+            take = carrier.get(page) if carrier.get(page) in takes else next(
+                (t for t in takes if read and os.path.exists(
+                    store.path(job["id"], "page", stems[t] + ".layout.json"))), takes[0])
+            entry = {"page": page, "take": take, "width": None, "height": None,
+                     "preview": None, "systems": []}
+            size = _png_size(store.path(job["id"], "page", stems[take] + ".png")) \
+                if self._stage_over(job, "ingest") else None
+            if size:
+                entry["width"], entry["height"] = size
+                entry["preview"] = f"pages/{page}/takes/{take}/preview.jpg"
+            lay = (self._load(job, "page", stems[take] + ".layout.json") if read else None) or {}
+            section = {i: n for n, s in enumerate(lay.get("sections", []), 1)
+                       for i in s.get("systems", [])}
+            for i, system in enumerate(lay.get("systems", [])):
+                staffs = [{"top": _thin(s["lines"][0]), "bottom": _thin(s["lines"][-1])}
+                          for s in system.get("staffs", []) if s.get("lines")]
+                entry["systems"].append({"section": section.get(i, 1), "staffs": staffs})
+            pages.append(entry)
+        keys = ("part", "bar", "page", "system", "staff", "bbox")
+        return {"parts": report.get("parts", []), "joins": score.get("joins", []), "pages": pages,
+                "bars": [{k: r.get(k) for k in keys} for r in report.get("bars", [])
+                         if r.get("bbox") and r.get("shown", True)]}
+
+    def _preview(self, job, page, take):
+        """The page image small enough for a browser: page/<stem>.preview.jpg. Until the
+        pipeline writes that file, it is made here on first use, if Pillow is there."""
+        store, stem = self.server.store, f"p{page:03d}-t{take}"
+        src = store.path(job["id"], "page", stem + ".png")
+        dst = store.path(job["id"], "page", stem + ".preview.jpg")
+        if not self._stage_over(job, "ingest") or not os.path.exists(src):
+            raise Refused(404, "no such page image (yet)")
+        with PREVIEW_LOCK:
+            try:
+                if not os.path.exists(dst) or os.path.getmtime(dst) < os.path.getmtime(src):
+                    _make_preview(src, dst)
+            except ImportError:
+                raise Refused(404, "no preview: this host cannot scale images (no Pillow)")
+            except (OSError, ValueError, SyntaxError) as e:
+                raise Refused(404, f"no preview: the page image cannot be read ({e})")
+        return self._file(dst, "image/jpeg")
 
     def _upload(self, job, page, take):
         """Stream the body to a file in the job directory, then decide by its first
@@ -345,6 +439,38 @@ class Handler(BaseHTTPRequestHandler):
         return self._file(full, ctype)
 
     do_GET = do_POST = do_PUT = do_DELETE = _dispatch
+
+
+def _png_size(path):
+    """(width, height) from the header of a PNG file, or None."""
+    try:
+        with open(path, "rb") as f:
+            head = f.read(24)
+    except OSError:
+        return None
+    if len(head) < 24 or sniff(head) != "png" or head[12:16] != b"IHDR":
+        return None
+    return int.from_bytes(head[16:20], "big"), int.from_bytes(head[20:24], "big")
+
+
+def _thin(line, most=12):
+    """A staff line as at most `most` + 1 points [x, y], its two ends among them."""
+    step = max(1, -(-len(line) // most))
+    points = line[::step]
+    if (len(line) - 1) % step:
+        points = points + line[-1:]
+    return [[round(x), round(y)] for x, y in points]
+
+
+def _make_preview(src, dst):
+    """Scale a page image down to a JPEG. Pillow is imported here, so the service
+    itself runs without it; this is a pipeline step and belongs in omrpipe."""
+    from PIL import Image
+    with Image.open(src, formats=["PNG"]) as im:
+        im = im.convert("L" if im.mode in ("1", "L", "I;16", "I") else "RGB")
+        im.thumbnail((PREVIEW_SIDE, PREVIEW_SIDE))
+        im.save(dst + ".tmp", format="JPEG", quality=70, optimize=True)
+    os.replace(dst + ".tmp", dst)
 
 
 class Server(ThreadingHTTPServer):

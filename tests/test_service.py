@@ -173,6 +173,7 @@ class Service(unittest.TestCase):
         self.fail("the job did not finish")
 
     def run_job(self, pages, **options):
+        options.setdefault("language", "none")       # no text reader needed for these tests
         _, r = self.call("POST", "/v1/jobs", options)
         for (page, take), data in sorted(pages.items()):
             status, _ = self.call("PUT", f"/v1/jobs/{r['id']}/pages/{page}/takes/{take}", data, raw=True)
@@ -187,6 +188,7 @@ class Service(unittest.TestCase):
         self.assertEqual(self.call("GET", "/v1/info", token="wrong-token-wrong-token")[0], 401)
         status, info = self.call("GET", "/v1/info")
         self.assertEqual((status, info["user"]), (200, "alice"))
+        self.assertEqual(info["stages"], jobs.STAGES)               # the UI shows them before a job starts
         status, page = self.call("GET", "/", token=None, raw=None)
         self.assertEqual(status, 200)
         self.assertIn(b"omr-service", page)
@@ -196,7 +198,7 @@ class Service(unittest.TestCase):
         job = self.run_job({(1, 1): png()}, title="Test", layout="choir", part_names=["Frauen", "Männer"])
         self.assertEqual((job["state"], job["error"], job["warnings"]), ("done", "", 0))
         self.assertEqual([s["state"] for s in job["stages"]],
-                         ["skipped", "done", "done", "done", "skipped", "done", "done"])
+                         ["skipped", "done", "done", "skipped", "skipped", "done", "skipped", "done", "done"])
         self.assertEqual(job["outputs"], ["bars.json", "manifest.json", "provenance.json", "result.zip",
                                           "review.json", "score.json", "score.ly", "score.musicxml",
                                           "score.pdf"])
@@ -290,6 +292,160 @@ class Service(unittest.TestCase):
         store.db.close()
         self.start()
         self.assertEqual(self.finish(r["id"])["state"], "done")
+
+    # ---- what the web UI draws: the layout and the page preview ---------------------
+    LAYOUT = {"version": 1, "sections": [{"file": "p001-t1.musicxml", "systems": [0]},
+                                         {"file": "p001-t1.2.musicxml", "systems": [1]}],
+              "systems": [
+                  {"barlines": [], "staffs": [
+                      {"space": 5, "lines": [[[10 + 4 * i, 40 + 5 * n] for i in range(30)] for n in range(5)]},
+                      {"space": 5, "lines": [[[10, 140 + 5 * n], [130, 141 + 5 * n]] for n in range(5)]}]},
+                  {"barlines": [], "staffs": [
+                      {"space": 5, "lines": [[[10, 240 + 5 * n], [130, 240 + 5 * n]] for n in range(5)]}]}]}
+
+    def drawn_job(self):
+        """A finished job of one wide page, with a layout that has staffs."""
+        job = self.run_job({(1, 1): png(2000, 100)}, layout="choir", part_names=["Frauen", "Männer"])
+        self.assertEqual(job["state"], "done")
+        with open(self.srv.store.path(job["id"], "page", "p001-t1.layout.json"), "w") as f:
+            json.dump(self.LAYOUT, f)
+        return job["id"]
+
+    def test_the_layout_says_what_to_draw(self):
+        job = self.drawn_job()
+        status, lay = self.call("GET", f"/v1/jobs/{job}/layout")
+        self.assertEqual(status, 200)
+        self.assertEqual(lay["parts"], ["Frauen", "Männer"])
+        self.assertEqual(lay["joins"], [])
+        self.assertEqual([(b["part"], b["bar"], b["page"], b["bbox"]) for b in lay["bars"]],
+                         [(1, 1, 1, [100, 50, 100, 70]), (2, 1, 1, [100, 150, 100, 150])])
+        self.assertEqual(sorted(lay["bars"][0]), ["bar", "bbox", "page", "part", "staff", "system"])
+        (page,) = lay["pages"]
+        self.assertEqual({k: v for k, v in page.items() if k != "systems"},
+                         {"page": 1, "take": 1, "width": 2000, "height": 100,
+                          "preview": "pages/1/takes/1/preview.jpg"})
+        self.assertEqual([(s["section"], len(s["staffs"])) for s in page["systems"]], [(1, 2), (2, 1)])
+        first = page["systems"][0]["staffs"][0]
+        self.assertLessEqual(len(first["top"]), 13)                 # 30 points thinned out
+        self.assertEqual((first["top"][0], first["top"][-1]), ([10, 40], [126, 40]))
+        self.assertEqual((first["bottom"][0], first["bottom"][-1]), ([10, 60], [126, 60]))
+        self.assertEqual(page["systems"][0]["staffs"][1], {"top": [[10, 140], [130, 141]],
+                                                           "bottom": [[10, 160], [130, 161]]})
+        # nothing of it tells where the job lives
+        self.assertNotIn(self.tmp.name, json.dumps(lay))
+
+    def test_the_page_preview_is_small_and_made_once(self):
+        job = self.drawn_job()
+        path = self.srv.store.path(job, "page", "p001-t1.preview.jpg")
+        self.assertFalse(os.path.exists(path))
+        status, jpeg = self.call("GET", f"/v1/jobs/{job}/pages/1/takes/1/preview.jpg", raw=None)
+        self.assertEqual((status, jpeg[:3]), (200, b"\xff\xd8\xff"))
+        with Image.open(io.BytesIO(jpeg)) as im:
+            self.assertEqual(im.size, (1600, 80))
+        made = os.stat(path).st_mtime_ns
+        self.assertEqual(self.call("GET", f"/v1/jobs/{job}/pages/1/takes/1/preview.jpg", raw=None)[1], jpeg)
+        self.assertEqual(os.stat(path).st_mtime_ns, made)
+        self.assertEqual(sorted(f for f in os.listdir(os.path.dirname(path)) if "preview" in f),
+                         ["p001-t1.preview.jpg"])
+        for missing in ("pages/2/takes/1/preview.jpg", "pages/1/takes/2/preview.jpg",
+                        "pages/1/takes/1/preview.png", "pages/1/takes/1/../../../preview.jpg"):
+            self.assertEqual(self.call("GET", f"/v1/jobs/{job}/{missing}")[0], 404, missing)
+        # a new photo of the page: the old preview must not outlive it
+        self.assertEqual(self.call("PUT", f"/v1/jobs/{job}/pages/1/takes/1", png(60, 30), raw=True)[0], 201)
+        self.assertFalse(os.path.exists(path))
+        self.assertEqual(self.call("GET", f"/v1/jobs/{job}/pages/1/takes/1/preview.jpg")[0], 404)
+        self.call("POST", f"/v1/jobs/{job}/start")
+        self.finish(job)
+        _, jpeg = self.call("GET", f"/v1/jobs/{job}/pages/1/takes/1/preview.jpg", raw=None)
+        with Image.open(io.BytesIO(jpeg)) as im:
+            self.assertEqual(im.size, (60, 30))                     # never made larger
+
+    def test_layout_and_preview_belong_to_the_owner(self):
+        job = self.drawn_job()
+        for path in ("layout", "pages/1/takes/1/preview.jpg"):
+            self.assertEqual(self.call("GET", f"/v1/jobs/{job}/{path}", token=TOKEN_B)[0], 404, path)
+            self.assertEqual(self.call("GET", f"/v1/jobs/{job}/{path}", token=None)[0], 401, path)
+            self.assertEqual(self.call("PUT", f"/v1/jobs/{job}/{path}", {})[0], 404, path)
+        self.assertFalse(os.path.exists(self.srv.store.path(job, "page", "p001-t1.preview.jpg")))
+
+    def test_without_pillow_there_is_no_preview_but_a_layout(self):
+        from unittest import mock
+        job = self.drawn_job()
+        with mock.patch.object(server, "_make_preview", side_effect=ImportError("No module named 'PIL'")):
+            status, answer = self.call("GET", f"/v1/jobs/{job}/pages/1/takes/1/preview.jpg")
+        self.assertEqual(status, 404)
+        self.assertIn("no Pillow", answer["error"])
+        page = self.call("GET", f"/v1/jobs/{job}/layout")[1]["pages"][0]
+        self.assertEqual((page["width"], page["height"], len(page["systems"])), (2000, 100, 2))
+
+    def test_a_running_job_shows_only_what_its_finished_stages_left(self):
+        job = self.drawn_job()
+        store = self.srv.store
+        with open(store.path(job, "page", "p001-t1.layout.json"), "w") as f:
+            f.write('{"version": 1, "systems": [{"staffs": [{"lines": [[[1, 2')    # half written
+        store.db.execute("UPDATE jobs SET state='running' WHERE id=?", (job,))       # as while it runs
+        store.set_stage(job, "read", "running", 0, 1)
+        lay = self.call("GET", f"/v1/jobs/{job}/layout")[1]
+        self.assertEqual((lay["parts"], lay["bars"], lay["joins"]), ([], [], []))
+        self.assertEqual((lay["pages"][0]["width"], lay["pages"][0]["systems"]), (2000, []))
+        self.assertEqual(self.call("GET", f"/v1/jobs/{job}/pages/1/takes/1/preview.jpg", raw=None)[0], 200)
+        store.set_stage(job, "read", "done", 1, 1)                   # read is over, the file is broken
+        self.assertEqual(self.call("GET", f"/v1/jobs/{job}/layout")[1]["pages"][0]["systems"], [])
+        store.set_stage(job, "ingest", "running", 0, 1)              # the page image is being written
+        page = self.call("GET", f"/v1/jobs/{job}/layout")[1]["pages"][0]
+        self.assertEqual((page["width"], page["preview"]), (None, None))
+        self.assertEqual(self.call("GET", f"/v1/jobs/{job}/pages/1/takes/1/preview.jpg")[0], 404)
+        store.set_state(job, "done")
+
+    def test_a_job_without_pages_has_an_empty_layout(self):
+        _, r = self.call("POST", "/v1/jobs", {})
+        self.assertEqual(self.call("GET", f"/v1/jobs/{r['id']}/layout"),
+                         (200, {"parts": [], "joins": [], "pages": [], "bars": []}))
+        self.call("PUT", f"/v1/jobs/{r['id']}/pages/1/takes/1", png(), raw=True)
+        page = self.call("GET", f"/v1/jobs/{r['id']}/layout")[1]["pages"][0]       # not ingested yet
+        self.assertEqual(page, {"page": 1, "take": 1, "width": None, "height": None,
+                                "preview": None, "systems": []})
+
+    def test_a_body_nobody_reads_does_not_break_the_next_request(self):
+        import http.client
+        conn = http.client.HTTPConnection("127.0.0.1", self.srv.server_address[1], timeout=30)
+        self.addCleanup(conn.close)
+        head = {"Authorization": "Bearer " + TOKEN_A}
+        for method, path in (("POST", "/logout"), ("GET", "/v1/info"), ("GET", "/"), ("DELETE", "/v1/jobs/999")):
+            conn.request(method, path, body=b'{"left": "unread"}', headers=head)
+            conn.getresponse().read()
+            conn.request("GET", "/v1/health")                        # on the same connection
+            answer = conn.getresponse()
+            self.assertEqual((answer.status, json.loads(answer.read())["ok"]), (200, True), (method, path))
+
+
+class Helpers(unittest.TestCase):
+    def test_png_size_reads_the_header_only(self):
+        head = b"\x89PNG\r\n\x1a\n" + b"\0\0\0\rIHDR" + (3024).to_bytes(4, "big") + (4032).to_bytes(4, "big")
+        with tempfile.TemporaryDirectory() as t:
+            for name, data in (("a.png", head + b"\x08\x02"), ("short.png", head[:20]),
+                               ("b.jpg", b"\xff\xd8\xff" + b"0" * 40)):
+                with open(os.path.join(t, name), "wb") as f:
+                    f.write(data)
+            self.assertEqual(server._png_size(os.path.join(t, "a.png")), (3024, 4032))
+            self.assertIsNone(server._png_size(os.path.join(t, "short.png")))
+            self.assertIsNone(server._png_size(os.path.join(t, "b.jpg")))
+            self.assertIsNone(server._png_size(os.path.join(t, "missing.png")))
+
+    def test_thin_keeps_both_ends(self):
+        for n in (1, 2, 12, 13, 14, 25, 62, 500):
+            line = [[i + 0.4, 2 * i] for i in range(n)]
+            thin = server._thin(line)
+            self.assertLessEqual(len(thin), 13, n)
+            self.assertEqual((thin[0], thin[-1]), ([0, 0], [round(n - 1 + 0.4), 2 * (n - 1)]), n)
+            self.assertEqual(len({tuple(p) for p in thin}), len(thin), n)
+
+    def test_the_service_starts_without_pillow(self):
+        import subprocess
+        code = ("import sys; sys.modules['PIL'] = None; sys.path.insert(0, sys.argv[1]); "
+                "import omrsvc.server, omrsvc.jobs, omrsvc.runner; print('fine')")
+        run = subprocess.run([sys.executable, "-W", "error", "-c", code, ROOT], capture_output=True, text=True)
+        self.assertEqual((run.returncode, run.stdout.strip(), run.stderr), (0, "fine", ""))
 
 
 class Runner(unittest.TestCase):

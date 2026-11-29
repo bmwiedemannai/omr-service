@@ -66,6 +66,12 @@ def engine_pipeline(root):
     py = os.environ.get("BENCH_PYTHON", os.path.join(root, "work", "venv", "bin", "python"))
     boot = f"import sys; sys.path.insert(0, {src!r}); from homr.main import main; main()"
     omrpipe = [py, "-I", os.path.join(os.path.dirname(HERE), "bin", "omrpipe")]
+    # the second reader, if it can run here: Audiveris needs Java 25
+    java = os.environ.get("BENCH_JAVA_HOME", "/usr/lib64/jvm/java-25-openjdk-25")
+    binary = os.environ.get("AUDIVERIS", os.path.join(
+        root, "audiveris", "app", "build", "install", "app", "bin", "Audiveris"))
+    audiveris = ["env", f"JAVA_HOME={java}", binary, "-batch"] \
+        if os.path.exists(binary) and os.path.isdir(java) and os.environ.get("BENCH_SECOND", "1") == "1" else None
     e11 = os.environ.get("E11_CHECK", os.path.join(
         root, "partitur-omr-service", "BWV248", "gemeinfrei", "scripts", "e11_homr_check.py"))
 
@@ -76,10 +82,29 @@ def engine_pipeline(root):
                 subprocess.run(cmd, cwd=outdir, stdout=log, stderr=subprocess.STDOUT, check=True)
             step(omrpipe + ["ingest", image, "page/p001-t1.png"])
             step([py, "-I", "-c", boot, "--no-title", "--write-layout", "page/p001-t1.png"])
+            more = []                                  # further photos of the same page
+            for n, other in enumerate(case["images"][1:], 2):
+                step(omrpipe + ["ingest", make_cases.resolve(root, other), f"page/p001-t{n}.png"])
+                step([py, "-I", "-c", boot, "--no-title", "--write-layout", f"page/p001-t{n}.png"])
+                more.append({"take": n, "image": f"page/p001-t{n}.png",
+                             "reading": f"page/p001-t{n}.musicxml",
+                             "layout": f"page/p001-t{n}.layout.json"})
+            step(omrpipe + ["text", "page/p001-t1.png", "--lang", case.get("language", "deu")])
+            second = []
+            if audiveris:
+                try:
+                    step(audiveris + ["-export", "-save", "-output", "aud", "--", "page/p001-t1.png"])
+                except subprocess.CalledProcessError:
+                    pass                               # no second reading: the result says so
+                second = sorted("aud/" + f for f in (os.listdir(os.path.join(outdir, "aud"))
+                                                     if os.path.isdir(os.path.join(outdir, "aud")) else [])
+                                if f.endswith(".mxl"))
             job = {"title": "", "layout": case.get("layout", "asis"), "part_names": [],
                    "pages": [{"page": 1, "takes": [{
                        "take": 1, "image": "page/p001-t1.png", "reading": "page/p001-t1.musicxml",
-                       "layout": "page/p001-t1.layout.json"}]}]}
+                       "layout": "page/p001-t1.layout.json", "text": "page/p001-t1.text.json",
+                       **({"second": second, "second_engine": "Audiveris"} if second else {})}]
+                       + more}]}
             with open(os.path.join(outdir, "job.json"), "w", encoding="utf-8") as f:
                 json.dump(job, f, indent=1, sort_keys=True)
             shutil.rmtree(os.path.join(outdir, "out"), ignore_errors=True)
@@ -96,7 +121,52 @@ def engine_pipeline(root):
     checker = git_version(os.path.dirname(e11)) if os.path.exists(e11) else "none"
     dirty = "+dirty" if "+dirty" in here + homr + checker else ""
     clean = lambda v: v.replace("+dirty", "")
-    return f"pipeline@{clean(here)}-homr@{clean(homr)}-e11@{clean(checker)}{dirty}", run
+    aud = ("-aud@" + clean(git_version(os.path.join(root, "audiveris")))) if audiveris else ""
+    return f"pipeline@{clean(here)}-homr@{clean(homr)}-e11@{clean(checker)}{aud}{dirty}", run
+
+
+def lyrics_summary(case, root, xml):
+    """How well the lyrics of the result match a hand-made file: letters and words as
+    bench/lyrics.py measures them, and the syllables that sit on the right note of the
+    voice the lyrics belong to."""
+    import re
+    from fractions import Fraction
+
+    sys.path.insert(0, HERE)
+    import lyrics as measure_lyrics
+    from omrpipe import lytruth, musicxml
+    spec = case["lyrics"]
+    path = os.path.join(root, spec["file"])
+    with open(path, encoding="utf-8") as f:
+        text = f.read()
+    truth = measure_lyrics.truth_verses(text)
+    read = musicxml.read_lyrics(xml)
+    result = measure_lyrics.measure(truth, {"verses": {n: [musicxml.lyric_text(s)]
+                                                       for n, s in read.items()}, "unassigned": []})
+    out = {"letters": result["letters"], "words": result["words"],
+           "verses": sorted(read)}
+    voices, bar = lytruth.voices(path)
+    carriers, tied = [], False
+    for t, midi, _dur, tie in voices[spec["voice"]]:
+        if isinstance(midi, int) and not tied:
+            carriers.append((int(t // bar), Fraction(t % bar)))
+        tied = tie and isinstance(midi, int)
+    fold = lambda s: "".join(c for c in s.lower() if c.isalpha())
+    right = total = 0
+    blocks = re.findall(r"\\lyricmode\s*\{(.*?)\n\}", text, re.S)
+    for block in blocks:
+        m = re.search(r'stanza\s*=\s*"(\d+)', block)
+        if not m:
+            continue
+        verse = int(m[1])
+        body = re.sub(r'\\set\s+stanza\s*=\s*"[^"]*"', " ", block)
+        sylls = [tok for tok in body.split() if tok != "--"]
+        got = {(b, o): fold(txt) for p, b, o, txt, _k in read.get(verse, []) if p == spec.get("part", 0)}
+        for (b, o), syl in zip(carriers, sylls):
+            total += 1
+            right += got.get((b, o)) == fold(syl)
+    out["syllables"] = {"right": right, "truth": total}
+    return out
 
 
 def review_summary(outdir, result):
@@ -107,7 +177,7 @@ def review_summary(outdir, result):
         return None
     with open(path, encoding="utf-8") as f:
         review = json.load(f)
-    risky = [i for i in review["items"] if i.get("risk")]
+    risky = [i for i in review["items"] if i.get("risk") and i["kind"] == "bar"]
     other = [i for i in review["items"] if not i.get("risk")
              and any(r["code"] != "vote.unverified" for r in i["reasons"])]
     out = {"items": len(review["items"]), "with_risk": len(risky),
@@ -118,6 +188,7 @@ def review_summary(outdir, result):
            "other": [{"bar": i.get("bar"), "codes": sorted({r["code"] for r in i["reasons"]})}
                      for i in other if not all(r["code"] in ("vote.single_reading", "e11.unsure")
                                                for r in i["reasons"])],
+           "confirmed_by_second_reader": review["summary"].get("confirmed_by_second_reader", 0),
            "checked_by_detector": review["summary"].get("checked_by_detector", 0),
            "flagged_by_detector": review["summary"].get("flagged_by_detector", 0)}
     truth = result.get("truth")
@@ -227,10 +298,18 @@ def markdown(engine, results):
         if "found" in r and r["found"]["unusual_barlines"]:
             lines += ["", f"## {r['name']}: barlines other than plain ones before the last bar", "",
                       f"- {r['found']['unusual_barlines']}"]
+        ly = r.get("lyrics")
+        if ly:
+            lines += ["", f"## {r['name']}: lyrics", "",
+                      f"- letters {ly['letters']['matched']} of {ly['letters']['truth']} "
+                      f"({ly['letters']['percent']} %), words {ly['words']['matched']} of "
+                      f"{ly['words']['truth']} ({ly['words']['percent']} %)",
+                      f"- syllables on their note: {ly['syllables']['right']} of {ly['syllables']['truth']}"]
         v = r.get("review")
         if v:
             lines += ["", f"## {r['name']}: the double-check list", "",
-                      f"- {v['items']} items, {v['with_risk']} bars with a sign of doubt"]
+                      f"- {v['items']} items, {v['with_risk']} bars with a sign of doubt, "
+                      f"{v['confirmed_by_second_reader']} part-bars confirmed by the second reader"]
             if "wrong_bars" in v:
                 lines.append(f"- of {v['wrong_bars']} wrong staff-bars {v['wrong_bars_with_risk']} "
                              f"carry a sign; so do {v['right_bars_with_risk']} of "
@@ -286,6 +365,8 @@ def main():
         r["expect"] = check_expect(r["found"], c.get("expect", {}))
         if "truth" in c:
             r["truth"] = compare_truth(c["truth"], root, xml)
+        if "lyrics" in c and a.engine == "pipeline":
+            r["lyrics"] = lyrics_summary(c, root, xml)
         summary = review_summary(outdir, r)
         if summary:
             r["review"] = summary

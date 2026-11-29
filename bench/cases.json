@@ -5,174 +5,710 @@
    "name": "aennchen",
    "title": "Ännchen von Tharau: SATB on two staves, four verses",
    "layout": "choir",
-   "images": ["singakademie/lieder/photo/PXL_20261129_064254840.jpg"],
+   "lyrics": {
+    "file": "singakademie/lieder/aennchen.ly",
+    "voice": "SAvTharau",
+    "part": 0
+   },
+   "images": [
+    "singakademie/lieder/photo/PXL_20261129_064254840.jpg"
+   ],
    "truth": {
     "file": "singakademie/lieder/aennchen.ly",
-    "staves": [["SAvTharau", "AAvTharau"], ["TAvTharau", "BAvTharau"]]
+    "staves": [
+     [
+      "SAvTharau",
+      "AAvTharau"
+     ],
+     [
+      "TAvTharau",
+      "BAvTharau"
+     ]
+    ]
    },
-   "expect": {"bars": 24, "staves": 2, "systems": 4, "key": "-2", "time": "3/4",
-              "clefs": ["G2", "F4"], "pieces": 1}
+   "expect": {
+    "bars": 24,
+    "staves": 2,
+    "systems": 4,
+    "key": "-2",
+    "time": "3/4",
+    "clefs": [
+     "G2",
+     "F4"
+    ],
+    "pieces": 1
+   }
   },
   {
    "name": "all-mein-gedanken",
    "title": "All mein Gedanken: first system three staves, then two; clef change, voltas",
-   "images": ["singakademie/lieder/photo/PXL_20261129_064249216.jpg"],
-   "expect": {"bars": 13, "systems": 3, "key": "1", "time": "4/4", "pieces": 1}
+   "images": [
+    "singakademie/lieder/photo/PXL_20261129_064249216.jpg"
+   ],
+   "expect": {
+    "bars": 13,
+    "systems": 3,
+    "key": "1",
+    "time": "4/4",
+    "pieces": 1
+   }
   },
   {
    "name": "vaccai-1",
    "title": "Vaccai, Lektion I: voice and piano, two text languages",
-   "images": ["singakademie/lieder/photo/PXL_20261129_064149941.jpg"],
-   "expect": {"bars": 16, "staves": 3, "systems": 4, "key": "0", "time": "4/4",
-              "clefs": ["G2", "G2", "F4"], "pieces": 1}
+   "images": [
+    "singakademie/lieder/photo/PXL_20261129_064149941.jpg"
+   ],
+   "expect": {
+    "bars": 16,
+    "staves": 3,
+    "systems": 4,
+    "key": "0",
+    "time": "4/4",
+    "clefs": [
+     "G2",
+     "G2",
+     "F4"
+    ],
+    "pieces": 1
+   }
   },
   {
    "name": "vaccai-terzen",
    "title": "Vaccai, Terzensprünge: voice and piano in 6/8",
-   "images": ["singakademie/lieder/photo/PXL_20261129_064158950.jpg"],
-   "expect": {"bars": 17, "staves": 3, "systems": 4, "key": "1", "time": "6/8",
-              "clefs": ["G2", "G2", "F4"], "pieces": 1}
+   "images": [
+    "singakademie/lieder/photo/PXL_20261129_064158950.jpg"
+   ],
+   "expect": {
+    "bars": 17,
+    "staves": 3,
+    "systems": 4,
+    "key": "1",
+    "time": "6/8",
+    "clefs": [
+     "G2",
+     "G2",
+     "F4"
+    ],
+    "pieces": 1
+   }
   },
   {
    "name": "exercises",
    "title": "Two single-line exercises on one page (2/4 in G, then C time in D)",
-   "images": ["singakademie/lieder/photo/PXL_20261129_064220442.jpg"],
-   "expect": {"bars": 36, "staves": 1, "systems": 7, "key": "1", "time": "2/4",
-              "clefs": ["G2"], "pieces": 2}
+   "images": [
+    "singakademie/lieder/photo/PXL_20261129_064220442.jpg"
+   ],
+   "expect": {
+    "bars": 36,
+    "staves": 1,
+    "systems": 7,
+    "key": "1",
+    "time": "2/4",
+    "clefs": [
+     "G2"
+    ],
+    "pieces": 2
+   }
   },
   {
    "name": "vaccai-3",
    "title": "Vaccai, Lektion III: voice and piano in 6/8, dense chords",
-   "images": ["singakademie/lieder/photo/PXL_20261129_064230067.jpg"],
-   "expect": {"bars": 17, "staves": 3, "systems": 4, "key": "-2", "time": "6/8",
-              "clefs": ["G2", "G2", "F4"], "pieces": 1}
+   "images": [
+    "singakademie/lieder/photo/PXL_20261129_064230067.jpg"
+   ],
+   "expect": {
+    "bars": 17,
+    "staves": 3,
+    "systems": 4,
+    "key": "-2",
+    "time": "6/8",
+    "clefs": [
+     "G2",
+     "G2",
+     "F4"
+    ],
+    "pieces": 1
+   }
   },
   {
    "name": "bwv66-clean",
    "title": "Chorale BWV 66.6, engraved by MuseScore: four staves, clean page image",
-   "images": ["sheetscan/bench/sample/p1.png"],
-   "truth": {"kind": "musicxml", "file": "sheetscan/bench/sample/bwv66.6.musicxml"},
-   "expect": {"bars": 10, "staves": 4, "systems": 2, "key": "3", "time": "4/4", "clefs": ["G2", "G2", "F4", "F4"], "pieces": 1}
+   "images": [
+    "sheetscan/bench/sample/p1.png"
+   ],
+   "truth": {
+    "kind": "musicxml",
+    "file": "sheetscan/bench/sample/bwv66.6.musicxml"
+   },
+   "expect": {
+    "bars": 10,
+    "staves": 4,
+    "systems": 2,
+    "key": "3",
+    "time": "4/4",
+    "clefs": [
+     "G2",
+     "G2",
+     "F4",
+     "F4"
+    ],
+    "pieces": 1
+   }
   },
   {
    "name": "bwv66-photo",
    "title": "Chorale BWV 66.6: the same page as a simulated phone photo",
-   "images": ["./out/data/bwv66-photo.png"],
-   "make": {"from": "sheetscan/bench/sample/p1.png", "degrade": "photo", "seed": "photo/bwv66.6/p1.png", "pixels": "e9ed50567b277b1b1e9faf9d18d45e5bffc1116a15a8febb0d2c43bb38f98ab0"},
-   "truth": {"kind": "musicxml", "file": "sheetscan/bench/sample/bwv66.6.musicxml"},
-   "expect": {"bars": 10, "staves": 4, "systems": 2, "key": "3", "time": "4/4", "clefs": ["G2", "G2", "F4", "F4"], "pieces": 1}
+   "images": [
+    "./out/data/bwv66-photo.png"
+   ],
+   "make": {
+    "from": "sheetscan/bench/sample/p1.png",
+    "degrade": "photo",
+    "seed": "photo/bwv66.6/p1.png",
+    "pixels": "e9ed50567b277b1b1e9faf9d18d45e5bffc1116a15a8febb0d2c43bb38f98ab0"
+   },
+   "truth": {
+    "kind": "musicxml",
+    "file": "sheetscan/bench/sample/bwv66.6.musicxml"
+   },
+   "expect": {
+    "bars": 10,
+    "staves": 4,
+    "systems": 2,
+    "key": "3",
+    "time": "4/4",
+    "clefs": [
+     "G2",
+     "G2",
+     "F4",
+     "F4"
+    ],
+    "pieces": 1
+   }
   },
   {
    "name": "bwv66-scan",
    "title": "Chorale BWV 66.6: the same page as a simulated poor scan",
-   "images": ["./out/data/bwv66-scan.png"],
-   "make": {"from": "sheetscan/bench/sample/p1.png", "degrade": "scan", "seed": "scan/bwv66.6/p1.png", "pixels": "c25c75c8159918e2a88c7535f65af140e5eb22a307af9878bd7a5f684a752f8a"},
-   "truth": {"kind": "musicxml", "file": "sheetscan/bench/sample/bwv66.6.musicxml"},
-   "expect": {"bars": 10, "staves": 4, "systems": 2, "key": "3", "time": "4/4", "clefs": ["G2", "G2", "F4", "F4"], "pieces": 1}
+   "images": [
+    "./out/data/bwv66-scan.png"
+   ],
+   "make": {
+    "from": "sheetscan/bench/sample/p1.png",
+    "degrade": "scan",
+    "seed": "scan/bwv66.6/p1.png",
+    "pixels": "c25c75c8159918e2a88c7535f65af140e5eb22a307af9878bd7a5f684a752f8a"
+   },
+   "truth": {
+    "kind": "musicxml",
+    "file": "sheetscan/bench/sample/bwv66.6.musicxml"
+   },
+   "expect": {
+    "bars": 10,
+    "staves": 4,
+    "systems": 2,
+    "key": "3",
+    "time": "4/4",
+    "clefs": [
+     "G2",
+     "G2",
+     "F4",
+     "F4"
+    ],
+    "pieces": 1
+   }
   },
   {
    "name": "synth-soprano",
    "title": "Synthetic corpus: four bars of a soprano line of BWV 248 No. 21 with text, LilyPond",
-   "images": ["work/synth/clean/21-S/m21-S-b001-sys4.png"],
-   "truth": {"kind": "musicxml", "file": "./truth/m21-S-b001-sys4.musicxml", "labels": ["work/synth/labels-clean.jsonl", "m21-S-b001-sys4-clean"]},
-   "expect": {"bars": 4, "staves": 1, "systems": 1, "key": "1", "time": "2/2", "clefs": ["G2"]}
+   "images": [
+    "work/synth/clean/21-S/m21-S-b001-sys4.png"
+   ],
+   "truth": {
+    "kind": "musicxml",
+    "file": "./truth/m21-S-b001-sys4.musicxml",
+    "labels": [
+     "work/synth/labels-clean.jsonl",
+     "m21-S-b001-sys4-clean"
+    ]
+   },
+   "expect": {
+    "bars": 4,
+    "staves": 1,
+    "systems": 1,
+    "key": "1",
+    "time": "2/2",
+    "clefs": [
+     "G2"
+    ]
+   }
   },
   {
    "name": "synth-soprano-photo",
    "title": "Synthetic corpus: synth-soprano as a simulated phone photo",
-   "images": ["./out/data/synth-soprano-photo.png"],
-   "make": {"from": "work/synth/clean/21-S/m21-S-b001-sys4.png", "degrade": "photo", "seed": "photo/m21-S-b001-sys4", "pixels": "e7bc76fa79a1d2c543b13b96ffc949be99770e4194b150f6b29c16a9c9a855a0"},
-   "truth": {"kind": "musicxml", "file": "./truth/m21-S-b001-sys4.musicxml", "labels": ["work/synth/labels-clean.jsonl", "m21-S-b001-sys4-clean"]},
-   "expect": {"bars": 4, "staves": 1, "systems": 1, "key": "1", "time": "2/2", "clefs": ["G2"]}
+   "images": [
+    "./out/data/synth-soprano-photo.png"
+   ],
+   "make": {
+    "from": "work/synth/clean/21-S/m21-S-b001-sys4.png",
+    "degrade": "photo",
+    "seed": "photo/m21-S-b001-sys4",
+    "pixels": "e7bc76fa79a1d2c543b13b96ffc949be99770e4194b150f6b29c16a9c9a855a0"
+   },
+   "truth": {
+    "kind": "musicxml",
+    "file": "./truth/m21-S-b001-sys4.musicxml",
+    "labels": [
+     "work/synth/labels-clean.jsonl",
+     "m21-S-b001-sys4-clean"
+    ]
+   },
+   "expect": {
+    "bars": 4,
+    "staves": 1,
+    "systems": 1,
+    "key": "1",
+    "time": "2/2",
+    "clefs": [
+     "G2"
+    ]
+   }
   },
   {
    "name": "synth-soprano-old",
    "title": "Synthetic corpus: the same line in the look of a 19th-century print (thick lines, large heads)",
-   "images": ["work/synth/clean/21-S-hist/m21-S-b001-sys4-h.png"],
-   "truth": {"kind": "musicxml", "file": "./truth/m21-S-b001-sys4.musicxml", "labels": ["work/synth/labels-clean.jsonl", "m21-S-b001-sys4-clean"]},
-   "expect": {"bars": 4, "staves": 1, "systems": 1, "key": "1", "time": "2/2", "clefs": ["G2"]}
+   "images": [
+    "work/synth/clean/21-S-hist/m21-S-b001-sys4-h.png"
+   ],
+   "truth": {
+    "kind": "musicxml",
+    "file": "./truth/m21-S-b001-sys4.musicxml",
+    "labels": [
+     "work/synth/labels-clean.jsonl",
+     "m21-S-b001-sys4-clean"
+    ]
+   },
+   "expect": {
+    "bars": 4,
+    "staves": 1,
+    "systems": 1,
+    "key": "1",
+    "time": "2/2",
+    "clefs": [
+     "G2"
+    ]
+   }
   },
   {
    "name": "synth-soprano-old-photo",
    "title": "Synthetic corpus: synth-soprano-old as a simulated phone photo",
-   "images": ["./out/data/synth-soprano-old-photo.png"],
-   "make": {"from": "work/synth/clean/21-S-hist/m21-S-b001-sys4-h.png", "degrade": "photo", "seed": "photo/m21-S-b001-sys4-h", "pixels": "48bfe491fa35cbc21bf0d2acf3c1846dba2bf2c33c0a886279928c45cc89248b"},
-   "truth": {"kind": "musicxml", "file": "./truth/m21-S-b001-sys4.musicxml", "labels": ["work/synth/labels-clean.jsonl", "m21-S-b001-sys4-clean"]},
-   "expect": {"bars": 4, "staves": 1, "systems": 1, "key": "1", "time": "2/2", "clefs": ["G2"]}
+   "images": [
+    "./out/data/synth-soprano-old-photo.png"
+   ],
+   "make": {
+    "from": "work/synth/clean/21-S-hist/m21-S-b001-sys4-h.png",
+    "degrade": "photo",
+    "seed": "photo/m21-S-b001-sys4-h",
+    "pixels": "48bfe491fa35cbc21bf0d2acf3c1846dba2bf2c33c0a886279928c45cc89248b"
+   },
+   "truth": {
+    "kind": "musicxml",
+    "file": "./truth/m21-S-b001-sys4.musicxml",
+    "labels": [
+     "work/synth/labels-clean.jsonl",
+     "m21-S-b001-sys4-clean"
+    ]
+   },
+   "expect": {
+    "bars": 4,
+    "staves": 1,
+    "systems": 1,
+    "key": "1",
+    "time": "2/2",
+    "clefs": [
+     "G2"
+    ]
+   }
   },
   {
    "name": "synth-bass",
    "title": "Synthetic corpus: five bars of a bass line of BWV 248 No. 14",
-   "images": ["work/synth/clean/14-B/m14-B-b005-sys5.png"],
-   "truth": {"kind": "musicxml", "file": "./truth/m14-B-b005-sys5.musicxml", "labels": ["work/synth/labels-clean.jsonl", "m14-B-b005-sys5-clean"]},
-   "expect": {"bars": 5, "staves": 1, "systems": 1, "key": "1", "time": "4/4", "clefs": ["F4"]}
+   "images": [
+    "work/synth/clean/14-B/m14-B-b005-sys5.png"
+   ],
+   "truth": {
+    "kind": "musicxml",
+    "file": "./truth/m14-B-b005-sys5.musicxml",
+    "labels": [
+     "work/synth/labels-clean.jsonl",
+     "m14-B-b005-sys5-clean"
+    ]
+   },
+   "expect": {
+    "bars": 5,
+    "staves": 1,
+    "systems": 1,
+    "key": "1",
+    "time": "4/4",
+    "clefs": [
+     "F4"
+    ]
+   }
   },
   {
    "name": "synth-bass-photo",
    "title": "Synthetic corpus: synth-bass as a simulated phone photo",
-   "images": ["./out/data/synth-bass-photo.png"],
-   "make": {"from": "work/synth/clean/14-B/m14-B-b005-sys5.png", "degrade": "photo", "seed": "photo/m14-B-b005-sys5", "pixels": "8f57b921808b924f334c446bd50c374ee44575db956efa1274fd1fec75f76488"},
-   "truth": {"kind": "musicxml", "file": "./truth/m14-B-b005-sys5.musicxml", "labels": ["work/synth/labels-clean.jsonl", "m14-B-b005-sys5-clean"]},
-   "expect": {"bars": 5, "staves": 1, "systems": 1, "key": "1", "time": "4/4", "clefs": ["F4"]}
+   "images": [
+    "./out/data/synth-bass-photo.png"
+   ],
+   "make": {
+    "from": "work/synth/clean/14-B/m14-B-b005-sys5.png",
+    "degrade": "photo",
+    "seed": "photo/m14-B-b005-sys5",
+    "pixels": "8f57b921808b924f334c446bd50c374ee44575db956efa1274fd1fec75f76488"
+   },
+   "truth": {
+    "kind": "musicxml",
+    "file": "./truth/m14-B-b005-sys5.musicxml",
+    "labels": [
+     "work/synth/labels-clean.jsonl",
+     "m14-B-b005-sys5-clean"
+    ]
+   },
+   "expect": {
+    "bars": 5,
+    "staves": 1,
+    "systems": 1,
+    "key": "1",
+    "time": "4/4",
+    "clefs": [
+     "F4"
+    ]
+   }
   },
   {
    "name": "synth-mono",
    "title": "Synthetic corpus: random notes, one voice in 9/8 with text, ornaments and accidentals",
-   "images": ["work/synth/clean/900-R/rnd00005-mono.png"],
-   "truth": {"kind": "musicxml", "file": "./truth/rnd00005-mono.musicxml", "labels": ["work/synth/labels-clean.jsonl", "rnd00005-mono-clean"]},
-   "expect": {"bars": 6, "staves": 1, "systems": 1, "key": "-3", "time": "9/8", "clefs": ["G2"]}
+   "images": [
+    "work/synth/clean/900-R/rnd00005-mono.png"
+   ],
+   "truth": {
+    "kind": "musicxml",
+    "file": "./truth/rnd00005-mono.musicxml",
+    "labels": [
+     "work/synth/labels-clean.jsonl",
+     "rnd00005-mono-clean"
+    ]
+   },
+   "expect": {
+    "bars": 6,
+    "staves": 1,
+    "systems": 1,
+    "key": "-3",
+    "time": "9/8",
+    "clefs": [
+     "G2"
+    ]
+   }
   },
   {
    "name": "synth-mono-photo",
    "title": "Synthetic corpus: synth-mono as a simulated phone photo",
-   "images": ["./out/data/synth-mono-photo.png"],
-   "make": {"from": "work/synth/clean/900-R/rnd00005-mono.png", "degrade": "photo", "seed": "photo/rnd00005-mono", "pixels": "581d1f4bdac1c341cce5f46a556ef7a3b3afb43a68b35c2043e79e9f5b3fa1e4"},
-   "truth": {"kind": "musicxml", "file": "./truth/rnd00005-mono.musicxml", "labels": ["work/synth/labels-clean.jsonl", "rnd00005-mono-clean"]},
-   "expect": {"bars": 6, "staves": 1, "systems": 1, "key": "-3", "time": "9/8", "clefs": ["G2"]}
+   "images": [
+    "./out/data/synth-mono-photo.png"
+   ],
+   "make": {
+    "from": "work/synth/clean/900-R/rnd00005-mono.png",
+    "degrade": "photo",
+    "seed": "photo/rnd00005-mono",
+    "pixels": "581d1f4bdac1c341cce5f46a556ef7a3b3afb43a68b35c2043e79e9f5b3fa1e4"
+   },
+   "truth": {
+    "kind": "musicxml",
+    "file": "./truth/rnd00005-mono.musicxml",
+    "labels": [
+     "work/synth/labels-clean.jsonl",
+     "rnd00005-mono-clean"
+    ]
+   },
+   "expect": {
+    "bars": 6,
+    "staves": 1,
+    "systems": 1,
+    "key": "-3",
+    "time": "9/8",
+    "clefs": [
+     "G2"
+    ]
+   }
   },
   {
    "name": "synth-duet",
    "title": "Synthetic corpus: random notes, two voices on one bass staff",
-   "images": ["work/synth/clean/900-R/rnd00024-duet.png"],
-   "truth": {"kind": "musicxml", "file": "./truth/rnd00024-duet.musicxml", "labels": ["work/synth/labels-clean.jsonl", "rnd00024-duet-clean"]},
-   "expect": {"bars": 5, "staves": 1, "systems": 1, "key": "2", "time": "4/4", "clefs": ["F4"]}
+   "images": [
+    "work/synth/clean/900-R/rnd00024-duet.png"
+   ],
+   "truth": {
+    "kind": "musicxml",
+    "file": "./truth/rnd00024-duet.musicxml",
+    "labels": [
+     "work/synth/labels-clean.jsonl",
+     "rnd00024-duet-clean"
+    ]
+   },
+   "expect": {
+    "bars": 5,
+    "staves": 1,
+    "systems": 1,
+    "key": "2",
+    "time": "4/4",
+    "clefs": [
+     "F4"
+    ]
+   }
   },
   {
    "name": "synth-duet-photo",
    "title": "Synthetic corpus: synth-duet as a simulated phone photo",
-   "images": ["./out/data/synth-duet-photo.png"],
-   "make": {"from": "work/synth/clean/900-R/rnd00024-duet.png", "degrade": "photo", "seed": "photo/rnd00024-duet", "pixels": "4ed39c0d0fcbac67927aff7e12c79027dd81a52890c429c24a90e20e5bed60a0"},
-   "truth": {"kind": "musicxml", "file": "./truth/rnd00024-duet.musicxml", "labels": ["work/synth/labels-clean.jsonl", "rnd00024-duet-clean"]},
-   "expect": {"bars": 5, "staves": 1, "systems": 1, "key": "2", "time": "4/4", "clefs": ["F4"]}
+   "images": [
+    "./out/data/synth-duet-photo.png"
+   ],
+   "make": {
+    "from": "work/synth/clean/900-R/rnd00024-duet.png",
+    "degrade": "photo",
+    "seed": "photo/rnd00024-duet",
+    "pixels": "4ed39c0d0fcbac67927aff7e12c79027dd81a52890c429c24a90e20e5bed60a0"
+   },
+   "truth": {
+    "kind": "musicxml",
+    "file": "./truth/rnd00024-duet.musicxml",
+    "labels": [
+     "work/synth/labels-clean.jsonl",
+     "rnd00024-duet-clean"
+    ]
+   },
+   "expect": {
+    "bars": 5,
+    "staves": 1,
+    "systems": 1,
+    "key": "2",
+    "time": "4/4",
+    "clefs": [
+     "F4"
+    ]
+   }
   },
   {
    "name": "synth-piano",
    "title": "Synthetic corpus: random notes for piano in 6/8, two voices in the right hand, chords in the left",
-   "images": ["work/synth/clean/900-R/rnd00006-piano.png"],
-   "truth": {"kind": "musicxml", "file": "./truth/rnd00006-piano.musicxml", "labels": ["work/synth/labels-clean.jsonl", "rnd00006-piano-clean"]},
-   "expect": {"bars": 5, "staves": 2, "systems": 1, "key": "2", "time": "6/8", "clefs": ["G2", "F4"]}
+   "images": [
+    "work/synth/clean/900-R/rnd00006-piano.png"
+   ],
+   "truth": {
+    "kind": "musicxml",
+    "file": "./truth/rnd00006-piano.musicxml",
+    "labels": [
+     "work/synth/labels-clean.jsonl",
+     "rnd00006-piano-clean"
+    ]
+   },
+   "expect": {
+    "bars": 5,
+    "staves": 2,
+    "systems": 1,
+    "key": "2",
+    "time": "6/8",
+    "clefs": [
+     "G2",
+     "F4"
+    ]
+   }
   },
   {
    "name": "synth-piano-photo",
    "title": "Synthetic corpus: synth-piano as a simulated phone photo",
-   "images": ["./out/data/synth-piano-photo.png"],
-   "make": {"from": "work/synth/clean/900-R/rnd00006-piano.png", "degrade": "photo", "seed": "photo/rnd00006-piano", "pixels": "c3c971b88c21a6372b60555982ce26f0a4f6f82b3ca523f438d67d0d3963d4e5"},
-   "truth": {"kind": "musicxml", "file": "./truth/rnd00006-piano.musicxml", "labels": ["work/synth/labels-clean.jsonl", "rnd00006-piano-clean"]},
-   "expect": {"bars": 5, "staves": 2, "systems": 1, "key": "2", "time": "6/8", "clefs": ["G2", "F4"]}
+   "images": [
+    "./out/data/synth-piano-photo.png"
+   ],
+   "make": {
+    "from": "work/synth/clean/900-R/rnd00006-piano.png",
+    "degrade": "photo",
+    "seed": "photo/rnd00006-piano",
+    "pixels": "c3c971b88c21a6372b60555982ce26f0a4f6f82b3ca523f438d67d0d3963d4e5"
+   },
+   "truth": {
+    "kind": "musicxml",
+    "file": "./truth/rnd00006-piano.musicxml",
+    "labels": [
+     "work/synth/labels-clean.jsonl",
+     "rnd00006-piano-clean"
+    ]
+   },
+   "expect": {
+    "bars": 5,
+    "staves": 2,
+    "systems": 1,
+    "key": "2",
+    "time": "6/8",
+    "clefs": [
+     "G2",
+     "F4"
+    ]
+   }
   },
   {
    "name": "bwv248-28-nba",
    "title": "BWV 248 No. 28, Dies hat er alles uns getan: the whole chorale on one page of the NBA full score; the truth holds the four choir staves, not the continuo",
-   "images": ["work/nba_all/n-126.png"],
-   "truth": {"kind": "musicxml", "file": "partitur/BWV248/gemeinfrei/BWV248-28-Choral.musicxml", "staves": [1, 2, 3, 4]},
-   "expect": {"bars": 11, "staves": 5, "systems": 3, "key": "2", "time": "4/4", "clefs": ["G2", "G2", "G2-8", "F4", "F4"], "pieces": 1}
+   "images": [
+    "work/nba_all/n-126.png"
+   ],
+   "truth": {
+    "kind": "musicxml",
+    "file": "partitur/BWV248/gemeinfrei/BWV248-28-Choral.musicxml",
+    "staves": [
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   "expect": {
+    "bars": 11,
+    "staves": 5,
+    "systems": 3,
+    "key": "2",
+    "time": "4/4",
+    "clefs": [
+     "G2",
+     "G2",
+     "G2-8",
+     "F4",
+     "F4"
+    ],
+    "pieces": 1
+   }
   },
   {
    "name": "bwv248-46-nba",
    "title": "BWV 248 No. 46, Dein Glanz all Finsternis verzehrt: the whole chorale on one page of the NBA full score; the truth holds the four choir staves, not the continuo",
-   "images": ["work/nba_all/n-222.png"],
-   "truth": {"kind": "musicxml", "file": "partitur/BWV248/gemeinfrei/BWV248-46-Choral.musicxml", "staves": [1, 2, 3, 4]},
-   "expect": {"bars": 13, "staves": 5, "systems": 3, "key": "3", "time": "4/4", "clefs": ["G2", "G2", "G2-8", "F4", "F4"], "pieces": 1}
+   "images": [
+    "work/nba_all/n-222.png"
+   ],
+   "truth": {
+    "kind": "musicxml",
+    "file": "partitur/BWV248/gemeinfrei/BWV248-46-Choral.musicxml",
+    "staves": [
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   "expect": {
+    "bars": 13,
+    "staves": 5,
+    "systems": 3,
+    "key": "3",
+    "time": "4/4",
+    "clefs": [
+     "G2",
+     "G2",
+     "G2-8",
+     "F4",
+     "F4"
+    ],
+    "pieces": 1
+   }
+  },
+  {
+   "name": "synth-duet-takes",
+   "title": "Two takes of one page: synth-duet as a photo and clean (pipeline engine only)",
+   "images": [
+    "./out/data/synth-duet-photo.png",
+    "work/synth/clean/900-R/rnd00024-duet.png"
+   ],
+   "takes_of": [
+    "synth-duet-photo",
+    "synth-duet"
+   ],
+   "truth": {
+    "kind": "musicxml",
+    "file": "./truth/rnd00024-duet.musicxml",
+    "labels": [
+     "work/synth/labels-clean.jsonl",
+     "rnd00024-duet-clean"
+    ]
+   },
+   "expect": {
+    "bars": 5,
+    "staves": 1,
+    "systems": 1,
+    "key": "2",
+    "time": "4/4",
+    "clefs": [
+     "F4"
+    ]
+   }
+  },
+  {
+   "name": "synth-mono-takes",
+   "title": "Two takes of one page: synth-mono as a photo and clean (pipeline engine only)",
+   "images": [
+    "./out/data/synth-mono-photo.png",
+    "work/synth/clean/900-R/rnd00005-mono.png"
+   ],
+   "takes_of": [
+    "synth-mono-photo",
+    "synth-mono"
+   ],
+   "truth": {
+    "kind": "musicxml",
+    "file": "./truth/rnd00005-mono.musicxml",
+    "labels": [
+     "work/synth/labels-clean.jsonl",
+     "rnd00005-mono-clean"
+    ]
+   },
+   "expect": {
+    "bars": 6,
+    "staves": 1,
+    "systems": 1,
+    "key": "-3",
+    "time": "9/8",
+    "clefs": [
+     "G2"
+    ]
+   }
+  },
+  {
+   "name": "bwv66-takes",
+   "title": "Two takes of one page: the chorale as a photo and as a poor scan (pipeline engine only)",
+   "images": [
+    "./out/data/bwv66-photo.png",
+    "./out/data/bwv66-scan.png"
+   ],
+   "takes_of": [
+    "bwv66-photo",
+    "bwv66-scan"
+   ],
+   "truth": {
+    "kind": "musicxml",
+    "file": "sheetscan/bench/sample/bwv66.6.musicxml"
+   },
+   "expect": {
+    "bars": 10,
+    "staves": 4,
+    "systems": 2,
+    "key": "3",
+    "time": "4/4",
+    "clefs": [
+     "G2",
+     "G2",
+     "F4",
+     "F4"
+    ],
+    "pieces": 1
+   }
   }
  ]
 }

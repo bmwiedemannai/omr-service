@@ -168,6 +168,41 @@ def read(path):
     return Score(notes, attrs, bars, staves, systems, names)
 
 
+def read_lyrics(path):
+    """{verse number: [(part, bar, onset, text, syllabic)]} in document order."""
+    root = load(path)
+    out = {}
+    for pi, part in enumerate(root.findall("part")):
+        div = 1
+        for bi, meas in enumerate(part.findall("measure")):
+            t = last = Fraction(0)
+            for el in meas:
+                if el.tag == "attributes" and el.findtext("divisions"):
+                    div = int(el.findtext("divisions"))
+                elif el.tag == "backup":
+                    t -= Fraction(int(el.findtext("duration")), div)
+                elif el.tag == "forward":
+                    t += Fraction(int(el.findtext("duration")), div)
+                elif el.tag == "note":
+                    chord = el.find("chord") is not None
+                    d = el.findtext("duration")
+                    dur = Fraction(int(d), div) if d and el.find("grace") is None else Fraction(0)
+                    onset = t - last if chord else t
+                    for ly in el.findall("lyric"):
+                        out.setdefault(int(ly.get("number", "1")), []).append(
+                            (pi, bi, onset, ly.findtext("text") or "", ly.findtext("syllabic") or "single"))
+                    if not chord and el.find("grace") is None:
+                        last = dur
+                        t += dur
+    return out
+
+
+def lyric_text(syllables):
+    """The syllables of a verse as running text: "Änn-chen von Tha-rau"."""
+    return "".join(text + ("-" if kind in ("begin", "middle") else " ")
+                   for _p, _b, _o, text, kind in syllables).strip()
+
+
 def sounding(notes):
     """The notes that start a sound: no rests, no grace notes, no tie continuations."""
     return [n for n in notes if n.midi is not None and not n.grace and not n.tie_stop]

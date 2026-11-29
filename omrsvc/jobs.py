@@ -24,9 +24,9 @@ import time
 
 from . import runner
 
-STAGES = ["pdf", "ingest", "read", "assemble", "check", "engrave", "review"]
+STAGES = ["pdf", "ingest", "read", "text", "second", "assemble", "check", "engrave", "review"]
 ACTIVE = ("queued", "running")
-OPTION_KEYS = ("title", "layout", "part_names", "joins", "split_pieces")
+OPTION_KEYS = ("title", "layout", "part_names", "joins", "split_pieces", "language")
 LAYOUTS = ("asis", "choir")
 TAKE = re.compile(r"p(\d{3})-t(\d)\.(jpg|png|tif|pdf)$")
 
@@ -334,6 +334,30 @@ class Pipeline:
             m = TAKE.search(item)
             self.problems.append({"code": "engine.failed", "page": int(m[1]), "take": int(m[2]),
                                   "detail": f"homr could not read this take ({err})"})
+        # ---- text: lyrics, title and part names of every page that was read
+        read_ok = [p for p in pages if os.path.exists(os.path.join(self.dir, p[:-4] + ".layout.json"))]
+        language = job["options"].get("language") or "deu"
+        if language != "none" and read_ok:
+            bad = self.stage("text", "omrpipe", ["text", "{}", "--lang", language], read_ok,
+                             ["page/{stem}.text.json"])
+            for item, err in sorted(bad.items()):
+                m = TAKE.search(item)
+                self.problems.append({"code": "engine.failed", "page": int(m[1]), "take": int(m[2]),
+                                      "detail": f"the text of this take could not be read ({err})"})
+        else:
+            self.store.set_stage(self.id, "text", "skipped")
+        # ---- second: another reader looks at the carrier take of every page
+        firsts = {}
+        for p in read_ok:
+            firsts.setdefault(int(TAKE.search(p)[1]), p)
+        if "audiveris" in self.cfg.engines and firsts:
+            bad = self.stage("second", "audiveris", ["-export", "-save", "-output", "aud", "--", "{}"],
+                             sorted(firsts.values()), ["aud/{stem}.omr"])
+            for item, err in sorted(bad.items()):
+                self.problems.append({"code": "engine.failed", "page": int(TAKE.search(item)[1]),
+                                      "detail": f"the second reader could not read this page ({err})"})
+        else:
+            self.store.set_stage(self.id, "second", "skipped")
         # ---- job.json: what assemble and review work from
         sha = {(t["page"], t["take"]): t["sha256"] for t in job["takes"]}
         by_page = {}
@@ -345,6 +369,11 @@ class Pipeline:
             if os.path.exists(os.path.join(self.dir, "page", stem + ".musicxml")):
                 entry["reading"] = f"page/{stem}.musicxml"
                 entry["layout"] = f"page/{stem}.layout.json"
+                if os.path.exists(os.path.join(self.dir, "page", stem + ".text.json")):
+                    entry["text"] = f"page/{stem}.text.json"
+                second = self._files("aud", stem + "*.mxl")
+                if second:
+                    entry["second"], entry["second_engine"] = second, "Audiveris"
             by_page.setdefault(page, []).append(entry)
         spec = {k: job["options"].get(k) for k in OPTION_KEYS}
         spec["pages"] = [{"page": p, "takes": by_page[p]} for p in sorted(by_page)]

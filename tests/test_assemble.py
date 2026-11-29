@@ -137,6 +137,74 @@ class Assemble(unittest.TestCase):
         self.assertEqual(r["items"][1]["reasons"][1]["code"], "asm.shared_notehead")
 
 
+class Takes(Assemble):
+    def two_takes(self, first, second):
+        spec = {"title": "", "layout": "asis", "part_names": [], "pages": [{"page": 1, "takes": []}]}
+        for n, text in ((1, first), (2, second)):
+            rel = f"page/p001-t{n}.musicxml"
+            with open(os.path.join(self.tmp.name, rel), "w", encoding="utf-8") as f:
+                f.write(text)
+            spec["pages"][0]["takes"].append({"take": n, "image": rel[:-9] + ".png", "reading": rel,
+                                              "sha256": "ef" * 32})
+        with open(os.path.join(self.tmp.name, "job.json"), "w", encoding="utf-8") as f:
+            json.dump(spec, f)
+        assemble.main(self.tmp.name)
+        review.review(self.tmp.name)
+        out = os.path.join(self.tmp.name, "out")
+        with open(os.path.join(out, "bars.json"), encoding="utf-8") as f:
+            bars = json.load(f)
+        with open(os.path.join(out, "review.json"), encoding="utf-8") as f:
+            return musicxml.read(os.path.join(out, "score.musicxml")), bars, json.load(f)
+
+    def test_the_take_the_reader_doubts_less_wins_a_bar_and_the_bar_is_listed(self):
+        sure = "<!-- check: pr=0.99 pp=0.99 head=own off=0 -->"
+        unsure = "<!-- check: pr=0.99 pp=0.40 head=shared off=2 -->"
+        q = lambda step, check: note(step, 4, 2, 1, 1, pos=(10, 10)).replace("</note>", check + "</note>")
+        first = parts(single([q("G", sure) + q("A", sure), q("B", unsure) + q("C", sure)]))
+        second = parts(single([q("G", sure) + q("A", sure), q("D", sure) + q("C", sure)]))
+        score, bars, rev = self.two_takes(first, second)
+        # take 2 has no doubts, so it carries the page; bar 2 differs between the takes
+        self.assertEqual([n.midi for n in score.notes], [67, 69, 62, 60])
+        self.assertEqual([(r["bar"], r["take"], "takes" in r) for r in bars["bars"]],
+                         [(1, 2, False), (2, 2, True)])
+        top = rev["items"][0]
+        self.assertEqual((top["bar"], top["reasons"][0]["code"]), (2, "vote.takes_disagree"))
+        self.assertIn("take 1: 0:B4/1 1:C4/1; take 2: 0:D4/1 1:C4/1", top["reasons"][0]["detail"])
+
+    def test_with_two_takes_the_carrier_keeps_its_bar_and_three_takes_decide_by_majority(self):
+        sure = "<!-- check: pr=0.99 pp=0.99 head=own off=0 -->"
+        unsure = "<!-- check: pr=0.99 pp=0.40 head=shared off=2 -->"
+        q = lambda step, check: note(step, 4, 2, 1, 1, pos=(10, 10)).replace("</note>", check + "</note>")
+        first = parts(single([q("G", sure) + q("A", sure), q("B", unsure) + q("C", sure),
+                              q("E", sure) + q("F", sure)]))
+        second = parts(single([q("G", unsure) + q("A", unsure), q("D", sure) + q("C", sure),
+                               q("E", unsure) + q("F", sure)]))
+        score, bars, rev = self.two_takes(first, second)
+        self.assertEqual([n.midi for n in score.notes], [67, 69, 71, 60, 64, 65])   # all from take 1
+        self.assertEqual([(r["bar"], r["take"]) for r in bars["bars"]], [(1, 1), (2, 1), (3, 1)])
+        self.assertEqual(rev["items"][0]["reasons"][-2]["code"], "vote.takes_disagree")
+        # a third take that reads bar 2 like take 2: two against one
+        third = second.replace("pp=0.40", "pp=0.41")
+        rel = "page/p001-t3.musicxml"
+        with open(os.path.join(self.tmp.name, rel), "w", encoding="utf-8") as f:
+            f.write(third)
+        with open(os.path.join(self.tmp.name, "job.json"), encoding="utf-8") as f:
+            spec = json.load(f)
+        spec["pages"][0]["takes"].append({"take": 3, "image": "page/p001-t3.png", "reading": rel})
+        with open(os.path.join(self.tmp.name, "job.json"), "w", encoding="utf-8") as f:
+            json.dump(spec, f)
+        assemble.main(self.tmp.name)
+        score = musicxml.read(os.path.join(self.tmp.name, "out", "score.musicxml"))
+        self.assertEqual([n.midi for n in score.notes], [67, 69, 62, 60, 64, 65])   # bar 2 by majority
+
+    def test_takes_with_another_layout_are_reported_not_compared(self):
+        q = lambda step: note(step, 4, 2, 1, 1)
+        score, bars, _ = self.two_takes(parts(single([q("G") + q("A")])),
+                                        parts(single([q("G") + q("A"), q("B") + q("C")])))
+        self.assertEqual(score.bars, [1])
+        self.assertEqual([f["code"] for f in bars["flags"]], ["vote.takes_disagree"])
+
+
 def single(measures, clef="G", line=2, divisions=2, time=(2, 4)):
     """A one-staff part as its own MusicXML file."""
     head = (f"<attributes><divisions>{divisions}</divisions><key><fifths>1</fifths></key>"
