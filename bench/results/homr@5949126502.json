@@ -1,0 +1,624 @@
+{
+ "engine": "homr@5949126502",
+ "results": [
+  {
+   "expect": {
+    "bars": [
+     24,
+     [
+      24
+     ],
+     true
+    ],
+    "clefs": [
+     [
+      "G2",
+      "F4"
+     ],
+     [
+      "G2",
+      "F4"
+     ],
+     true
+    ],
+    "key": [
+     "-2",
+     [
+      "-2"
+     ],
+     true
+    ],
+    "pieces": [
+     1,
+     null,
+     null
+    ],
+    "staves": [
+     2,
+     2,
+     true
+    ],
+    "systems": [
+     4,
+     [
+      4
+     ],
+     true
+    ],
+    "time": [
+     "3/4",
+     [
+      "3/4"
+     ],
+     true
+    ]
+   },
+   "found": {
+    "bars": [
+     24
+    ],
+    "clef_changes": 0,
+    "clefs": [
+     "G2",
+     "F4"
+    ],
+    "key": [
+     "-2"
+    ],
+    "notes_without_position": 0,
+    "part_names": [
+     "Piano"
+    ],
+    "parts": 1,
+    "pitched_notes": 240,
+    "staves": 2,
+    "staves_per_part": [
+     2
+    ],
+    "systems": [
+     4
+    ],
+    "time": [
+     "3/4"
+    ],
+    "unusual_barlines": [
+     [
+      12,
+      "heavy-heavy"
+     ]
+    ]
+   },
+   "name": "aennchen",
+   "truth": {
+    "differences": [
+     {
+      "bar": 5,
+      "extra": [
+       "0:A3/1"
+      ],
+      "missing": [],
+      "staff": 2
+     }
+    ],
+    "f1": 0.9979,
+    "f1_with_duration": 0.9979,
+    "line_notes_right": 240,
+    "line_notes_truth": 241,
+    "lines": [
+     {
+      "bars_differing": [],
+      "extra_voice_notes": 0,
+      "f1": 1.0,
+      "line": "upper",
+      "notes_read": 60,
+      "notes_truth": 60,
+      "right": 60,
+      "staff": 1
+     },
+     {
+      "bars_differing": [],
+      "extra_voice_notes": 0,
+      "f1": 1.0,
+      "line": "lower",
+      "notes_read": 61,
+      "notes_truth": 61,
+      "right": 61,
+      "staff": 1
+     },
+     {
+      "bars_differing": [
+       5
+      ],
+      "extra_voice_notes": 0,
+      "f1": 0.9833,
+      "line": "upper",
+      "notes_read": 60,
+      "notes_truth": 60,
+      "right": 59,
+      "staff": 2
+     },
+     {
+      "bars_differing": [],
+      "extra_voice_notes": 0,
+      "f1": 1.0,
+      "line": "lower",
+      "notes_read": 60,
+      "notes_truth": 60,
+      "right": 60,
+      "staff": 2
+     }
+    ],
+    "noteheads_read": 237,
+    "noteheads_truth": 236,
+    "right": 236,
+    "right_with_duration": 236,
+    "staves": [
+     {
+      "bars_read": 24,
+      "bars_truth": 24,
+      "f1": 1.0,
+      "f1_with_duration": 1.0,
+      "noteheads_read": 119,
+      "noteheads_truth": 119,
+      "right": 119,
+      "right_with_duration": 119,
+      "staff": 1
+     },
+     {
+      "bars_read": 24,
+      "bars_truth": 24,
+      "f1": 0.9957,
+      "f1_with_duration": 0.9957,
+      "noteheads_read": 118,
+      "noteheads_truth": 117,
+      "right": 117,
+      "right_with_duration": 117,
+      "staff": 2
+     }
+    ],
+    "staves_read": 2,
+    "staves_truth": 2
+   }
+  },
+  {
+   "expect": {
+    "bars": [
+     13,
+     [
+      22
+     ],
+     false
+    ],
+    "key": [
+     "1",
+     [
+      "1"
+     ],
+     true
+    ],
+    "pieces": [
+     1,
+     null,
+     null
+    ],
+    "systems": [
+     3,
+     [
+      5
+     ],
+     false
+    ],
+    "time": [
+     "4/4",
+     [
+      "4/4"
+     ],
+     true
+    ]
+   },
+   "found": {
+    "bars": [
+     22
+    ],
+    "clef_changes": 3,
+    "clefs": [
+     "G2",
+     "G2"
+    ],
+    "key": [
+     "1"
+    ],
+    "notes_without_position": 0,
+    "part_names": [
+     "Piano"
+    ],
+    "parts": 1,
+    "pitched_notes": 144,
+    "staves": 2,
+    "staves_per_part": [
+     2
+    ],
+    "systems": [
+     5
+    ],
+    "time": [
+     "4/4"
+    ],
+    "unusual_barlines": [
+     [
+      4,
+      "repeat-backward"
+     ],
+     [
+      9,
+      "repeat-backward"
+     ],
+     [
+      13,
+      "repeat-backward"
+     ]
+    ]
+   },
+   "name": "all-mein-gedanken"
+  },
+  {
+   "expect": {
+    "bars": [
+     16,
+     [
+      16
+     ],
+     true
+    ],
+    "clefs": [
+     [
+      "G2",
+      "G2",
+      "F4"
+     ],
+     [
+      "G2",
+      "G2",
+      "F4"
+     ],
+     true
+    ],
+    "key": [
+     "0",
+     [
+      "0"
+     ],
+     true
+    ],
+    "pieces": [
+     1,
+     null,
+     null
+    ],
+    "staves": [
+     3,
+     3,
+     true
+    ],
+    "systems": [
+     4,
+     [
+      4
+     ],
+     true
+    ],
+    "time": [
+     "4/4",
+     [
+      "4/4"
+     ],
+     true
+    ]
+   },
+   "found": {
+    "bars": [
+     16,
+     16
+    ],
+    "clef_changes": 0,
+    "clefs": [
+     "G2",
+     "G2",
+     "F4"
+    ],
+    "key": [
+     "0"
+    ],
+    "notes_without_position": 0,
+    "part_names": [
+     "Voice",
+     "Piano"
+    ],
+    "parts": 2,
+    "pitched_notes": 166,
+    "staves": 3,
+    "staves_per_part": [
+     1,
+     2
+    ],
+    "systems": [
+     4,
+     4
+    ],
+    "time": [
+     "4/4"
+    ],
+    "unusual_barlines": []
+   },
+   "name": "vaccai-1"
+  },
+  {
+   "expect": {
+    "bars": [
+     17,
+     [
+      17
+     ],
+     true
+    ],
+    "clefs": [
+     [
+      "G2",
+      "G2",
+      "F4"
+     ],
+     [
+      "G2",
+      "G2",
+      "F4"
+     ],
+     true
+    ],
+    "key": [
+     "1",
+     [
+      "1"
+     ],
+     true
+    ],
+    "pieces": [
+     1,
+     null,
+     null
+    ],
+    "staves": [
+     3,
+     3,
+     true
+    ],
+    "systems": [
+     4,
+     [
+      4
+     ],
+     true
+    ],
+    "time": [
+     "6/8",
+     [
+      "6/8"
+     ],
+     true
+    ]
+   },
+   "found": {
+    "bars": [
+     17,
+     17
+    ],
+    "clef_changes": 0,
+    "clefs": [
+     "G2",
+     "G2",
+     "F4"
+    ],
+    "key": [
+     "1"
+    ],
+    "notes_without_position": 0,
+    "part_names": [
+     "Voice",
+     "Piano"
+    ],
+    "parts": 2,
+    "pitched_notes": 271,
+    "staves": 3,
+    "staves_per_part": [
+     1,
+     2
+    ],
+    "systems": [
+     4,
+     4
+    ],
+    "time": [
+     "6/8"
+    ],
+    "unusual_barlines": []
+   },
+   "name": "vaccai-terzen"
+  },
+  {
+   "expect": {
+    "bars": [
+     36,
+     [
+      36
+     ],
+     true
+    ],
+    "clefs": [
+     [
+      "G2"
+     ],
+     [
+      "G2"
+     ],
+     true
+    ],
+    "key": [
+     "1",
+     [
+      "1"
+     ],
+     true
+    ],
+    "pieces": [
+     2,
+     null,
+     null
+    ],
+    "staves": [
+     1,
+     1,
+     true
+    ],
+    "systems": [
+     7,
+     [
+      7
+     ],
+     true
+    ],
+    "time": [
+     "2/4",
+     [
+      "2/4"
+     ],
+     true
+    ]
+   },
+   "found": {
+    "bars": [
+     36
+    ],
+    "clef_changes": 0,
+    "clefs": [
+     "G2"
+    ],
+    "key": [
+     "1"
+    ],
+    "notes_without_position": 0,
+    "part_names": [
+     "Voice"
+    ],
+    "parts": 1,
+    "pitched_notes": 144,
+    "staves": 1,
+    "staves_per_part": [
+     1
+    ],
+    "systems": [
+     7
+    ],
+    "time": [
+     "2/4"
+    ],
+    "unusual_barlines": [
+     [
+      20,
+      "heavy-heavy"
+     ]
+    ]
+   },
+   "name": "exercises"
+  },
+  {
+   "expect": {
+    "bars": [
+     17,
+     [
+      17
+     ],
+     true
+    ],
+    "clefs": [
+     [
+      "G2",
+      "G2",
+      "F4"
+     ],
+     [
+      "G2",
+      "G2",
+      "F4"
+     ],
+     true
+    ],
+    "key": [
+     "-2",
+     [
+      "-2"
+     ],
+     true
+    ],
+    "pieces": [
+     1,
+     null,
+     null
+    ],
+    "staves": [
+     3,
+     3,
+     true
+    ],
+    "systems": [
+     4,
+     [
+      4
+     ],
+     true
+    ],
+    "time": [
+     "6/8",
+     [
+      "6/8"
+     ],
+     true
+    ]
+   },
+   "found": {
+    "bars": [
+     17,
+     17
+    ],
+    "clef_changes": 0,
+    "clefs": [
+     "G2",
+     "G2",
+     "F4"
+    ],
+    "key": [
+     "-2"
+    ],
+    "notes_without_position": 0,
+    "part_names": [
+     "Voice",
+     "Piano"
+    ],
+    "parts": 2,
+    "pitched_notes": 334,
+    "staves": 3,
+    "staves_per_part": [
+     1,
+     2
+    ],
+    "systems": [
+     4,
+     4
+    ],
+    "time": [
+     "6/8"
+    ],
+    "unusual_barlines": []
+   },
+   "name": "vaccai-3"
+  }
+ ]
+}

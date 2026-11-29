@@ -1,0 +1,50 @@
+{
+ "_comment": "Bench cases. Paths are relative to the music root (the directory that holds omr-service, homr, singakademie, ...). 'expect' holds what is printed on the page, counted by eye; 'truth' is a hand-made transcription.",
+ "cases": [
+  {
+   "name": "aennchen",
+   "title": "Ännchen von Tharau: SATB on two staves, four verses",
+   "images": ["singakademie/lieder/photo/PXL_20261129_064254840.jpg"],
+   "truth": {
+    "file": "singakademie/lieder/aennchen.ly",
+    "staves": [["SAvTharau", "AAvTharau"], ["TAvTharau", "BAvTharau"]]
+   },
+   "expect": {"bars": 24, "staves": 2, "systems": 4, "key": "-2", "time": "3/4",
+              "clefs": ["G2", "F4"], "pieces": 1}
+  },
+  {
+   "name": "all-mein-gedanken",
+   "title": "All mein Gedanken: first system three staves, then two; clef change, voltas",
+   "images": ["singakademie/lieder/photo/PXL_20261129_064249216.jpg"],
+   "expect": {"bars": 13, "systems": 3, "key": "1", "time": "4/4", "pieces": 1}
+  },
+  {
+   "name": "vaccai-1",
+   "title": "Vaccai, Lektion I: voice and piano, two text languages",
+   "images": ["singakademie/lieder/photo/PXL_20261129_064149941.jpg"],
+   "expect": {"bars": 16, "staves": 3, "systems": 4, "key": "0", "time": "4/4",
+              "clefs": ["G2", "G2", "F4"], "pieces": 1}
+  },
+  {
+   "name": "vaccai-terzen",
+   "title": "Vaccai, Terzensprünge: voice and piano in 6/8",
+   "images": ["singakademie/lieder/photo/PXL_20261129_064158950.jpg"],
+   "expect": {"bars": 17, "staves": 3, "systems": 4, "key": "1", "time": "6/8",
+              "clefs": ["G2", "G2", "F4"], "pieces": 1}
+  },
+  {
+   "name": "exercises",
+   "title": "Two single-line exercises on one page (2/4 in G, then C time in D)",
+   "images": ["singakademie/lieder/photo/PXL_20261129_064220442.jpg"],
+   "expect": {"bars": 36, "staves": 1, "systems": 7, "key": "1", "time": "2/4",
+              "clefs": ["G2"], "pieces": 2}
+  },
+  {
+   "name": "vaccai-3",
+   "title": "Vaccai, Lektion III: voice and piano in 6/8, dense chords",
+   "images": ["singakademie/lieder/photo/PXL_20261129_064230067.jpg"],
+   "expect": {"bars": 17, "staves": 3, "systems": 4, "key": "-2", "time": "6/8",
+              "clefs": ["G2", "G2", "F4"], "pieces": 1}
+  }
+ ]
+}
