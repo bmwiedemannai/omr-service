@@ -48,9 +48,13 @@ def _satisfied(jobdir, stage, item):
         os.path.exists(os.path.join(jobdir, expand(c, item))) for c in stage.creates)
 
 
-def _stop(proc):
-    """End a task and everything it started."""
-    for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGKILL):
+def _stop(proc, interrupt=False):
+    """End a task and everything it started. interrupt: send SIGINT first and give
+    it time (music-farm map then cancels its jobs on the farm servers)."""
+    signals = [(signal.SIGTERM, 3), (signal.SIGKILL, 5)]
+    if interrupt:
+        signals.insert(0, (signal.SIGINT, 20))
+    for sig, grace in signals:
         if proc.poll() is not None:
             return
         try:
@@ -58,7 +62,7 @@ def _stop(proc):
         except ProcessLookupError:
             return
         try:
-            proc.wait(timeout=10 if sig == signal.SIGINT else 5)
+            proc.wait(timeout=grace)
         except subprocess.TimeoutExpired:
             pass
 
@@ -151,7 +155,7 @@ def _run_farm(cfg, jobdir, stage, cancel, progress):
             progress(skipped + len(_report(jobdir, report, start)), len(stage.items))
             if cancel.is_set() or time.monotonic() - t0 > timeout:
                 why = "cancelled" if cancel.is_set() else "timeout"
-                _stop(proc)                    # SIGINT first: map then cancels its farm jobs
+                _stop(proc, interrupt=True)
                 break
             time.sleep(1)
     errors = {}
@@ -162,6 +166,9 @@ def _run_farm(cfg, jobdir, stage, cancel, progress):
         line = seen.get(item)
         if _satisfied(jobdir, stage, item):
             continue
+        if not stage.creates and not why and line and line.get("state") == "done" \
+                and not line.get("rc") and not line.get("error"):
+            continue                            # nothing to look for: the farm's word counts
         if why:
             errors[item] = why
         elif line is None:
