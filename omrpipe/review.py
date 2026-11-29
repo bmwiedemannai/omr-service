@@ -257,7 +257,8 @@ def review(job_dir):
                       "bar": line["first_bar"], "last_bar": line["last_bar"], "page": line["page"],
                       "take": next((r_["take"] for r_ in bars["bars"] if r_["page"] == line["page"]), 1),
                       "bbox": line["bbox"], "risk": 0.3 if fit else 0.1 if line["conf"] < 75 else None,
-                      "reasons": reasons, "winner": line["text"]})
+                      "reasons": reasons, "winner": line["text"],
+                      "read": line.get("read", line["text"])})
     # a page where the reader doubts much of what it read: another photo may read better
     for page in sorted({r_["page"] for r_ in bars["bars"]}):
         on_page = [i for i in items if i["kind"] == "bar" and i.get("page") == page and "bbox" in i]

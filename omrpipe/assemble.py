@@ -693,7 +693,10 @@ def _attach_lyrics(parts, rows, texts, flags):
                                "part": part, "verse": verse, "numbered": line["numbered"],
                                "first_bar": carriers[0][2] if carriers else None,
                                "last_bar": carriers[-1][2] if carriers else None,
-                               "text": " ".join(w["text"] for w in line["words"]),
+                               # as put on the notes, and as the text reader had it
+                               "text": musicxml.lyric_text([(0, 0, 0, s["text"], s["syllabic"])
+                                                            for s in placed]),
+                               "read": " ".join(w["text"] for w in line["words"]),
                                "conf": line["conf"], "syllables": len(placed), "notes": len(xs),
                                "problems": problems,
                                "bbox": [min(wx), line["y"] - 30, max(wx), line["y"] + 30] if wx else None})
