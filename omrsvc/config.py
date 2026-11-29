@@ -23,8 +23,11 @@ class Engine:
             raise ValueError(f"[engine {name}] needs a 'local' command")
 
 
+TOKEN_MIN = 16
+
+
 class Config:
-    def __init__(self, path):
+    def __init__(self, path, need_users=True):
         cp = configparser.ConfigParser(interpolation=None)
         cp.optionxform = str                 # tokens and user names keep their case
         with open(path, encoding="utf-8") as f:
@@ -45,20 +48,67 @@ class Config:
         self.music_farm = [os.path.expanduser(w) for w in shlex.split(s.get("music_farm", "music-farm"))]
         self.threads = str(int(s.get("threads_per_task", "4")))
         self.source_url = s.get("source_url", "")
-        # [users]: name = token
-        self.users = {}
+        # [users]: name = token; more of them, one per line, in the file users_file,
+        # which `omr-service --new-token NAME` writes and the running service reads again
+        # when it changes
+        self._fixed = {}
         if cp.has_section("users"):
             for name, token in cp["users"].items():
-                if len(token) < 16:
-                    raise ValueError(f"[users] {name}: a token needs at least 16 characters")
-                self.users[token] = name
-        if not self.users:
-            raise ValueError("no [users] section: the service refuses to run without a token")
+                if len(token) < TOKEN_MIN:
+                    raise ValueError(f"[users] {name}: a token needs at least {TOKEN_MIN} characters")
+                self._fixed[token] = name
+        self.users_file = s.get("users_file", "")
+        self.users_file = os.path.abspath(os.path.expanduser(self.users_file)) if self.users_file else ""
+        self._users, self._stamp = dict(self._fixed), None
+        if need_users and not self.users:
+            raise ValueError("no user: the service refuses to run without a token. Add one to "
+                             "[users]" + (f", or run omr-service --new-token NAME (it goes into "
+                                          f"{self.users_file})" if self.users_file else ""))
         self.engines = {}
         for sec in cp.sections():
             if sec.startswith("engine "):
                 name = sec.split(None, 1)[1].strip()
                 self.engines[name] = Engine(name, cp[sec])
+
+    @property
+    def users(self):
+        """{token: name}. The users file is read again when it has changed, so a new
+        token works without a restart."""
+        if not self.users_file:
+            return self._users
+        try:
+            st = os.stat(self.users_file)
+            stamp = (st.st_mtime_ns, st.st_size)
+        except OSError:
+            stamp = None
+        if stamp != self._stamp:
+            users = dict(self._fixed)
+            if stamp is not None:
+                with open(self.users_file, encoding="utf-8") as f:
+                    for line in f:
+                        name, sep, token = line.partition("=")
+                        name, token = name.strip(), token.strip()
+                        if sep and name and not name.startswith("#") and len(token) >= TOKEN_MIN:
+                            users[token] = name
+            self._users, self._stamp = users, stamp
+        return self._users
+
+    def new_token(self, name):
+        """Make a token for `name`, add it to the users file and return it."""
+        import re
+        import secrets
+        if not self.users_file:
+            raise ValueError("the configuration names no users_file to put the token into")
+        if not re.fullmatch(r"[A-Za-z0-9_.-]{1,32}", name):
+            raise ValueError("a user name is 1 to 32 letters, digits, '_', '.' or '-'")
+        if name in self.users.values():
+            raise ValueError(f"there is a user {name} already")
+        token = secrets.token_urlsafe(24)
+        os.makedirs(os.path.dirname(self.users_file), exist_ok=True)
+        fd = os.open(self.users_file, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
+        with os.fdopen(fd, "a", encoding="utf-8") as f:
+            f.write(f"{name} = {token}\n")
+        return token
 
     def engine(self, name):
         if name not in self.engines:

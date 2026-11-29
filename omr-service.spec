@@ -10,65 +10,100 @@
 # license for the pristine package is not an Open Source License, in which
 # case the license is the MIT License).
 
+# the commit of the homr branch in Source1 (make dist checks it)
+%define homr_rev c6c0e7d367
+
 Name:           omr-service
-Version:        0.0.1
+Version:        0.1.0
 Release:        0
 Summary:        Web service that reads photos of sheet music into MusicXML and LilyPond
-License:        AGPL-3.0-or-later
+# omr-service and homr: AGPL-3.0-or-later / AGPL-3.0-only; the Verovio toolkit of the
+# score view (omrsvc/static/vendor): LGPL-3.0-only
+License:        AGPL-3.0-or-later AND AGPL-3.0-only AND LGPL-3.0-only
 URL:            https://build.opensuse.org/package/show/home:bmwiedemannai:music/omr-service
 Source0:        %{name}-%{version}.tar.gz
+Source1:        homr-%{homr_rev}.tar.gz
 BuildRequires:  python3 >= 3.11
 BuildRequires:  python3-Pillow
 BuildRequires:  python3-numpy
+BuildRequires:  sysuser-tools
 BuildRequires:  systemd-rpm-macros
 Requires:       python3 >= 3.11
 # the pipeline stages that run on the service host
 Requires:       python3-Pillow
 Requires:       python3-numpy
+# omr-service-setup builds homr's Python environment
+Requires:       python3-pip
+Requires:       util-linux
+%sysusers_requires
+%{?systemd_requires}
 # lyrics, title and part names; add tesseract-ocr-traineddata-* for other languages
 Recommends:     tesseract-ocr
 Recommends:     tesseract-ocr-traineddata-german
-# engraving and PDF pages, where they do not run on the farm
+Recommends:     tesseract-ocr-traineddata-english
+# engraving and PDF pages, where they do not run on a farm
 Recommends:     lilypond
 Recommends:     poppler-tools
+# LilyPond's text fonts: without them a PDF differs from one engraved elsewhere
+Recommends:     urw-base35-fonts-C059
+Recommends:     urw-base35-fonts-NimbusSans
+Recommends:     urw-base35-fonts-NimbusMonoPS
 # stages with run = farm
-Recommends:     music-farm
+Suggests:       music-farm
 BuildArch:      noarch
 
 %description
 omr-service takes photos or scans of sheet music (several parts, several
 photos of one page) and returns MusicXML, LilyPond and PDF together with a
 list of the bars and text lines that should be double-checked, each with its
-reasons and a crop of the page.
+reasons and a crop of the page. It is meant for a few trusted users, each
+with a token, and has a web page and an HTTP API.
 
-It runs the readers (homr, optionally Audiveris and a notehead detector) as
-stages, on this host or through music-farm, for a few trusted users with a
-token each. The readers themselves are not part of this package: they are
-checkouts named in the configuration.
+The package brings the reader homr along as source (a branch with the
+changes this service needs). Its Python packages and models are not in the
+package: omr-service-setup fetches them once from PyPI and GitHub, in the
+versions the results were measured with.
 
-After installation, as the user who is to run it:
-  * copy %{_docdir}/%{name}/omr-service.conf.example to
-    ~/.config/omr-service/omr-service.conf (mode 600) and add a token
-  * systemctl --user enable --now omr-service
+As a system service:
+  * systemctl enable --now omr-service    (the first start runs omr-service-setup:
+                                           a few minutes, needs the network)
+  * sudo -u omr-service omr-service --new-token NAME     prints the user's token
+  * http://127.0.0.1:8770/ ; settings in /etc/omr-service/omr-service.conf
+
+For one user, with their own engine checkouts or a music-farm: copy
+%{_docdir}/%{name}/omr-service.conf.example to ~/.config/omr-service/omr-service.conf
+and run systemctl --user enable --now omr-service.
 
 %prep
 %autosetup
+mkdir engines
+tar -xzf %{SOURCE1} -C engines
 
 %build
+%sysusers_generate_pre dist/omr-service.sysusers omr-service omr-service.conf
 
 %install
-%make_install USERUNITDIR=%{_userunitdir} DOCDIR=%{_docdir}/%{name}
+%make_install UNITDIR=%{_unitdir} USERUNITDIR=%{_userunitdir} SYSUSERSDIR=%{_sysusersdir} \
+    SYSCONFDIR=%{_sysconfdir} DOCDIR=%{_docdir}/%{name}
+install -d %{buildroot}%{_sbindir}
+ln -s service %{buildroot}%{_sbindir}/rcomr-service
 
 %check
 make check
 
+%pre -f omr-service.pre
+%service_add_pre omr-service.service
+
 %post
+%service_add_post omr-service.service
 %systemd_user_post omr-service.service
 
 %preun
+%service_del_preun omr-service.service
 %systemd_user_preun omr-service.service
 
 %postun
+%service_del_postun omr-service.service
 %systemd_user_postun omr-service.service
 
 %files
@@ -76,9 +111,16 @@ make check
 %doc README.md DESIGN.md
 %{_docdir}/%{name}/omr-service.conf.example
 %{_docdir}/%{name}/farm
+%dir %attr(0750,root,omr-service) %{_sysconfdir}/omr-service
+%config(noreplace) %attr(0640,root,omr-service) %{_sysconfdir}/omr-service/omr-service.conf
 %{_bindir}/omr-service
+%{_bindir}/omr-service-setup
 %{_bindir}/omrpipe
+%{_sbindir}/rcomr-service
 %{_prefix}/lib/omr-service
+%{_datadir}/omr-service
+%{_unitdir}/omr-service.service
 %{_userunitdir}/omr-service.service
+%{_sysusersdir}/omr-service.conf
 
 %changelog

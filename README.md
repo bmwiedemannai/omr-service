@@ -25,6 +25,45 @@ The engines live next to this repository: `../homr`, `../audiveris`,
 project are on the branch `omr-service` of each; for homr that branch is checked out in
 `../homr-omr-service`, so the main checkout and its farm deployment stay as they are.
 
+## Installing
+
+There are three ways, from most to least self-contained. In the first two the reader
+homr comes with the package as source (this project's branch), and `omr-service-setup`
+fetches its Python packages and models once, in the versions the bench was measured
+with (`dist/homr-requirements.txt`; about 400 MB from PyPI and GitHub). Tesseract,
+LilyPond and poppler come from the distribution. Audiveris (the optional second reader)
+and the notehead detector (the optional checker) are in neither: they are added as
+`[engine ...]` sections that point to an installation of them.
+
+**A container** (`dist/container/`):
+
+```sh
+podman run -d --name omr-service -p 127.0.0.1:8770:8770 -v omr-service:/var/lib/omr-service \
+    registry.opensuse.org/home/bmwiedemannai/music/containerfile/omr-service
+podman logs omr-service                              # the token of the first user
+podman exec omr-service omr-service --new-token anna # a further user
+```
+
+Jobs, users and (unless they are in the image) homr's packages and models live in the
+volume. `-e OMR_SERVICE_TOKEN=...` chooses the first user's token. An image that needs
+no network when it runs is built here from an RPM:
+`dist/container/build-local.sh omr-service-0.1.0-0.noarch.rpm`.
+
+**A package** (`omr-service.spec`; sources from `make verovio dist`):
+
+```sh
+zypper install omr-service lilypond poppler-tools tesseract-ocr tesseract-ocr-traineddata-german
+systemctl enable --now omr-service        # the first start sets homr up: a few minutes
+sudo -u omr-service omr-service --new-token anna
+```
+
+It runs as the user `omr-service`, listens on 127.0.0.1:8770, keeps everything below
+`/var/lib/omr-service` and is set up in `/etc/omr-service/omr-service.conf`.
+
+**From a checkout**, for one person with their own engine checkouts or a music-farm:
+the next section. `make verovio` fetches the toolkit of the score view (it is not in
+git); without it everything but that view works.
+
 ## Running the service
 
 ```sh

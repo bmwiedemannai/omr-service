@@ -1,0 +1,92 @@
+#!/bin/bash
+# omr-service-setup [DIR]: set up what the reader needs that no package brings.
+#
+# homr comes with omr-service as source (this project's branch of it). It still needs
+# its Python packages, in exactly the versions the results were measured with, and its
+# models. This puts all of that below DIR:
+#
+#   DIR/homr -> homr-<key>/        the set in use (the name the configuration uses)
+#   DIR/homr-<key>/src/            the homr source
+#   DIR/homr-<key>/venv/           a Python environment with dist/homr-requirements.txt
+#
+# It needs the network once (PyPI, and GitHub for the models, about 400 MB together),
+# takes a few minutes, and does nothing when the set for the installed versions is
+# there already. A set is built beside the old one and put in its place when complete,
+# so a running service keeps reading with the old one until then.
+#
+# DIR defaults to $OMR_SERVICE_ENGINES, else ~/.local/share/omr-service/engines.
+# OMR_SERVICE_SHARE (default /usr/share/omr-service) holds the homr source and the
+# requirements file; OMR_SERVICE_PYTHON (default python3) is the Python to build on.
+set -euo pipefail
+
+share=${OMR_SERVICE_SHARE:-/usr/share/omr-service}
+dir=${1:-${OMR_SERVICE_ENGINES:-${XDG_DATA_HOME:-$HOME/.local/share}/omr-service/engines}}
+python=${OMR_SERVICE_PYTHON:-python3}
+reqs=$share/homr-requirements.txt
+
+say() { echo "omr-service-setup: $*" >&2; }
+
+[ -d "$share/homr/homr" ] && [ -f "$reqs" ] || {
+    say "no homr source or requirements below $share (set OMR_SERVICE_SHARE)"; exit 1; }
+
+key=$( { cat "$reqs" "$share/homr/VERSION"; "$python" -V; } | sha256sum | cut -c1-12)
+mkdir -p "$dir"
+dir=$(cd "$dir" && pwd)
+set_dir=$dir/homr-$key
+if [ -f "$set_dir/.complete" ]; then
+    ln -sfn "homr-$key" "$dir/homr"
+    say "homr $(cat "$set_dir/src/VERSION") is set up in $set_dir"
+    exit 0
+fi
+
+# one setup at a time; a second one waits and then finds the set complete
+exec 9> "$dir/.setup.lock"
+flock 9
+if [ -f "$set_dir/.complete" ]; then
+    ln -sfn "homr-$key" "$dir/homr"
+    exit 0
+fi
+
+work=$set_dir.building
+if [ -e "$work" ]; then
+    say "removing what an interrupted setup left in $work"
+    rm -rf -- "$work"
+fi
+mkdir "$work"
+say "homr $(cat "$share/homr/VERSION") into $set_dir"
+cp -a "$share/homr" "$work/src"
+"$python" -m venv "$work/venv"
+say "installing homr's Python packages ($(grep -c '==' "$reqs") pinned)"
+"$work/venv/bin/pip" install -q --disable-pip-version-check --no-cache-dir -r "$reqs"
+say "fetching homr's models"
+(cd "$work" && PYTHONPATH=$work/src "$work/venv/bin/python" -m homr.main --init)
+# the environment is used where it is built: venv scripts hold their own path
+mv "$work" "$set_dir"
+"$set_dir/venv/bin/python" - "$work" "$set_dir" <<'EOF'
+import os, sys
+old, new = sys.argv[1], sys.argv[2]
+for name in ("pyvenv.cfg",):
+    path = os.path.join(new, "venv", name)
+    with open(path, encoding="utf-8") as f:
+        text = f.read()
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(text.replace(old, new))
+bindir = os.path.join(new, "venv", "bin")
+for name in sorted(os.listdir(bindir)):
+    path = os.path.join(bindir, name)
+    if os.path.islink(path) or not os.path.isfile(path):
+        continue
+    with open(path, "rb") as f:
+        data = f.read()
+    if old.encode() in data and b"\0" not in data[:1024]:
+        with open(path, "wb") as f:
+            f.write(data.replace(old.encode(), new.encode()))
+EOF
+PYTHONPATH=$set_dir/src "$set_dir/venv/bin/python" -c "import homr.main, onnxruntime, cv2"
+touch "$set_dir/.complete"
+ln -sfn "homr-$key" "$dir/homr"
+# older sets are of no use any more
+for old in "$dir"/homr-*; do
+    [ -d "$old" ] && [ "$old" != "$set_dir" ] && { say "removing the older set $old"; rm -rf -- "$old"; }
+done
+say "done. The configuration reaches it as $dir/homr"

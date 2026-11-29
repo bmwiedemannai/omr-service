@@ -574,12 +574,23 @@ def main(argv=None):
 
     from .config import Config
     ap = argparse.ArgumentParser(prog="omr-service", description="the omr-service web service")
+    own = os.path.expanduser("~/.config/omr-service/omr-service.conf")
     ap.add_argument("-c", "--config", default=os.environ.get(
-        "OMR_SERVICE_CONFIG", os.path.expanduser("~/.config/omr-service/omr-service.conf")))
+        "OMR_SERVICE_CONFIG", own if os.path.exists(own) else "/etc/omr-service/omr-service.conf"),
+        help="default: $OMR_SERVICE_CONFIG, else ~/.config/omr-service/omr-service.conf if it "
+             "is there, else /etc/omr-service/omr-service.conf")
     ap.add_argument("-v", "--verbose", action="store_true", help="log every request")
+    ap.add_argument("--new-token", metavar="NAME",
+                    help="make a token for a new user, print it and exit; it is kept in the "
+                         "users_file of the configuration and works at once, also while the "
+                         "service runs")
+    ap.add_argument("--version", action="version", version=f"omr-service {VERSION}")
     a = ap.parse_args(argv)
     try:
-        cfg = Config(a.config)
+        cfg = Config(a.config, need_users=not a.new_token)
+        if a.new_token:
+            print(cfg.new_token(a.new_token))
+            return 0
     except (OSError, ValueError, KeyError) as e:
         sys.exit(f"omr-service: {a.config}: {e}")
     server = Server(cfg, a.verbose)

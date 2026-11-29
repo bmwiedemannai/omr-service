@@ -1,0 +1,27 @@
+#!/bin/bash
+# Start omr-service in its container: the reader's environment and a first user if
+# there is none yet, then the service.
+set -euo pipefail
+state=/var/lib/omr-service
+conf=/etc/omr-service/omr-service.conf
+export HOME=$state
+
+# homr: built into the image (podman build --build-arg PRELOAD=1), or set up in the
+# volume now, which needs the network once
+if [ -e /opt/omr-service/engines/homr ]; then
+    [ -e "$state/engines" ] || ln -s /opt/omr-service/engines "$state/engines"
+else
+    omr-service-setup "$state/engines"
+fi
+
+# a first user: the token of -e OMR_SERVICE_TOKEN=..., else a new one, printed once
+users=$state/users
+if ! grep -qs '=' "$users"; then
+    if [ -n "${OMR_SERVICE_TOKEN:-}" ]; then
+        (umask 077 && printf 'admin = %s\n' "$OMR_SERVICE_TOKEN" > "$users")
+        echo "omr-service: user admin with the token of OMR_SERVICE_TOKEN" >&2
+    else
+        echo "omr-service: token of the first user (admin): $(omr-service -c "$conf" --new-token admin)" >&2
+    fi
+fi
+exec omr-service -c "$conf"

@@ -1,12 +1,19 @@
 VERSION := $(shell python3 -c 'import sys; sys.path.insert(0, "."); from omrpipe import VERSION; print(VERSION)')
 DESTDIR ?=
 PREFIX ?= /usr
+SYSCONFDIR ?= /etc
+UNITDIR ?= $(PREFIX)/lib/systemd/system
 USERUNITDIR ?= $(PREFIX)/lib/systemd/user
+SYSUSERSDIR ?= $(PREFIX)/lib/sysusers.d
+SHAREDIR := $(PREFIX)/share/omr-service
+# this project's branch of homr, which the package brings along as source
+HOMR_SRC ?= ../homr-omr-service
+HOMR_REV := $(shell git -C $(HOMR_SRC) rev-parse --short=10 HEAD 2>/dev/null)
 LIBDIR := $(PREFIX)/lib/omr-service
 DOCDIR ?= $(PREFIX)/share/doc/packages/omr-service
 
-FILES := Makefile README.md DESIGN.md LICENSE omr-service.spec bin/* omrsvc/*.py omrsvc/static/* \
-         omrpipe/*.py dist/omr-service.conf.example dist/omr-service.service dist/farm/* tests/*.py
+FILES := Makefile README.md DESIGN.md LICENSE omr-service.spec bin omrsvc/*.py omrsvc/static \
+         omrpipe/*.py dist tests/*.py bench/*.py bench/*.json bench/truth
 
 # The score view in the browser needs the Verovio toolkit (LGPL-3.0): one file with its
 # WebAssembly inside. It is not in git; `make verovio` fetches this version with npm
@@ -31,7 +38,13 @@ install:
 	install -m 755 bin/omr-service bin/omrpipe $(DESTDIR)$(LIBDIR)/bin/
 	ln -sf ../lib/omr-service/bin/omr-service $(DESTDIR)$(PREFIX)/bin/omr-service
 	ln -sf ../lib/omr-service/bin/omrpipe $(DESTDIR)$(PREFIX)/bin/omrpipe
-	install -D -m 644 dist/omr-service.service $(DESTDIR)$(USERUNITDIR)/omr-service.service
+	install -D -m 644 dist/omr-service.user.service $(DESTDIR)$(USERUNITDIR)/omr-service.service
+	install -D -m 644 dist/omr-service.service $(DESTDIR)$(UNITDIR)/omr-service.service
+	install -D -m 644 dist/omr-service.sysusers $(DESTDIR)$(SYSUSERSDIR)/omr-service.conf
+	install -D -m 640 dist/omr-service.conf $(DESTDIR)$(SYSCONFDIR)/omr-service/omr-service.conf
+	install -D -m 755 dist/omr-service-setup $(DESTDIR)$(PREFIX)/bin/omr-service-setup
+	install -D -m 644 dist/homr-requirements.txt $(DESTDIR)$(SHAREDIR)/homr-requirements.txt
+	if [ -d engines/homr ]; then cp -a engines/homr $(DESTDIR)$(SHAREDIR)/homr; fi
 	install -D -m 644 dist/omr-service.conf.example $(DESTDIR)$(DOCDIR)/omr-service.conf.example
 	install -D -m 644 dist/farm/homr-svc.conf $(DESTDIR)$(DOCDIR)/farm/homr-svc.conf
 
@@ -47,7 +60,15 @@ verovio:
 check:
 	python3 -W error -m unittest discover -s tests
 
-# reproducible tarball: fixed order, owner and mtime
+# Two reproducible tarballs (fixed order, owner and mtime): this project with the
+# Verovio toolkit in it, and the homr branch as the package's second source, which the
+# spec unpacks into engines/homr.
 dist:
+	test -f $(VENDOR)/verovio-toolkit-wasm.js || { echo "run 'make verovio' first" >&2; exit 1; }
+	test -n "$(HOMR_REV)" || { echo "no homr checkout at $(HOMR_SRC)" >&2; exit 1; }
+	grep -q '^%define homr_rev $(HOMR_REV)$$' omr-service.spec || \
+	    { echo "omr-service.spec: set '%define homr_rev $(HOMR_REV)'" >&2; exit 1; }
+	python3 dist/homr-snapshot.py $(HOMR_SRC) $(HOMR_REV) homr-$(HOMR_REV).tar.gz
 	tar --sort=name --owner=0 --group=0 --mtime=@$$(git log -1 --format=%ct 2>/dev/null || echo 0) \
-	    --transform 's,^,omr-service-$(VERSION)/,' -czf omr-service-$(VERSION).tar.gz $(FILES)
+	    --exclude=__pycache__ --transform 's,^,omr-service-$(VERSION)/,' -cf - $(FILES) \
+	    | gzip -n -9 > omr-service-$(VERSION).tar.gz

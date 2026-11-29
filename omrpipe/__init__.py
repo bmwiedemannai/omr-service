@@ -1,3 +1,3 @@
 """omrpipe: the pipeline stages of omr-service (see DESIGN.md)."""
 
-VERSION = "0.0.1"
+VERSION = "0.1.0"
