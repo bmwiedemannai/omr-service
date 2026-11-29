@@ -53,7 +53,8 @@ The API is listed at the top of `omrsvc/server.py`. A job's files are in
 `DATA/jobs/<id>/` (layout at the top of `omrsvc/jobs.py`).
 
 Known limits of the skeleton:
-- Every bar is listed as unverified: there is one reader (homr) and no checker yet.
+- There is one reader (homr). The list is ordered by its own signs of doubt and by the
+  detector's findings; the numbers are an order, not probabilities.
 - A second take of a page is read but not used.
 - The web UI was checked for syntax only, not yet in a browser.
 - A PDF engraved on the farm differs from one engraved here, because the hosts have
@@ -119,6 +120,12 @@ python3 -W error -m unittest discover -s tests
     item. The job option `joins` (`{"5": [0, 2]}`: from bar 5 the staffs are parts 0 and
     2) overrides the guess at a change of staff count.
   - The three gates hold on the bench (engine `pipeline`): Ännchen's wrong bar is first
-    on the list; "All mein Gedanken" has 13 bars; the exercises page reports a new piece.
-  - Open: the checker (E11) as a stage; barline types with a confidence (H6); drawing
-    the detected systems on the progress page; cutting a page with two pieces in two.
+    on the list (10 of the 47 right staff-bars also carry a sign); "All mein Gedanken"
+    has 13 bars; the exercises page reports a new piece.
+  - The checker runs as the optional stage `check` (`[engine e11-check]`, locally; on the
+    farm it would also need the page images sent along). Its findings are reasons with
+    their place; a bar it compared with the page is listed as `vote.single_reading` with
+    what it could not check, not as `vote.unverified`.
+  - Open: barline types with a confidence (H6); drawing the detected systems on the
+    progress page; cutting a page with two pieces in two; the detector on photos (its two
+    models disagree on most heads of a phone photo); rhythm checks on two-voice staffs.

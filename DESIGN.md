@@ -284,9 +284,9 @@ offered upstream.
 **E11 checker** (`partitur/BWV248/gemeinfrei/scripts/e11_homr_check.py`, farm engine `e11-check`)
 | # | Change | Why |
 |---|---|---|
-| E1 | `--manifest FILE`: a generic mode that builds the `jobs` for `run_checks()` (`:874`) from page images and bars with note positions, with clef and key per bar. BWV behaviour unchanged. | Runs on any score, and across clef changes. M2 |
-| E2 | Check bars with chords and two voices per staff: pair each note of a chord with its own head, compare rhythm per voice by stem direction. Until a bar can be checked it is reported as not checked, never as clean. | Your choir and piano pages consist of such bars. M2 |
-| E3 | Write the position of every reason into `flags.json` (today only in `_debug.jsonl`). | The review list can point at the notehead, not just the bar. M2 |
+| E1 | `--manifest FILE --out FILE`: a generic mode for page images and bars with note positions, with clef and key per bar. **Done** on branch `omr-service` (worktree `../partitur-omr-service`); the BWV mode gives the same 15 files for movement 12 before and after. The service runs it as the optional stage `check`. | Runs on any score, and across clef changes. M2 |
+| E2 | Check bars with chords and two voices per staff. **Partly done:** every note is paired with its own head, so pitch, missing and extra notes are checked there too; rhythm and ties are not, and each bar says what was not checked. On Ännchen the detector finds the phantom note and disagrees in 3 of the 47 right staff-bars. Its two models disagree on most heads of that photo (148 of 235 low-confidence), so E4 matters. | Your choir and piano pages consist of such bars. M2 |
+| E3 | Write the position of every finding and reason. **Done** for the manifest mode; the BWV `flags.json` is unchanged. | The review list can point at the notehead, not just the bar. M2 |
 | E4 | Measure the detector on the real photos; if it is weaker there, add photo-like variants to the training set while keeping the set at about 80k crops by trimming older samples. | Photos are the service's main input. M2–M6 |
 | E5 | Refit the risk constants on the generic bench and replace the per-edition priors by priors per kind of source (clean print, old print, photo). | Risks that mean something outside BWV 248. M4 onwards |
 
