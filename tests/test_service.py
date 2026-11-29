@@ -276,6 +276,37 @@ class Service(unittest.TestCase):
         self.assertEqual(job["state"], "failed")
         self.assertIn("none of the uploads", job["error"])
 
+    def test_verdicts_are_kept_with_what_the_list_said_and_outlive_the_job(self):
+        job = self.run_job({(1, 1): png()}, layout="choir")["id"]
+        post = lambda item, body, token=TOKEN_A: self.call("POST", f"/v1/jobs/{job}/review/{item}", body, token=token)
+        self.assertEqual(post("r0001", {"verdict": "wrong", "note": "an octave off"})[0], 200)
+        self.assertEqual(post("r0002", {"verdict": "ok"})[0], 200)
+        self.assertEqual(post("r0002", {"verdict": "maybe"})[0], 400)
+        self.assertEqual(post("r0999", {"verdict": "ok"})[0], 404)
+        self.assertEqual(post("r0001", {"verdict": "ok"}, TOKEN_B)[0], 404)
+        self.assertEqual(self.call("GET", f"/v1/jobs/{job}/verdicts")[1]["verdicts"],
+                         {"r0001": {"verdict": "wrong", "note": "an octave off"},
+                          "r0002": {"verdict": "ok", "note": ""}})
+        self.assertEqual(post("r0002", {"verdict": ""})[0], 200)            # taken back
+        self.assertEqual(self.call("DELETE", f"/v1/jobs/{job}")[0], 200)
+        _, summary = self.call("GET", "/v1/verdicts")
+        self.assertEqual(summary, {"verdicts": 1, "by_reason": {"vote.unverified": {"ok": 0, "wrong": 1}}})
+        self.assertEqual(self.call("GET", "/v1/verdicts", token=TOKEN_B)[1]["verdicts"], 0)
+
+    def test_a_correction_is_an_option_and_running_again_applies_it(self):
+        job = self.run_job({(1, 1): png()}, layout="choir")["id"]
+        put = lambda body: self.call("PUT", f"/v1/jobs/{job}/options", body)[0]
+        self.assertEqual(put({"fixes": {"P1:1": 5}}), 400)
+        self.assertEqual(put({"fixes": {"bar 1": "C4/1"}}), 400)
+        self.assertEqual(put({"fixes": {"P1:1": "C5/3 | A4/3"}}), 200)
+        self.call("POST", f"/v1/jobs/{job}/start")
+        self.assertEqual(self.finish(job)["state"], "done")
+        _, review = self.call("GET", f"/v1/jobs/{job}/review.json")
+        self.assertEqual(review["summary"]["fixed_by_hand"], 1)
+        self.assertEqual([(i["part"], i["bar"]) for i in review["items"] if i["kind"] == "bar"], [("P2", 1)])
+        _, prov = self.call("GET", f"/v1/jobs/{job}/provenance.json")
+        self.assertEqual(prov["options"]["fixes"], {"P1:1": "C5/3 | A4/3"})
+
     def test_jobs_belong_to_their_owner(self):
         _, r = self.call("POST", "/v1/jobs", {})
         self.assertEqual(self.call("GET", f"/v1/jobs/{r['id']}", token=TOKEN_B)[0], 404)

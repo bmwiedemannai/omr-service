@@ -29,10 +29,11 @@ import copy
 import json
 import math
 import os
+import re
 import xml.etree.ElementTree as ET
 from fractions import Fraction
 
-from . import VERSION, lyrics, lywriter, musicxml, vote
+from . import VERSION, fix, lyrics, lywriter, musicxml, vote
 from .layout import Layout
 
 NOTE_ORDER = ("grace cue chord pitch unpitched rest duration tie instrument footnote level "
@@ -559,6 +560,50 @@ def _second_reader(parts, rows, job, base, div, flags):
             "not_used_for": [f"P{p}" for p in sorted(out)]}
 
 
+def _apply_fixes(parts, rows, fixes, div, flags):
+    """Replace the notes of the bars the user wrote out by hand ({"P2:5": "F3/1 ..."}).
+    The new notes get places on the page from the notes they replace, so that lyrics
+    and crops still find the bar. A correction that cannot be read is reported and
+    the bar stays as read."""
+    for key, text in sorted((fixes or {}).items()):
+        m = re.fullmatch(r"P(\d+):(\d+)", key)
+        row = m and next((r for r in rows if (r["part"], r["bar"]) == (int(m[1]), int(m[2]))), None)
+        if not row:
+            flags.append({"code": "asm.fix_not_applied",
+                          "detail": f"correction '{key}': there is no such part and bar"})
+            continue
+        bar = parts[row["part"] - 1].bars[row["bar"] - 1]
+        old = sorted((e.t, musicxml._position(e.el)[0]) for e in bar.evs
+                     if e.note and e.midi is not None and musicxml._position(e.el)[0])
+
+        def place(quarters, old=old):
+            if not old:
+                return None
+            t = quarters * div
+            before = [o for o in old if o[0] <= t]
+            after = [o for o in old if o[0] > t]
+            if before and before[-1][0] == t or not after:
+                return before[-1][1] if before else after[0][1]
+            if not before:
+                return after[0][1]
+            (t0, p0), (t1, p1) = before[-1], after[0]
+            share = float((t - t0) / (t1 - t0))
+            return (round(p0[0] + share * (p1[0] - p0[0])), round(p0[1] + share * (p1[1] - p0[1])))
+        try:
+            new = fix.notes(fix.parse(text), div, place)
+        except ValueError as e:
+            flags.append({"code": "asm.fix_not_applied", "part": row["part"], "bar": row["bar"],
+                          "detail": f"correction '{key}': {e}; the bar stays as read"})
+            continue
+        bar.evs = [e for e in bar.evs if not e.note] + [
+            Ev(t, el, 1, voice, True, dur, chord, False, 10 + i)
+            for i, (t, el, voice, dur, chord) in enumerate(new)]
+        bar.length = max([bar.length] + [t + dur for t, _el, _v, dur, _c in new])
+        row.update({"fixed": text, "signals": [], "shared": 0,
+                    "notes": sum(1 for e in bar.evs if e.note and e.midi is not None)})
+        row.pop("takes", None)
+
+
 def _bar_key(bar, div):
     """The sounding notes of a bar as the reader gave them: sorted (onset, pitch, duration)."""
     return tuple(sorted((Fraction(e.t, div), e.midi, Fraction(e.dur, div)) for e in bar.evs
@@ -869,6 +914,7 @@ def assemble(job, base="."):
                                  "shown": pi in given,
                                  **({"takes": bar.takes} if getattr(bar, "takes", None) else {})})
                     part.bars.append(bar)
+    _apply_fixes(parts, rows, job.get("fixes"), div, flags)
     _reconcile_time(parts, div, flags)
     lyric_lines = _attach_lyrics(parts, rows, texts, flags)
     second = _second_reader(parts, rows, job, base, div, flags)

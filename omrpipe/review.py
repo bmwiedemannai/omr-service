@@ -146,11 +146,14 @@ def review(job_dir):
         m = re.fullmatch(r"P(\d+)/s\d+/b(\d+)", key)
         if m:
             by_bar[(int(m[1]), int(m[2]))].append(value)
-    looked = flagged = confirmed = 0
+    looked = flagged = confirmed = fixed = 0
     several = len({r.get("piece", 1) for r in bars["bars"]}) > 1
     for row in bars["bars"]:
         if not row.get("shown", True):
             continue                  # a part the page does not show: nothing to check
+        if row.get("fixed"):
+            fixed += 1
+            continue                  # written out by hand: nothing left to doubt
         notes = sorted(readings.get((row["part"] - 1, row["bar"] - 1), []),
                        key=lambda n: (n.onset, -(n.midi or 0)))
         reasons, risk = [], None
@@ -259,7 +262,7 @@ def review(job_dir):
                         "doubt of the reader on one note, 0.3 more for a finding of the detector; "
                         "not probabilities",
         "checked_by_detector": looked, "flagged_by_detector": flagged,
-        "confirmed_by_second_reader": confirmed,
+        "confirmed_by_second_reader": confirmed, "fixed_by_hand": fixed,
         "crops": crops,
         "passed_through_unchecked": bars["passed_through"],
         "not_read": [x for x in NOT_READ if x != "lyrics" or not lyric_lines],
@@ -271,8 +274,9 @@ def review(job_dir):
                         f"{flagged}; " if check else "")
                      + (f"a second reader has the same notes in {confirmed} part-bars; " if confirmed
                         else "")
+                     + (f"{fixed} part-bar(s) were written out by hand; " if fixed else "")
                      + f"{unverified} part-bars are unverified; "
-                     f"{sum(1 for i in items if i['risk'])} bars carry a sign of doubt; "
+                     f"{sum(1 for i in items if i['risk'] and i['kind'] == 'bar')} bars carry a sign of doubt; "
                      + (f"lyrics: {len(lyric_lines)} lines in "
                         f"{len({l['verse'] for l in lyric_lines})} verse(s), read once and not "
                         "cross-checked." if lyric_lines else "no lyrics were read.")),
@@ -288,7 +292,8 @@ def review(job_dir):
             inputs.append({"page": page["page"], "take": take["take"], "sha256": digest})
     _dump({"pipeline": f"omrpipe {VERSION}",
            "engines": _load(os.path.join(job_dir, "engines.json"), {}),
-           "options": {k: job.get(k) for k in ("title", "layout", "part_names", "joins")},
+           "options": {k: job.get(k) for k in ("title", "layout", "part_names", "joins", "fixes",
+                                                "language", "split_pieces")},
            "inputs": inputs}, os.path.join(out, "provenance.json"))
     return 0
 

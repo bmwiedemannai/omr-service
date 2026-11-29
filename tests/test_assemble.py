@@ -197,6 +197,41 @@ class Takes(Assemble):
         score = musicxml.read(os.path.join(self.tmp.name, "out", "score.musicxml"))
         self.assertEqual([n.midi for n in score.notes], [67, 69, 62, 60, 64, 65])   # bar 2 by majority
 
+    def test_a_bar_written_out_by_hand_replaces_the_reading_and_leaves_the_list(self):
+        unsure = "<!-- check: pr=0.99 pp=0.40 head=shared off=2 -->"
+        q = lambda step, x: note(step, 4, 2, 1, 1, pos=(x, 50)).replace("</note>", unsure + "</note>")
+        text = parts(single([q("G", 10) + q("A", 60), q("B", 110) + q("C", 160)]))
+        spec = {"title": "", "layout": "asis", "part_names": [], "fixes": {"P1:2": "D4+F4/1/2 E4/1/2 r/1 | G3/2~"},
+                "pages": [{"page": 1, "takes": [{"take": 1, "image": "page/p001-t1.png",
+                                                 "reading": "page/p001-t1.musicxml"}]}]}
+        with open(os.path.join(self.tmp.name, "page/p001-t1.musicxml"), "w", encoding="utf-8") as f:
+            f.write(text)
+
+        def run():
+            with open(os.path.join(self.tmp.name, "job.json"), "w", encoding="utf-8") as f:
+                json.dump(spec, f)
+            assemble.main(self.tmp.name)
+            review.review(self.tmp.name)
+            out = os.path.join(self.tmp.name, "out")
+            with open(os.path.join(out, "review.json"), encoding="utf-8") as f:
+                rev = json.load(f)
+            with open(os.path.join(out, "bars.json"), encoding="utf-8") as f:
+                return musicxml.read(os.path.join(out, "score.musicxml")), json.load(f), rev
+        score, bars, rev = run()
+        second = [(n.voice, n.onset, n.midi, n.dur, n.chord, n.tie_start) for n in score.notes if n.bar == 1]
+        self.assertEqual(second, [("1", F(0), 62, F(1, 2), False, False), ("1", F(0), 65, F(1, 2), True, False),
+                                  ("1", F(1, 2), 64, F(1, 2), False, False), ("1", F(1), None, F(1), False, False),
+                                  ("2", F(0), 55, F(2), False, True)])
+        # the new notes sit where the old ones were, so a crop and lyrics still find the bar
+        self.assertEqual([n.pos for n in score.notes if n.bar == 1 and n.midi], [(110, 50), (110, 50), (135, 50), (110, 50)])
+        self.assertEqual([i["bar"] for i in rev["items"]], [1])           # bar 2 needs no look any more
+        self.assertEqual(rev["summary"]["fixed_by_hand"], 1)
+        # a correction that cannot be read changes nothing and says so
+        spec["fixes"] = {"P1:2": "D4/1 X9/1", "P3:1": "C4/1"}
+        score, bars, rev = run()
+        self.assertEqual([n.midi for n in score.notes if n.bar == 1], [71, 60])
+        self.assertEqual([f["code"] for f in bars["flags"]], ["asm.fix_not_applied", "asm.fix_not_applied"])
+
     def test_takes_with_another_layout_are_reported_not_compared(self):
         q = lambda step: note(step, 4, 2, 1, 1)
         score, bars, _ = self.two_takes(parts(single([q("G") + q("A")])),

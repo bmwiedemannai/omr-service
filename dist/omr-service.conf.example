@@ -29,6 +29,8 @@ source_url =
 # (the engine must exist on the farm under this name); run = local starts the
 # `local` command on this host. `version` names what ran, for provenance.json.
 
+# omrpipe needs Pillow and numpy, and the tesseract command with the language data of
+# the lyrics (deu, ...) for the text stage
 [engine omrpipe]
 run = local
 local = ~/git/music/work/venv/bin/python -I ~/git/music/omr-service/bin/omrpipe
@@ -41,6 +43,14 @@ version = git -C ~/git/music/omr-service rev-parse --short=10 HEAD
 run = local
 local = ~/git/music/work/venv/bin/python -I -c "import os, sys; sys.path.insert(0, os.path.expanduser('~/git/music/homr-omr-service')); from homr.main import main; main()"
 version = git -C ~/git/music/homr-omr-service rev-parse --short=10 HEAD
+
+# optional second reader: confirms or questions bars on flat pages; on phone photos it
+# mostly fails the agreement gate and is then reported as not used. Needs Java 25.
+[engine audiveris]
+run = local
+local = env JAVA_HOME=/usr/lib64/jvm/java-25-openjdk-25 ~/git/music/audiveris/app/build/install/app/bin/Audiveris -batch
+version = git -C ~/git/music/audiveris rev-parse --short=10 HEAD
+timeout = 900
 
 # optional: without this section no bar is checked and every bar is listed as unverified
 [engine e11-check]

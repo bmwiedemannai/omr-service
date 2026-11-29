@@ -20,6 +20,10 @@
                                                  systems, staffs, parts, joins, bar boxes
   GET    /v1/jobs/<id>/pages/<p>/takes/<t>/preview.jpg
                                                  the page image, at most 1600 pixels a side
+  POST   /v1/jobs/<id>/review/<item id>          {"verdict": "ok" | "wrong" | "", "note"}
+  GET    /v1/jobs/<id>/verdicts                  the verdicts given in this job
+  GET    /v1/verdicts                            all own verdicts by reason: how often a
+                                                 reason was on a bar found wrong
   DELETE /v1/jobs/<id>                           cancel and remove
 
 Every call except /v1/health needs `Authorization: Bearer <token>` or the cookie the
@@ -154,7 +158,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def _options(self, data, base=None):
         opts = dict(base or {"title": "", "layout": "asis", "part_names": [], "joins": {},
-                             "split_pieces": True, "language": "deu"})
+                             "split_pieces": True, "language": "deu", "fixes": {}})
         if "title" in data:
             if not isinstance(data["title"], str) or len(data["title"]) > 200:
                 raise Refused(400, "title must be a string of at most 200 characters")
@@ -178,6 +182,14 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(data["split_pieces"], bool):
                 raise Refused(400, "split_pieces must be true or false")
             opts["split_pieces"] = data["split_pieces"]
+        if "fixes" in data:
+            fixes = data["fixes"]
+            if not isinstance(fixes, dict) or len(fixes) > 500 or not all(
+                    re.fullmatch(r"P\d{1,2}:\d{1,4}", k) and isinstance(v, str) and 0 < len(v) <= 500
+                    for k, v in fixes.items()):
+                raise Refused(400, 'fixes must look like {"P2:5": "F3/1 A3/1 C4/1 | F3/1 F3/1 F3/1"}: '
+                                   "part and bar -> the bar written out")
+            opts["fixes"] = fixes
         if "joins" in data:
             joins = data["joins"]
             if not isinstance(joins, dict) or len(joins) > 100 or not all(
@@ -202,6 +214,8 @@ class Handler(BaseHTTPRequestHandler):
             m = re.fullmatch(r"/v1/jobs(?:/(\d+)(?:/(.+))?)?", path)
             if path == "/v1/info" and method == "GET":
                 return self._info(user)
+            if path == "/v1/verdicts" and method == "GET":
+                return self._send(200, self.server.store.verdict_summary(user))
             if not m:
                 raise Refused(404, "no such resource")
             job_id, rest = m.groups()
@@ -234,6 +248,11 @@ class Handler(BaseHTTPRequestHandler):
                     self._editable(job)
                     self.server.store.set_options(job["id"], self._options(self._json(), job["options"]))
                     return self._send(200, {"ok": True})
+            vm = re.fullmatch(r"review/(r\d{4})", rest)
+            if method == "POST" and vm:
+                return self._verdict(job, vm[1])
+            if method == "GET" and rest == "verdicts":
+                return self._send(200, {"verdicts": self.server.store.verdicts(job["id"])})
             if method == "POST" and rest == "start":
                 self._editable(job)
                 if not job["takes"] and not os.path.exists(
@@ -266,6 +285,24 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(e.status, {"error": str(e)})
         finally:
             self._drain()        # a body nobody read must not be taken for the next request
+
+    def _verdict(self, job, item_id):
+        """Store what the user found when looking at a review item. With the verdict
+        goes what the list said about the item (kind, reasons, risk), so that the
+        verdicts can later show which reasons are worth how much, even when the job
+        is gone."""
+        data = self._json()
+        verdict, note = data.get("verdict", ""), data.get("note", "")
+        if verdict not in ("ok", "wrong", "") or not isinstance(note, str) or len(note) > 500:
+            raise Refused(400, 'verdict must be "ok", "wrong" or "" (to take it back), note a short text')
+        review = self._load(job, "out", "review.json") if job["state"] not in jobs.ACTIVE else None
+        item = next((i for i in (review or {}).get("items", []) if i["id"] == item_id), None)
+        if item is None:
+            raise Refused(404, "no such review item")
+        said = {"kind": item["kind"], "risk": item.get("risk"),
+                "codes": sorted({r["code"] for r in item["reasons"]})}
+        self.server.store.set_verdict(job["id"], item_id, verdict, note, job["owner"], said)
+        return self._send(200, {"id": item_id, "verdict": verdict})
 
     def _editable(self, job):
         if job["state"] in jobs.ACTIVE:

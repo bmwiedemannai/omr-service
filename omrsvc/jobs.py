@@ -26,7 +26,7 @@ from . import runner
 
 STAGES = ["pdf", "ingest", "read", "text", "second", "assemble", "check", "engrave", "review"]
 ACTIVE = ("queued", "running")
-OPTION_KEYS = ("title", "layout", "part_names", "joins", "split_pieces", "language")
+OPTION_KEYS = ("title", "layout", "part_names", "joins", "split_pieces", "language", "fixes")
 LAYOUTS = ("asis", "choir")
 TAKE = re.compile(r"p(\d{3})-t(\d)\.(jpg|png|tif|pdf)$")
 
@@ -56,6 +56,10 @@ class Store:
                     job INTEGER NOT NULL, name TEXT NOT NULL, state TEXT NOT NULL,
                     done INTEGER NOT NULL DEFAULT 0, total INTEGER NOT NULL DEFAULT 0,
                     error TEXT NOT NULL DEFAULT '', PRIMARY KEY(job, name));
+                CREATE TABLE IF NOT EXISTS verdicts(
+                    job INTEGER NOT NULL, item TEXT NOT NULL, verdict TEXT NOT NULL,
+                    note TEXT NOT NULL, owner TEXT NOT NULL, said TEXT NOT NULL, at REAL NOT NULL,
+                    PRIMARY KEY(job, item));
                 CREATE TABLE IF NOT EXISTS takes(
                     job INTEGER NOT NULL, page INTEGER NOT NULL, take INTEGER NOT NULL,
                     file TEXT NOT NULL, sha256 TEXT NOT NULL, size INTEGER NOT NULL,
@@ -148,6 +152,33 @@ class Store:
             self.db.execute("INSERT OR REPLACE INTO takes VALUES(?,?,?,?,?,?)",
                             (job_id, page, take, file, sha256, size))
             self._touch()
+
+    def set_verdict(self, job_id, item, verdict, note, owner, said):
+        with self.lock:
+            if verdict:
+                self.db.execute("INSERT OR REPLACE INTO verdicts VALUES(?,?,?,?,?,?,?)",
+                                (job_id, item, verdict, note, owner, json.dumps(said, sort_keys=True),
+                                 time.time()))
+            else:
+                self.db.execute("DELETE FROM verdicts WHERE job=? AND item=?", (job_id, item))
+            self._touch()
+
+    def verdicts(self, job_id):
+        with self.lock:
+            return {r["item"]: {"verdict": r["verdict"], "note": r["note"]} for r in self.db.execute(
+                "SELECT item, verdict, note FROM verdicts WHERE job=?", (job_id,))}
+
+    def verdict_summary(self, owner):
+        """Per reason code how many items that carried it were found right or wrong.
+        Verdicts outlive their jobs: they are what the risk numbers can be fitted on."""
+        with self.lock:
+            rows = self.db.execute("SELECT verdict, said FROM verdicts WHERE owner=?", (owner,)).fetchall()
+        by_code = {}
+        for r in rows:
+            for code in json.loads(r["said"])["codes"]:
+                entry = by_code.setdefault(code, {"ok": 0, "wrong": 0})
+                entry[r["verdict"]] += 1
+        return {"verdicts": len(rows), "by_reason": dict(sorted(by_code.items()))}
 
     def delete(self, job_id):
         with self.lock:
