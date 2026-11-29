@@ -273,9 +273,9 @@ offered upstream.
 **homr** (`~/git/music/homr`, local branch)
 | # | Change | Why |
 |---|---|---|
-| H1 | Write a layout file next to the MusicXML: systems, staves with their line positions, bar boundaries from the barlines homr already detects (`main.py:297`), and for every note and rest its id and position. | Bar addressing becomes a lookup instead of an inference; this removes the plan's largest risk. M2 |
-| H2 | Group staves into systems by the system line that joins them, also when the staff count changes between systems or a clef changes mid-system. | Fixes the "All mein Gedanken" misreading at its source. M2 |
-| H3 | Keep the self-check evidence: per note, whether it got a notehead of its own, whether its pitch matches that head's height, and the decoder's probability (`decoder_inference.py:110-124`). | A risk signal that also works where E11 cannot check; it would have caught the one wrong note in Ännchen. M2 |
+| H1 | Write a layout file next to the MusicXML: systems, staves with their line positions, the barlines homr detects, and the sections of the page. **Done** (`--write-layout`, `<name>.layout.json`). The barline list is raw segmentation output with false entries (stems, clef strokes), so it bounds a bar's box but cannot count the bars of a system. Whole-bar rests still have no position. | Bar addressing becomes a lookup instead of an inference. M2 |
+| H2 | Group staves into systems by the system line that joins them, also when the staff count changes between systems. **Done.** A page whose systems do not fit one set of parts is read in sections, one MusicXML file each; the assemble stage joins them (outer staffs stay the outer parts, flagged, and the job option `joins` overrides the guess). "All mein Gedanken" has its 13 bars; a five-staff score page went from 41 to 123 of 213 notes in place. Open: a clef change in the middle of a two-staff system is placed late. | Fixes the "All mein Gedanken" misreading at its source. M2 |
+| H3 | Keep the self-check evidence: per note, whether it got a notehead of its own, whether its pitch matches that head's height, and the decoder's probability. **Done** (a `check:` comment next to `imgpos`). On Ännchen the one wrong note is the only one with all three signs; 8 of 47 right staff-bars carry a single sign. The review list orders by the number of signs on one note; these are not probabilities. | A risk signal that also works where E11 cannot check. M2 |
 | H4 | Move sheetscan's additions into homr proper: schema-valid element order with one `<attributes>` element per place (done on branch `omr-service`), octave clefs with a confidence (and fix the false positive seen on Ännchen), tuplet repair. Part names are not homr's to know; the assemble stage sets them. | One reader for the service and for sheetscan; no monkey-patching. M1 |
 | H5 | Export the music-ink mask of the page, and the dewarped staff strips at full resolution. | Clean text bands for the lyric reading (M3); flat input for Audiveris and gamera-omr on photos (M6). |
 | H6 | Report barline types with a confidence. | The phantom double barline in Ännchen bar 12. M2 |
@@ -311,7 +311,10 @@ offered upstream.
   depends on it (H4), so a fix in `~/git/music/lilypond` is optional. The farm's `musicxml2ly`
   engine is the distribution package and would not pick up such a fix by itself.
 - **music-farm:** new engine configs `tesseract` and `omrpipe`; a SIGTERM handler for `map` (SIGINT
-  works today).
+  works today). The homr branch of this project runs on the farm as its own engine `homr-svc`
+  (`dist/farm/homr-svc.conf`), so the plain `homr` engine stays as it is. Read on the farm and
+  read here, Ännchen differs in one note position by one pixel (the notes are the same), so a
+  result is byte-stable per host, not across hosts.
 - **gamera-omr (M6, optional):** `read --clef --key --time` instead of the table lookups.
 
 Code taken over into `omrpipe` and generalised there, leaving the BWV scripts untouched: the bar

@@ -57,15 +57,17 @@ Known limits of the skeleton:
 - A second take of a page is read but not used.
 - The web UI was checked for syntax only, not yet in a browser.
 - A PDF engraved on the farm differs from one engraved here, because the hosts have
-  different text fonts (the farm falls back to a monospaced one). Within one host two
-  runs are byte-identical.
+  different text fonts: the farm has LilyPond's first choice (C059, package
+  `urw-base35-fonts-C059` with `-NimbusSans` and `-NimbusMonoPS`), this host does not.
+  Within one host two runs are byte-identical.
 - If the service is killed with SIGKILL, a local engine process it started keeps
   running to its end; a normal stop (SIGTERM) ends it and queues the job again.
 
 ## Bench
 
 ```sh
-HOMR_SRC=../homr-omr-service ../work/venv/bin/python -I bench/run.py          # all cases
+HOMR_SRC=../homr-omr-service ../work/venv/bin/python -I bench/run.py          # all cases, homr alone
+../work/venv/bin/python -I bench/run.py --engine pipeline                     # homr with layout + assemble + review
 ../work/venv/bin/python -I bench/run.py aennchen                              # one case, nothing recorded
 ../work/venv/bin/python -I bench/lyrics.py                                    # the lyrics measure
 ../work/venv/bin/python -I bench/grouping/grouping_test.py                    # vote grouping on BWV readings
@@ -105,9 +107,18 @@ python3 -W error -m unittest discover -s tests
 
 - **Milestone 0 (bench first): done.** Open from it: seconds per page are printed, not
   recorded; there is no real phone photo with a second take yet.
-- **Milestone 1 (skeleton): done except two engine items.** The service reads Ännchen
-  from the photo with the right clefs, 240 of 241 voice-line notes and all bars listed as
-  unverified; the same input gives the same `result.zip`. Still open from H4: octave
+- **Milestone 1 (skeleton): done except two engine items.** Still open from H4: octave
   clefs with a confidence and tuplet repair inside homr (no bench case needs them yet).
-- **Next: milestone 2 (layout and checker).** The bench shows where it starts: systems
-  of three or five staves are read as staves in sequence.
+- **Milestone 2 (layout and checker): the layout half is done.**
+  - homr (branch `omr-service`): `--write-layout` groups staffs into systems by the line
+    that joins them, reads a page with changing staff counts in sections, and writes
+    `<name>.layout.json`; every note carries homr's own signs of doubt.
+  - The service joins the sections, looks up each bar's place from the layout file,
+    writes `score.json` (what was inferred) and `manifest.json` (the checker's input),
+    orders the review list by the reader's doubts and shows a crop of the page for each
+    item. The job option `joins` (`{"5": [0, 2]}`: from bar 5 the staffs are parts 0 and
+    2) overrides the guess at a change of staff count.
+  - The three gates hold on the bench (engine `pipeline`): Ännchen's wrong bar is first
+    on the list; "All mein Gedanken" has 13 bars; the exercises page reports a new piece.
+  - Open: the checker (E11) as a stage; barline types with a confidence (H6); drawing
+    the detected systems on the progress page; cutting a page with two pieces in two.
