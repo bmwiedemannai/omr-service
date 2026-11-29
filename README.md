@@ -120,6 +120,7 @@ only the stages after the change run):
 | `joins` | `{"5": [0, 2]}`: from bar 5 the staffs of the page are parts 0 and 2 (where the staff count changes). |
 | `split_pieces` | Write `piece-N.*` files where a page holds several pieces (default on). |
 | `fixes` | `{"P2:5": "F3/1 A3/1 C4/1 | F3/1 F3/1 F3/1"}`: this bar of this part, written out by hand (`omrpipe/fix.py` has the notation). |
+| `staves`, `page_bars` | `{"3": [[0, 1, null, 2]]}`, `{"3": [5]}`: page 3 has one system whose staffs top to bottom are parts 0 and 1, a staff that is no part, part 2; it has 5 bars. Written by `omrpipe work job` from a work manifest; a page whose staffs do not add up to this is not used and its bars are listed as not read. |
 
 Several photos of one page are uploaded as takes 1, 2, ... of that page. The take the
 reader doubts least carries the page; the others are held against it bar by bar.
@@ -187,7 +188,15 @@ Tools:
 ```sh
 bin/omrpipe describe FILE.musicxml       # parts, bars, key, clefs, unusual barlines
 bin/omrpipe compare TRUTH.ly FILE.musicxml --staves "SVar,AVar;TVar,BVar"
+bin/omrpipe work propose WORK.json SOURCE MOVEMENT   # a whole work from a manifest
 ```
+
+`omrpipe work` runs a movement of a larger work (a full score of many pages, several
+editions) through the same stages from a manifest that names the parts and, per
+source, the staffs of every system: `pages`, `propose`, `job`, `bars`, `truth`,
+`score` (`omrpipe/work.py` has the format). First use: Vivaldi's Gloria,
+`../partitur/vivaldi/gloria-d/` (README there: movement 1, choir, two born-digital
+editions as the truth, two scans scored against it).
 
 ## Tests
 
