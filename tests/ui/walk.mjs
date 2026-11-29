@@ -273,7 +273,7 @@ async function verdict(id, rv) {
   let s = await state()
   check('verdict: every place has Right and Wrong, and none is given yet', await b.eval(`[...document.querySelectorAll('#items > li')].every(li => li.querySelectorAll('button[data-v][aria-pressed]').length === 2 && li.querySelector('input[data-note]'))`)
     && s.ok === 'false' && s.wrong === 'false' && !s.back && s.count === `0 of ${n} have your verdict.`, s)
-  check('verdict: it is said near the list that a run makes the list anew', (await text('#review')).includes('After “Run again” the list is made anew, so a verdict from before may then stand at another place.'))
+  check('verdict: it is said near the list that a verdict stays with its bar', (await text('#review')).includes('A verdict stays with its bar or text line when the job runs again.'))
   await b.eval(`(window.__li = ${q(li)}, true)`)
   await press(`${li} button[data-v=ok]`)
   await b.until(`${q(li + ' button[data-v=ok]')}.getAttribute('aria-pressed') === 'true'`, 'the answer to Right')
