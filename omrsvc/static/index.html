@@ -3,168 +3,655 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <title>omr-service</title>
+<link rel="icon" href="data:,">
 <style>
-:root { --bg:#fafaf7; --fg:#1d1d1b; --muted:#6b6b66; --line:#d9d8d0; --card:#fff; --accent:#2c5d8f; --warn:#a35300; --bad:#a3231d; --ok:#2e6b34; }
-@media (prefers-color-scheme: dark) { :root { --bg:#161615; --fg:#e9e8e3; --muted:#9c9b94; --line:#3a3936; --card:#1f1f1d; --accent:#8db8e3; --warn:#e0a35c; --bad:#ef8a84; --ok:#8fce96; } }
+:root { color-scheme: light dark; --bg:#fafaf7; --fg:#1d1d1b; --muted:#5f5f5a; --line:#cfcec5; --card:#fff; --accent:#2c5d8f; --on-accent:#fff; --warn:#8a4600; --bad:#a3231d; --ok:#2e6b34; --sel:#fff3c4; }
+@media (prefers-color-scheme: dark) { :root { --bg:#161615; --fg:#e9e8e3; --muted:#a3a29b; --line:#45443f; --card:#1f1f1d; --accent:#8db8e3; --on-accent:#10202f; --warn:#e0a35c; --bad:#ef8a84; --ok:#8fce96; --sel:#3d3310; } }
 * { box-sizing: border-box; }
-body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.45 system-ui, sans-serif; }
+body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.45 system-ui, sans-serif; overflow-wrap:anywhere; }
 main { max-width: 60rem; margin: 0 auto; padding: 1rem; }
-h1 { font-size:1.3rem; margin:.2rem 0 1rem; } h2 { font-size:1.05rem; margin:1.4rem 0 .5rem; }
+h1 { font-size:1.3rem; margin:.2rem 0 1rem; } h2 { font-size:1.1rem; margin:1.6rem 0 .5rem; } h3 { font-size:1rem; margin:1rem 0 .4rem; }
+h1 a { text-decoration:none; color:inherit; } #who { font-size:.9rem; font-weight:400; color:var(--muted); }
+p { margin:.5rem 0; } ul, ol { margin:.4rem 0; padding-left:1.2rem; }
 a { color:var(--accent); } .muted { color:var(--muted); } .bad { color:var(--bad); } .ok { color:var(--ok); } .warn { color:var(--warn); }
-button, input, select { font:inherit; color:inherit; background:var(--card); border:1px solid var(--line); border-radius:.35rem; padding:.35rem .6rem; }
-button { cursor:pointer; } button.primary { background:var(--accent); color:var(--bg); border-color:var(--accent); }
-button:disabled { opacity:.5; cursor:default; }
+small { font-size:.85rem; } code { font-size:.9em; }
+button, input, select { font:inherit; color:inherit; background:var(--card); border:1px solid var(--line); border-radius:.35rem; padding:.45rem .7rem; max-width:100%; }
+button { cursor:pointer; } button.primary { background:var(--accent); color:var(--on-accent); border-color:var(--accent); }
+button.link { border:0; background:none; padding:.2rem; color:var(--accent); text-decoration:underline; }
+button:disabled, input:disabled, select:disabled { opacity:.55; cursor:default; }
+:focus-visible { outline:3px solid var(--accent); outline-offset:2px; } [tabindex="-1"]:focus { outline:none; }
+label { display:block; margin:.5rem 0 .15rem; color:var(--muted); font-size:.9rem; }
+label.check { display:flex; gap:.45rem; align-items:center; color:inherit; font-size:1rem; margin:0; }
+input[type=text], input[type=password], select { display:block; width:100%; max-width:28rem; font-size:1rem; color:var(--fg); }
+input[type=checkbox] { width:1.15rem; height:1.15rem; margin:0; flex:none; }
+input[type=file] { width:100%; }
 .card { background:var(--card); border:1px solid var(--line); border-radius:.5rem; padding:.7rem .9rem; margin:.5rem 0; }
-.row { display:flex; gap:.6rem; flex-wrap:wrap; align-items:center; }
-.grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap:.6rem; }
-.drop { border:2px dashed var(--line); border-radius:.5rem; padding:1.2rem; text-align:center; color:var(--muted); }
-.drop.over { border-color:var(--accent); color:var(--fg); }
-table { border-collapse:collapse; width:100%; } th, td { text-align:left; padding:.3rem .5rem; border-bottom:1px solid var(--line); vertical-align:top; }
+.row { display:flex; gap:.6rem; flex-wrap:wrap; align-items:center; } .row.end { align-items:flex-end; } .grow { flex:1 1 12rem; min-width:0; }
+.grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap:.6rem; } .grid .card { margin:0; }
+.drop { border:2px dashed var(--line); border-radius:.5rem; padding:.8rem; margin:.6rem 0; }
+.drop.over { border-color:var(--accent); background:var(--sel); }
+table { border-collapse:collapse; width:100%; } th, td { text-align:left; padding:.45rem .5rem; border-bottom:1px solid var(--line); vertical-align:top; }
 th { font-weight:600; color:var(--muted); font-size:.9rem; }
-.wide { overflow-x:auto; } code { font-size:.9em; } label { display:block; margin:.4rem 0 .1rem; color:var(--muted); font-size:.9rem; }
-input[type=text], input[type=password] { width:100%; max-width:28rem; }
+summary { cursor:pointer; font-weight:600; padding:.2rem 0; }
+#msg, #state { min-height:1.5rem; }
+/* progress: one fixed box per stage, so nothing moves while the job runs */
+.stages { list-style:none; padding:0; display:grid; grid-template-columns: repeat(auto-fill, minmax(5rem, 1fr)); gap:.4rem; }
+.stages li { border:1px solid var(--line); border-radius:.35rem; padding:.3rem .45rem; background:var(--card); height:3.2rem; overflow:hidden; white-space:nowrap; }
+.stages li b { display:block; font-size:.9rem; font-weight:600; } .stages li span { font-size:.85rem; color:var(--muted); }
+.stages li.running { border-color:var(--accent); } .stages li.running span { color:var(--fg); }
+.stages li.done span { color:var(--ok); } .stages li.failed span { color:var(--bad); }
+.stale { opacity:.5; }
+/* the page with what was found on it; the photo is light in both colour schemes */
+figure { margin:.8rem 0; } figcaption { margin-bottom:.4rem; }
+.sheet { position:relative; width:100%; background:#e4e2da; border:1px solid var(--line); color:#1d1d1b; }
+.sheet img, .sheet svg { position:absolute; inset:0; width:100%; height:100%; display:block; }
+.sheet .none { position:absolute; inset:auto 0 0 0; margin:0; padding:.3rem .5rem; font-size:.85rem; background:#fffc; }
+.c0 { --c:#0072b2; } .c1 { --c:#d55e00; } .c2 { --c:#009e73; } .c3 { --c:#cc79a7; } .c4 { --c:#e69f00; } .c5 { --c:#56b4e9; } .cx { --c:#6b6b66; }
+svg .staff { fill:var(--c); fill-opacity:.25; stroke:var(--c); stroke-width:1.5; vector-effect:non-scaling-stroke; }
+svg .sys { stroke:#1d1d1b; stroke-width:2; vector-effect:non-scaling-stroke; fill:none; }
+svg .change { stroke:#b34700; stroke-width:3; stroke-dasharray:9 6; vector-effect:non-scaling-stroke; }
+svg .doubt { fill:#b34700; fill-opacity:0; stroke:#b34700; stroke-width:1.5; stroke-dasharray:4 3; vector-effect:non-scaling-stroke; cursor:pointer; pointer-events:all; }
+svg .doubt:hover { fill-opacity:.2; }
+svg .hl { fill:#ffd400; fill-opacity:.2; stroke:#1d1d1b; stroke-width:5; vector-effect:non-scaling-stroke; pointer-events:none; }
+svg .hl2 { fill:none; stroke:#ffd400; stroke-width:2; vector-effect:non-scaling-stroke; pointer-events:none; }
+.tag { position:absolute; font-size:.72rem; line-height:1; padding:.18rem .3rem; border-radius:.25rem; white-space:nowrap; pointer-events:none; font-weight:600; }
+.tag.sysno { background:#1d1d1b; color:#fff; border:1px solid #fff; transform:translateY(-50%); }
+.tag.part { background:#fff; color:#1d1d1b; border:2px solid var(--c); transform:translateY(-50%); }
+.tag.part.guess { border-style:dashed; }
+.tag.change { background:#b34700; color:#fff; left:50%; transform:translate(-50%, -50%); }
+.sheet .chip { position:absolute; z-index:2; font-size:.85rem; padding:.3rem .5rem; background:#1d1d1b; color:#fff; border-color:#ffd400; max-width:90%; text-align:left; }
+.swatch { display:inline-block; width:.9rem; height:.9rem; border-radius:.2rem; background:var(--c); vertical-align:-.1rem; margin-right:.25rem; }
+.legend { list-style:none; padding:0; display:flex; flex-wrap:wrap; gap:.2rem 1rem; font-size:.9rem; }
+.key { display:inline-block; width:1.6rem; height:0; border-top:3px dashed #b34700; vertical-align:.25rem; margin-right:.3rem; }
+.key.box { height:.9rem; border:1.5px dashed #b34700; vertical-align:-.1rem; }
+fieldset { border:1px solid var(--line); border-radius:.4rem; margin:.6rem 0; padding:.4rem .7rem .7rem; min-width:0; } legend { font-weight:600; padding:0 .3rem; }
+/* the list */
+.items { list-style:none; padding:0; } .items > li { border:1px solid var(--line); border-radius:.5rem; background:var(--card); padding:.6rem .8rem; margin:.5rem 0; }
+.items > li.sel { background:var(--sel); border-color:var(--fg); }
+.items .why { margin:.3rem 0; } .items .why li { margin:.3rem 0; } .items .why small { display:block; }
+.items img { display:block; max-width:100%; height:auto; margin:.4rem 0; border:1px solid var(--line); background:#e4e2da; }
+.filters select { max-width:14rem; }
 footer { margin:2rem 0 1rem; color:var(--muted); font-size:.85rem; }
+@media (pointer: coarse) { button, select, input[type=text], input[type=password] { min-height:2.75rem; } }
 </style>
 </head>
 <body>
 <main>
-<h1><a href="#/" style="text-decoration:none;color:inherit">omr-service</a> <span id="who" class="muted" style="font-size:.9rem;font-weight:400"></span></h1>
+<h1><a href="#/">omr-service</a> <span id="who"></span></h1>
 <div id="app"></div>
 <footer id="foot"></footer>
 </main>
 <script>
 "use strict";
 const $ = (s, el = document) => el.querySelector(s);
-const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-let info = null, poll = 0;
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const app = $("#app");
+const ACTIVE = ["queued", "running"], OVER = ["done", "failed", "skipped"];
+const QUIET = ["vote.unverified", "vote.single_reading", "e11.unsure"];   // not a sign of doubt on their own
+const STAGE = { pdf: "take the pages out of the PDF", ingest: "prepare the images", read: "read the notes", text: "read the words",
+  second: "read the notes a second time", assemble: "build the score", check: "compare the bars with the page",
+  engrave: "engrave the score", review: "write the list" };
+const SHORT = { pdf: "PDF", ingest: "Prepare", read: "Read", text: "Words", second: "Second", assemble: "Build", check: "Check",
+  engrave: "Engrave", review: "List" };
+const FILES = { "score.pdf": "PDF", "voices.pdf": "PDF, voices as written by hand", "voices.ly": "LilyPond, one variable per voice", "score.ly": "LilyPond, converted", "score.musicxml": "MusicXML", "result.zip": "Everything (zip)" };
+const WHY = {
+  "homr.head_shared": "Two voices share one notehead here.",
+  "homr.head_none": "The reader found no notehead for this note.",
+  "homr.pitch_off_head": "The pitch that was read does not sit on the notehead.",
+  "homr.pitch_unsure": "The reader was not sure of the pitch.",
+  "homr.rhythm_unsure": "The reader was not sure of the length.",
+  "e11.missed_note": "The detector sees a notehead that was not read.",
+  "e11.phantom_note": "A note was read where the detector sees no notehead.",
+  "e11.missing_acc": "The pitch needs an accidental, but the detector sees none.",
+  "e11.unread_acc": "The detector sees an accidental that was not read.",
+  "e11.pitch_step": "The notehead sits one step away from the pitch that was read.",
+  "e11.pitch_clef": "The notehead sits far from the pitch that was read. The clef or the octave may be wrong.",
+  "e11.unsure": "The detector was not sure itself.",
+  "vote.single_reading": "One reader only. The detector compared its notes with the page.",
+  "vote.unverified": "One reader only. Nothing checked this bar.",
+  "asm.shared_notehead": "A note that one voice had alone was given to both voices.",
+  "layout.staff_count_changes": "The number of staffs changes here. Which staff is which part is a guess.",
+  "layout.barcount_mismatch": "The parts have different numbers of bars here.",
+  "attr.time_uncertain": "The time signature is not certain.",
+  "image.unreadable": "This upload could not be read as an image.",
+};
+let info = null;
+let V = {};          // the view on screen; a new view ends the old one's requests and timers
 
-async function api(method, path, body, raw) {
-  const opt = { method, headers: {} };
+async function api(method, path, body, view, raw) {
+  const opt = { method, headers: {}, signal: view && view.abort ? view.abort.signal : undefined };
   if (raw) opt.body = body;
   else if (body !== undefined) { opt.body = JSON.stringify(body); opt.headers["Content-Type"] = "application/json"; }
   const r = await fetch(path, opt);
   const text = await r.text();
   let data; try { data = JSON.parse(text); } catch { data = { error: text.slice(0, 200) }; }
-  if (!r.ok) { const e = new Error(data.error || r.statusText); e.status = r.status; throw e; }
+  if (!r.ok) { const e = new Error(data.error || r.statusText || `error ${r.status}`); e.status = r.status; throw e; }
   return data;
 }
 
+function open(view) {
+  if (V.abort) V.abort.abort();
+  clearTimeout(V.timer);
+  V = view;
+  V.abort = new AbortController();
+  return V;
+}
+
+// An error of a view that is still on screen: say it. A lost session goes back to the sign-in form.
+function fail(v, e) {
+  if (v !== V || e.name === "AbortError") return;
+  if (e.status === 401) return login("Please sign in again.");
+  const text = e instanceof TypeError ? "The service does not answer. Try again in a moment." : e.message;
+  const m = $("#msg");
+  if (m) { m.className = "bad"; m.textContent = text; } else app.innerHTML = `<p class="bad" role="alert">${esc(text)}</p>`;
+}
+
+function head(title) {
+  document.title = title ? `${title} – omr-service` : "omr-service";
+  const top = $("#top");
+  if (top) top.focus({ preventScroll: true });
+  scrollTo(0, 0);
+}
+
 async function boot() {
-  try { info = await api("GET", "/v1/info"); } catch (e) { if (e.status === 401) return login(); throw e; }
-  $("#who").innerHTML = `${esc(info.user)} · <a href="#" id="out">sign out</a>`;
-  $("#out").onclick = async ev => { ev.preventDefault(); await api("POST", "/logout", {}); location.reload(); };
-  $("#foot").innerHTML = `omr-service ${esc(info.version)}` + (info.source ? ` · <a href="${esc(info.source)}">source</a> (AGPL-3.0-or-later)` : "");
-  window.onhashchange = route; route();
+  try { info = await api("GET", "/v1/info"); }
+  catch (e) {
+    if (e.status === 401) return login();
+    app.innerHTML = `<p class="bad" role="alert">The service does not answer. Load the page again in a moment.</p>`;
+    return;
+  }
+  $("#who").innerHTML = `${esc(info.user)} · <button class="link" id="out">Sign out</button>`;
+  $("#out").onclick = async () => { try { await api("POST", "/logout"); } finally { location.hash = "#/"; login(); } };
+  $("#foot").innerHTML = `omr-service ${esc(info.version)}` + (info.source ? ` · <a href="${esc(info.source)}">Source</a> (AGPL-3.0-or-later)` : "");
+  window.onhashchange = route;
+  route();
 }
 
 function login(msg) {
-  $("#app").innerHTML = `<div class="card"><form id="f"><label for="t">Access token</label>
-    <input id="t" type="password" autocomplete="current-password" autofocus>
-    <p><button class="primary">Sign in</button> <span class="bad">${esc(msg || "")}</span></p></form></div>`;
-  $("#f").onsubmit = async ev => { ev.preventDefault();
-    try { await api("POST", "/login", { token: $("#t").value }); boot(); } catch (e) { login(e.message); } };
+  open({});
+  window.onhashchange = null;
+  $("#who").textContent = "";
+  app.innerHTML = `<h2 id="top">Sign in</h2><form id="f" class="card"><label for="t">Access token</label>
+    <input id="t" type="password" autocomplete="current-password" required aria-describedby="terr">
+    <p class="row"><button class="primary">Sign in</button> <span id="terr" class="bad" role="alert">${esc(msg || "")}</span></p></form>`;
+  document.title = "Sign in – omr-service";
+  $("#t").focus();
+  $("#f").onsubmit = async ev => {
+    ev.preventDefault();
+    try { await api("POST", "/login", { token: $("#t").value }); }
+    catch (e) {
+      $("#terr").textContent = e.status === 401 ? "This token is not known." : "The service does not answer. Try again in a moment.";
+      $("#t").focus(); $("#t").select();
+      return;
+    }
+    boot();
+  };
 }
 
 function route() {
-  poll++;
-  const m = location.hash.match(/^#\/job\/(\d+)/);
-  return m ? job(+m[1]) : list();
+  const m = location.hash.match(/^#\/job\/(\d+)$/);
+  const v = open({ id: m ? +m[1] : null });
+  (m ? jobView(v) : listView(v)).catch(e => fail(v, e));
 }
 
-async function list() {
-  const { jobs } = await api("GET", "/v1/jobs");
-  $("#app").innerHTML = `<div class="card"><form id="new" class="row">
-      <input id="title" type="text" placeholder="Title of the piece (optional)" style="flex:1;min-width:12rem">
-      <button class="primary">New job</button></form></div>
-    <h2>Your jobs</h2>` + (jobs.length ? `<div class="wide"><table><tr><th>#</th><th>Title</th><th>State</th></tr>` +
-      jobs.map(j => `<tr><td><a href="#/job/${j.id}">${j.id}</a></td><td>${esc(j.options.title) || '<span class="muted">untitled</span>'}</td>
-        <td>${state(j)}</td></tr>`).join("") + `</table></div>` : `<p class="muted">None yet.</p>`);
-  $("#new").onsubmit = async ev => { ev.preventDefault();
-    const r = await api("POST", "/v1/jobs", { title: $("#title").value }); location.hash = `#/job/${r.id}`; };
+// ---- the list of jobs ---------------------------------------------------------
+const cap = s => s ? s[0].toUpperCase() + s.slice(1) : "";
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+function stateText(j) {
+  const running = (j.stages || []).find(s => s.state === "running");
+  return j.state === "failed" ? `<b class="bad">Failed.</b> ${esc(cap(j.error))}`
+    : j.state === "done" ? `<b class="ok">Done.</b>` + (j.warnings ? ` <span class="warn">${plural(j.warnings, "problem")} on the way. See the list.</span>` : "")
+    : j.state === "running" ? `<b>Running.</b>` + (running ? ` Now: ${esc(STAGE[running.name] || running.name)}.` : "")
+    : j.state === "queued" ? `<b>Waiting</b> for a free place.`
+    : j.state === "new" ? `<b>New.</b> Not started yet.`
+    : `<b>${esc(cap(j.state))}.</b>`;
 }
 
-const state = j => j.state === "failed" ? `<span class="bad">failed</span> ${esc(j.error)}`
-  : j.state === "done" ? `<span class="ok">done</span>` + (j.warnings ? ` <span class="warn">with ${j.warnings} problem(s), see the list</span>` : "")
-  : esc(j.state);
+async function listView(v) {
+  let { jobs } = await api("GET", "/v1/jobs", undefined, v);
+  if (v !== V) return;
+  const rows = () => jobs.map(j => `<tr><td>${j.id}</td><td><a href="#/job/${j.id}">${esc(j.options.title) || "Untitled"}</a></td>
+    <td id="st-${j.id}">${stateText(j)}</td></tr>`).join("");
+  app.innerHTML = `<h2 id="top" tabindex="-1">New job</h2>
+    <form id="new" class="card row end"><div class="grow"><label for="title">Title of the piece (optional)</label>
+      <input id="title" type="text" maxlength="200"></div><button class="primary">New job</button></form>
+    <p id="msg" role="status"></p>
+    <h2>Your jobs</h2>` + (jobs.length ? `<table><thead><tr><th scope="col">No.</th><th scope="col">Title</th><th scope="col">State</th></tr></thead>
+      <tbody id="rows">${rows()}</tbody></table>` : `<p class="muted">None yet.</p>`);
+  head("Jobs");
+  $("#new").onsubmit = async ev => {
+    ev.preventDefault();
+    try { const r = await api("POST", "/v1/jobs", { title: $("#title").value }, v); location.hash = `#/job/${r.id}`; } catch (e) { fail(v, e); }
+  };
+  // while a job runs, look again now and then; only the cells that changed are touched
+  const again = async () => {
+    try {
+      const now = (await api("GET", "/v1/jobs", undefined, v)).jobs;
+      if (v !== V) return;
+      const same = now.length === jobs.length && now.every((j, i) => j.id === jobs[i].id);
+      jobs = now;
+      if (!same) { if ($("#rows")) $("#rows").innerHTML = rows(); else return route(); }
+      else for (const j of jobs) { const td = $(`#st-${j.id}`), h = stateText(j); if (td.dataset.h !== h) { td.innerHTML = h; td.dataset.h = h; } }
+    } catch (e) { if (e.status === 401) return fail(v, e); }
+    if (v === V && jobs.some(j => ACTIVE.includes(j.state))) v.timer = setTimeout(again, 4000);
+  };
+  if (jobs.some(j => ACTIVE.includes(j.state))) v.timer = setTimeout(again, 4000);
+}
 
-async function job(id) {
-  const mine = poll;
+// ---- one job ------------------------------------------------------------------
+async function jobView(v) {
   let j;
-  try { j = await api("GET", `/v1/jobs/${id}`); } catch (e) { $("#app").innerHTML = `<p class="bad">${esc(e.message)}</p>`; return; }
-  await render(j);
-  while (mine === poll && (j.state === "queued" || j.state === "running")) {
-    try { j = await api("GET", `/v1/jobs/${id}?wait=30&version=${j.version}`); } catch { await new Promise(r => setTimeout(r, 2000)); continue; }
-    if (mine === poll) await render(j);
+  try { j = await api("GET", `/v1/jobs/${v.id}`, undefined, v); }
+  catch (e) {
+    if (e.status !== 404) throw e;
+    app.innerHTML = `<p><a href="#/">← All jobs</a></p><h2 id="top" tabindex="-1">Job ${v.id}</h2><p class="bad">There is no such job.</p>`;
+    return head(`Job ${v.id}`);
   }
-}
+  if (v !== V) return;
+  const o = j.options;
+  app.innerHTML = `<p><a href="#/">← All jobs</a></p>
+    <h2 id="top" tabindex="-1">Job ${j.id}</h2>
+    <p id="state" role="status"></p>
+    <ol id="stages" class="stages" aria-label="Steps"></ol>
+    <ul id="errs" class="bad" hidden></ul>
+    <details id="setup" class="card"${j.state === "new" ? " open" : ""}><summary>Photos and settings</summary>
+      <div id="pages" class="grid"></div>
+      <div class="drop" id="drop"><label for="pick">Add photos or scans, one per page and in order, or one PDF. You can also drop them here.</label>
+        <input type="file" id="pick" accept="image/*,application/pdf" multiple></div>
+      <label for="title">Title</label><input id="title" type="text" maxlength="200" value="${esc(o.title)}">
+      <label for="layout">Layout</label><select id="layout">
+        <option value="asis"${o.layout === "asis" ? " selected" : ""}>As the reader sees it</option>
+        <option value="choir"${o.layout === "choir" ? " selected" : ""}>Choir: one part per staff, two voices on each</option></select>
+      <label for="names">Part names, top to bottom, with commas between (optional)</label>
+      <input id="names" type="text" value="${esc((o.part_names || []).join(", "))}">
+    </details>
+    <p class="row"><button class="primary" id="start">Start</button> <button id="del">Delete</button></p>
+    <p id="msg" role="status"></p>
+    <section id="result" hidden></section>
+    <section id="found" hidden></section>
+    <section id="review" hidden></section>`;
+  head(`Job ${j.id}`);
+  const say = (text, bad) => { const m = $("#msg"); m.className = bad ? "bad" : ""; m.textContent = text; };
+  const again = async () => { apply(v, await api("GET", `/v1/jobs/${v.id}`, undefined, v)); watch(v); };
 
-async function render(j) {
-  const busy = j.state === "queued" || j.state === "running";
-  const pages = {};
-  for (const t of j.takes) (pages[t.page] ||= []).push(t);
-  const nums = Object.keys(pages).map(Number).sort((a, b) => a - b);
-  const next = nums.length ? Math.max(...nums) + 1 : 1;
-  let h = `<p><a href="#/">← all jobs</a></p><h2>Job ${j.id}: ${state(j)}</h2>`;
-  h += `<div class="card"><label for="title">Title</label><input id="title" type="text" value="${esc(j.options.title)}" ${busy ? "disabled" : ""}>
-    <label for="layout">Layout</label><select id="layout" ${busy ? "disabled" : ""}>
-      <option value="asis"${j.options.layout === "asis" ? " selected" : ""}>as the engine reads it</option>
-      <option value="choir"${j.options.layout === "choir" ? " selected" : ""}>choir: one part per staff, two complete voices on each</option></select>
-    <label for="names">Part names, top to bottom, separated by commas (optional)</label>
-    <input id="names" type="text" value="${esc(j.options.part_names.join(", "))}" ${busy ? "disabled" : ""}></div>`;
-  h += `<h2>Pages</h2><div class="grid">` + nums.map(p => `<div class="card"><b>Page ${p}</b>
-      <div class="muted">${pages[p].length} photo(s), ${pages[p].map(t => (t.size / 2 ** 20).toFixed(1) + " MB").join(", ")}</div>
-      ${busy || pages[p].length >= info.limits.takes_per_page ? "" : `<label>Another photo of this page <input type="file" accept="image/*" data-page="${p}" data-take="${pages[p].length + 1}"></label>`}
-    </div>`).join("") + `</div>`;
-  if (!busy) h += `<div class="drop" id="drop">Drop photos or scans here (one per page, in order), or a PDF.<br>
-      <input type="file" id="pick" accept="image/*,application/pdf" multiple></div>`;
-  h += `<p class="row"><button class="primary" id="start" ${busy || !(nums.length || j.stages.length) ? "disabled" : ""}>${j.state === "new" ? "Start" : "Run again"}</button>
-      <button id="del">${busy ? "Cancel and delete" : "Delete"}</button> <span id="msg" class="bad"></span></p>`;
-  if (j.stages.length) h += `<h2>Progress</h2><div class="wide"><table><tr><th>Stage</th><th>State</th><th></th></tr>` +
-    j.stages.map(s => `<tr><td>${esc(s.name)}</td><td class="${s.state === "failed" ? "bad" : s.state === "done" ? "ok" : ""}">${esc(s.state)}${s.total > 1 ? ` ${s.done}/${s.total}` : ""}</td>
-      <td class="bad">${esc(s.error)}</td></tr>`).join("") + `</table></div>`;
-  if (j.outputs.length) {
-    const names = { "score.pdf": "PDF", "score.ly": "LilyPond", "score.musicxml": "MusicXML", "result.zip": "everything (zip)" };
-    h += `<h2>Result</h2><p class="row">` + Object.keys(names).filter(f => j.outputs.includes(f))
-      .map(f => `<a href="/v1/jobs/${j.id}/${f}">${names[f]}</a>`).join(" · ") + `</p><div id="review"></div>`;
-  }
-  $("#app").innerHTML = h;
-  const say = t => { $("#msg").textContent = t; };
-  const options = () => ({ title: $("#title").value, layout: $("#layout").value,
-    part_names: $("#names").value.split(",").map(s => s.trim()).filter(Boolean) });
   async function send(files, page, take) {
+    if (!files.length || v.sending) return;
+    v.sending = true; lock(v);
+    let sent = 0, pdf = false;
     try {
       for (const f of files) {
-        say(`uploading ${f.name} …`);
-        if (f.type === "application/pdf" || /\.pdf$/i.test(f.name)) await api("PUT", `/v1/jobs/${j.id}/pdf`, f, true);
-        else { await api("PUT", `/v1/jobs/${j.id}/pages/${page}/takes/${take}`, f, true); if (take === 1) page++; }
+        const isPdf = f.type === "application/pdf" || /\.pdf$/i.test(f.name);
+        const limit = isPdf ? info.limits.pdf_mb : info.limits.image_mb;
+        if (f.size > limit * 2 ** 20) throw new Error(`${f.name} has ${Math.ceil(f.size / 2 ** 20)} MB. The limit is ${limit} MB.`);
+        say(`Sending ${f.name} (${sent + 1} of ${files.length}) …`);
+        try {
+          if (isPdf) { await api("PUT", `/v1/jobs/${v.id}/pdf`, f, v, true); pdf = true; }
+          else { await api("PUT", `/v1/jobs/${v.id}/pages/${page}/takes/${take}`, f, v, true); if (take === 1) page++; }
+        } catch (e) { if (e.status === 401 || e.name === "AbortError") throw e; throw new Error(`${f.name}: ${e.message}`); }
+        sent++;
       }
-      route();
-    } catch (e) { say(e.message); }
+      say(pdf ? "The PDF is here. Its pages show after Start." : `${plural(sent, "file")} added.`);
+    } catch (e) { fail(v, e); }
+    v.sending = false;
+    $("#pick").value = "";
+    try { apply(v, await api("GET", `/v1/jobs/${v.id}`, undefined, v)); } catch (e) { fail(v, e); }
   }
-  if ($("#drop")) {
-    const d = $("#drop");
-    d.ondragover = ev => { ev.preventDefault(); d.classList.add("over"); };
-    d.ondragleave = () => d.classList.remove("over");
-    d.ondrop = ev => { ev.preventDefault(); d.classList.remove("over"); send([...ev.dataTransfer.files].sort((a, b) => a.name.localeCompare(b.name)), next, 1); };
-    $("#pick").onchange = ev => send([...ev.target.files].sort((a, b) => a.name.localeCompare(b.name)), next, 1);
-  }
-  for (const inp of document.querySelectorAll("input[data-page]")) inp.onchange = ev => send([...ev.target.files], +inp.dataset.page, +inp.dataset.take);
-  $("#start").onclick = async () => { try { await api("PUT", `/v1/jobs/${j.id}/options`, options()); await api("POST", `/v1/jobs/${j.id}/start`); route(); } catch (e) { say(e.message); } };
-  $("#del").onclick = async () => { if (!confirm("Delete this job and its files?")) return; await api("DELETE", `/v1/jobs/${j.id}`); location.hash = "#/"; };
-  if ($("#review") && j.outputs.includes("review.json")) {
-    const r = await api("GET", `/v1/jobs/${j.id}/review.json`);
-    const other = r.items.filter(i => !i.reasons.some(x => x.code === "vote.unverified"));
-    const rows = r.items.slice(0, 400).map(i => `<tr><td>${esc(i.id)}</td><td>${esc(i.part_name || i.part || "")}</td><td>${i.bar ?? ""}</td><td>${i.page ?? ""}</td>
-      <td>${i.reasons.map(x => `<code>${esc(x.code)}</code> ${x.note ? esc(x.note) + ": " : ""}${esc(x.detail || "")}`).join("<br>")}
-        ${i.crop ? `<br><img loading="lazy" src="/v1/jobs/${j.id}/${esc(i.crop)}" alt="the bar on the page" style="max-width:100%;margin-top:.3rem;border:1px solid var(--line)">` : ""}</td>
-      <td><code>${esc(i.winner || "")}</code></td></tr>`).join("");
-    $("#review").innerHTML = `<p>${esc(r.summary.sentence)}</p>
-      <p class="muted">Not read at all: ${esc(r.summary.not_read.join(", "))}.</p>
-      <h2>To double-check (${r.items.length}${other.length ? `, ${other.length} beyond “unverified”` : ""})</h2>
-      <div class="wide"><table><tr><th>Id</th><th>Part</th><th>Bar</th><th>Page</th><th>Why, and the place on the page</th><th>Reading (beat:pitch/quarters)</th></tr>${rows}</table></div>`;
-  }
+  const byName = list => [...list].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+  const nextPage = () => Math.max(0, ...v.j.takes.map(t => t.page)) + 1;
+  const d = $("#drop");
+  d.ondragover = ev => { ev.preventDefault(); d.classList.add("over"); };
+  d.ondragleave = () => d.classList.remove("over");
+  d.ondrop = ev => { ev.preventDefault(); d.classList.remove("over"); if (!busy(v.j)) send(byName(ev.dataTransfer.files), nextPage(), 1); };
+  $("#pick").onchange = ev => send(byName(ev.target.files), nextPage(), 1);
+  $("#pages").onchange = ev => { const i = ev.target; if (i.dataset.page) send([...i.files], +i.dataset.page, +i.dataset.take); };
+  $("#start").onclick = async () => {
+    say("");
+    try {
+      await api("PUT", `/v1/jobs/${v.id}/options`, { title: $("#title").value, layout: $("#layout").value,
+        part_names: $("#names").value.split(",").map(s => s.trim()).filter(Boolean) }, v);
+      await api("POST", `/v1/jobs/${v.id}/start`, undefined, v);
+      await again();
+    } catch (e) { fail(v, e.status === 409 && !v.j.takes.length ? new Error("Add a photo, a scan or a PDF first.") : e); }
+  };
+  $("#del").onclick = async () => {
+    if (!confirm(busy(v.j) ? "Stop this job and delete it with its files?" : "Delete this job and its files?")) return;
+    say("Deleting …");
+    try { await api("DELETE", `/v1/jobs/${v.id}`); location.hash = "#/"; } catch (e) { fail(v, e); }
+  };
+  // the page drawing and the list answer to clicks wherever their content is rebuilt
+  $("#found").onclick = ev => {
+    const box = ev.target.closest("[data-id]"), back = ev.target.closest("#back"), guess = ev.target.closest("[data-guess]");
+    if (box) show(v, box.dataset.id);
+    else if (back) toItem(v, back.dataset.item);
+    else if (guess) saveJoins(v, again, guess.dataset.guess);
+  };
+  $("#found").onsubmit = ev => { ev.preventDefault(); saveJoins(v, again); };
+  $("#review").onclick = ev => {
+    const b = ev.target.closest("button[data-show]");
+    if (b) show(v, b.dataset.show);
+    else if (ev.target.closest("#more")) { v.limit += 200; fillItems(v); }
+  };
+  $("#review").onchange = () => {
+    v.f = { part: $("#fpart").value, page: $("#fpage").value, doubt: $("#fdoubt").checked };
+    v.limit = 200; fillItems(v);
+  };
+  apply(v, j);
+  watch(v);
 }
+
+const busy = j => ACTIVE.includes(j.state);
+function lock(v) {
+  const off = busy(v.j) || !!v.sending;
+  for (const el of $$("#setup input, #setup select, #joins select, #joins button")) el.disabled = off;
+  $("#start").disabled = off;
+}
+
+// Long-poll while the job runs. Only what changed is written into the page, so that
+// nothing moves and the keyboard focus stays where it is.
+async function watch(v) {
+  if (v.watching) return;
+  v.watching = true;
+  try {
+    while (v === V && busy(v.j)) {
+      let j;
+      try { j = await api("GET", `/v1/jobs/${v.id}?wait=30&version=${v.j.version}`, undefined, v); }
+      catch (e) {
+        if (v !== V) return;
+        if (e.status === 401) return fail(v, e);
+        if (e.status === 404) { location.hash = "#/"; return; }
+        await new Promise(r => setTimeout(r, 2000));
+        continue;
+      }
+      if (v === V) apply(v, j);
+    }
+  } finally { v.watching = false; }
+}
+
+const put = (el, html) => { if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; return true; } return false; };
+const over = (j, name) => !busy(j) || j.stages.some(s => s.name === name && OVER.includes(s.state));
+
+function apply(v, j) {
+  v.j = j;
+  const b = busy(j);
+  put($("#top"), `Job ${j.id}${j.options.title ? ": " + esc(j.options.title) : ""}`);
+  put($("#state"), stateText(j));
+  // the steps are there from the beginning, so that nothing moves when the job starts
+  const st = $("#stages"), steps = j.stages.length ? j.stages : (info.stages || Object.keys(SHORT)).map(name => ({ name, state: "" }));
+  if (st.children.length !== steps.length) st.innerHTML = steps.map(() => `<li><b></b><span></span></li>`).join("");
+  steps.forEach((s, i) => {
+    const li = st.children[i], many = s.total > 1;
+    li.className = s.state;
+    li.title = cap(STAGE[s.name] || s.name);
+    li.firstChild.textContent = SHORT[s.name] || s.name;
+    li.lastChild.textContent = s.state === "running" && many ? `${s.done} of ${s.total}`
+      : s.state === "failed" && many ? `${s.total - s.done} failed` : s.state || "not yet";
+  });
+  const errs = j.stages.filter(s => s.error);
+  $("#errs").hidden = !errs.length;
+  put($("#errs"), errs.map(s => `<li>${esc(cap(STAGE[s.name] || s.name))}: ${esc(s.error)}</li>`).join(""));
+  $("#start").textContent = j.state === "new" ? "Start" : "Run again";
+  $("#del").textContent = b ? "Stop and delete" : "Delete";
+  // the pages and their photos
+  const pages = {};
+  for (const t of j.takes) (pages[t.page] ||= []).push(t);
+  put($("#pages"), Object.keys(pages).map(Number).sort((x, y) => x - y).map(p => {
+    const id = `more-${p}`, n = pages[p].length;
+    return `<div class="card"><b>Page ${p}</b> <span class="muted">${plural(n, "photo")}, ${pages[p].map(t => (t.size / 2 ** 20).toFixed(1) + " MB").join(" and ")}</span>
+      ${n >= info.limits.takes_per_page ? "" : `<label for="${id}">Another photo of this page</label>
+        <input type="file" id="${id}" accept="image/*" data-page="${p}" data-take="${n + 1}">`}</div>`;
+  }).join(""));
+  lock(v);
+  // results: asked for again only when something they depend on has changed
+  const takes = j.takes.map(t => t.sha256.slice(0, 12)).join();
+  const fkey = [takes, over(j, "ingest"), over(j, "read"), b, b ? "" : j.updated].join("|");
+  if (fkey !== v.fkey) { v.fkey = fkey; loadFound(v).catch(e => fail(v, e)); }
+  const rkey = b ? "busy" : [j.state, j.updated, j.outputs.join()].join("|");
+  if (rkey === v.rkey) return;
+  v.rkey = rkey;
+  for (const id of ["result", "review"]) { const s = $("#" + id); s.inert = b; s.classList.toggle("stale", b); }
+  if (!b) loadResult(v).catch(e => fail(v, e));
+}
+
+async function loadResult(v) {
+  const seq = v.rseq = (v.rseq || 0) + 1, out = v.j.outputs;
+  const review = out.includes("review.json") ? await api("GET", `/v1/jobs/${v.id}/review.json`, undefined, v) : null;
+  if (v !== V || seq !== v.rseq) return;          // a newer answer is on its way
+  const j = v.j;
+  v.review = review;
+  const link = f => `<a href="/v1/jobs/${j.id}/${esc(f)}">${esc(FILES[f] || f.replace(/^.*\./, ""))}</a>`;
+  const kinds = { pdf: "PDF", ly: "LilyPond", musicxml: "MusicXML" };
+  const pieces = {};
+  for (const f of out) { const m = f.match(/^piece-(\d+)\.(pdf|ly|musicxml)$/); if (m) (pieces[+m[1]] ||= []).push(`<a href="/v1/jobs/${j.id}/${f}">${kinds[m[2]]}</a>`); }
+  const files = Object.keys(FILES).filter(f => out.includes(f));
+  const res = $("#result");
+  res.hidden = !files.length && !review;
+  res.innerHTML = `<h2>Result</h2>` + (review ? `<p>${esc(review.summary.sentence)}</p>` : "")
+    + (files.length ? `<p>Get the score: ${files.map(link).join(" · ")}</p>` : `<p class="muted">There is no score.</p>`)
+    + Object.keys(pieces).sort((a, b) => a - b).map(n => `<p>Piece ${n} alone: ${pieces[n].join(" · ")}</p>`).join("")
+    + (review && (review.summary.not_read || []).length ? `<p class="muted">Not read at all: ${esc(review.summary.not_read.join(", "))}.</p>` : "");
+  const rev = $("#review");
+  rev.hidden = !review;
+  if (review) {
+    const items = review.items, pagesIn = [...new Set(items.map(i => i.page).filter(p => p != null))].sort((a, b) => a - b);
+    const doubt = items.filter(isDoubt).length;
+    v.f = { part: "", page: "", doubt: false }; v.limit = 200; v.sel = null;
+    rev.innerHTML = `<h2>To double-check</h2>
+      <p>${plural(items.length, "place")} in all. ${doubt} of them ${doubt === 1 ? "carries" : "carry"} a sign of doubt. Those come first.</p>
+      <div class="row end filters"><div><label for="fpart">Part</label><select id="fpart"><option value="">All parts</option>
+        ${(review.summary.parts || []).map((n, i) => `<option value="P${i + 1}">${i + 1}: ${esc(n)}</option>`).join("")}</select></div>
+        <div><label for="fpage">Page</label><select id="fpage"><option value="">All pages</option>
+        ${pagesIn.map(p => `<option value="${p}">Page ${p}</option>`).join("")}</select></div>
+        <label class="check"><input type="checkbox" id="fdoubt"> Only bars with a sign of doubt</label></div>
+      <p id="count" role="status" class="muted"></p>
+      <ol id="items" class="items"></ol><p id="morep"></p>`;
+    fillItems(v);
+  }
+  drawFound(v);          // the bars with a sign of doubt are drawn on the page
+}
+
+const isDoubt = i => i.reasons.some(r => !QUIET.includes(r.code));
+const matches = (v, i) => (!v.f.part || i.part === v.f.part) && (!v.f.page || String(i.page) === v.f.page) && (!v.f.doubt || (isDoubt(i) && i.kind === "bar"));
+const where = i => (i.bar != null ? `Bar ${i.bar}` : i.kind === "part" ? "Part" : "Page") + (i.piece ? ` (piece ${i.piece}, bar ${i.piece_bar})` : "");
+
+function fillItems(v) {
+  const j = v.j, all = v.review.items.filter(i => matches(v, i)), part = all.slice(0, v.limit);
+  const size = Object.fromEntries(((v.lay || {}).pages || []).map(p => [p.page, p]));
+  $("#items").innerHTML = part.map(i => {
+    const pg = size[i.page];
+    // the crop is the bar's box with 24 pixels around it; its size is said so that nothing moves when it loads
+    const dims = i.crop && i.bbox && pg && pg.width ? ` width="${Math.min(pg.width, i.bbox[2] + 24) - Math.max(0, i.bbox[0] - 24)}" height="${Math.min(pg.height, i.bbox[3] + 24) - Math.max(0, i.bbox[1] - 24)}"` : "";
+    return `<li id="it-${esc(i.id)}"${i.id === v.sel ? ' class="sel"' : ""}>
+      <div class="row"><strong>${where(i)}</strong>${i.part ? `<span>${esc(i.part_name || i.part)}</span>` : ""}
+        <span class="muted grow">${i.page != null ? `Page ${i.page} · ` : ""}${esc(i.id)}</span>
+        ${i.bbox && i.page != null ? `<button data-show="${esc(i.id)}">Show on page</button>` : ""}</div>
+      <ul class="why">${i.reasons.map(x => `<li>${esc(WHY[x.code] || x.detail || x.code)} <small class="muted"><code>${esc(x.code)}</code>${x.note ? " " + esc(x.note) : ""}${WHY[x.code] && x.detail ? " · " + esc(x.detail) : ""}</small></li>`).join("")}</ul>
+      ${i.crop ? `<img loading="lazy"${dims} src="/v1/jobs/${j.id}/${esc(i.crop)}" alt="${where(i)} as it is on the page">` : ""}
+      ${i.winner ? `<p><span class="muted">Read as</span> <code>${esc(i.winner)}</code></p>` : ""}</li>`;
+  }).join("");
+  const total = v.review.items.length;
+  $("#count").textContent = (all.length === total ? `All ${total} shown.` : `${all.length} of ${total} match.`)
+    + (part.length < all.length ? ` The first ${part.length} are shown.` : "")
+    + (all.some(i => i.winner) ? " Notes are written as beat:pitch/length, in quarters." : "");
+  $("#morep").innerHTML = part.length < all.length ? `<button id="more">Show ${Math.min(200, all.length - part.length)} more</button>` : "";
+}
+
+// ---- what was found on the pages -----------------------------------------------
+async function loadFound(v) {
+  const j = v.j;
+  if (!j.takes.length) { v.lay = null; $("#found").hidden = true; return; }
+  const seq = v.fseq = (v.fseq || 0) + 1;
+  const lay = await api("GET", `/v1/jobs/${j.id}/layout`, undefined, v);
+  if (v !== V || seq !== v.fseq) return;
+  const sig = l => JSON.stringify(l.pages.map(p => [p.page, p.take, p.width, p.height]));
+  // while a job runs again, the score of the last run stays on screen until the new one is there
+  if (busy(j) && v.lay && sig(v.lay) === sig(lay) && !lay.bars.length && v.lay.bars.length) return lock(v);
+  v.lay = lay;
+  drawFound(v);
+}
+
+const pct = (a, b) => (100 * a / b).toFixed(2) + "%";
+function geometry(p) {
+  // per system: its box, its staffs with their boxes
+  return p.systems.map(s => {
+    const staffs = s.staffs.map(t => {
+      const pts = t.top.concat(t.bottom), xs = pts.map(q => q[0]), ys = pts.map(q => q[1]);
+      return { ...t, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+    });
+    return { section: s.section, staffs, x0: Math.min(...staffs.map(t => t.x0)), x1: Math.max(...staffs.map(t => t.x1)),
+      y0: Math.min(...staffs.map(t => t.y0)), y1: Math.max(...staffs.map(t => t.y1)) };
+  }).filter(s => s.staffs.length);
+}
+
+function drawFound(v) {
+  const lay = v.lay, j = v.j, el = $("#found");
+  if (!lay || !lay.pages.some(p => p.width)) { el.hidden = true; return; }
+  el.hidden = false;
+  const takes = j.takes.map(t => t.sha256.slice(0, 12)).join();
+  const sig = JSON.stringify(lay.pages.map(p => [p.page, p.take, p.width, p.height])) + takes;
+  if (el.dataset.sig !== sig) {         // new pages or new photos: new pictures. Else only the drawing changes.
+    el.dataset.sig = sig;
+    el.innerHTML = `<h2>What was found on the page</h2><ul id="legend" class="legend"></ul>` + lay.pages.filter(p => p.width).map(p => `
+      <figure id="page-${p.page}"><figcaption></figcaption>
+        <div class="sheet" style="aspect-ratio:${p.width}/${p.height}">
+          ${p.preview ? `<img src="/v1/jobs/${j.id}/${esc(p.preview)}?v=${takes}" alt="Photo of page ${p.page}" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><p class="none" hidden>The photo cannot be shown here.</p>` : ""}
+          <div class="over"></div></div>
+        <details><summary>The same as text</summary><ol class="text"></ol></details></figure>`).join("") + `<div id="joinbox"></div>`;
+  }
+  const names = lay.parts, doubts = v.review && !busy(j) ? v.review.items.filter(i => i.kind === "bar" && i.bbox && isDoubt(i)) : [];
+  const partOf = {}, first = {}, last = {};
+  for (const b of lay.bars) {
+    const k = `${b.page}/${b.system}`;
+    partOf[`${k}/${b.staff}`] = b.part;
+    first[k] = Math.min(first[k] ?? b.bar, b.bar); last[k] = Math.max(last[k] ?? b.bar, b.bar);
+  }
+  const joins = [...lay.joins].sort((a, b) => a.bar - b.bar);
+  let before = null;                    // the number of staffs of the system before
+  for (const p of lay.pages.filter(q => q.width)) {
+    const fig = $(`#page-${p.page}`), W = p.width, H = p.height, systems = geometry(p);
+    let svg = "", tags = "", text = "";
+    systems.forEach((s, n) => {
+      const k = `${p.page}/${n}`, sp = (s.staffs[0].y1 - s.staffs[0].y0) / 4 || 20, bx = Math.max(2, s.x0 - sp);
+      const join = joins.filter(q => first[k] != null && q.bar <= first[k]).pop();
+      const guess = !!join && join.source === "guess";
+      if (before !== null && before !== s.staffs.length) {
+        const prev = systems[n - 1], y = prev ? (prev.y1 + s.y0) / 2 : Math.max(sp, s.y0 - 3 * sp);
+        const here = joins.find(q => q.bar === first[k]);
+        svg += `<line class="change" x1="0" x2="${W}" y1="${y}" y2="${y}"/>`;
+        tags += `<span class="tag change" style="top:${pct(y, H)}">${plural(s.staffs.length, "staff")} from here, ${before} before${here ? here.source === "guess" ? " · parts guessed" : " · parts set by you" : ""}</span>`;
+      }
+      before = s.staffs.length;
+      svg += `<path class="sys" d="M${bx} ${s.y0}V${s.y1}"/>`;
+      tags += `<span class="tag sysno" style="top:${pct(s.y0, H)};left:max(0px, calc(${pct(bx, W)} - 1.6rem))">${n + 1}</span>`;
+      const parts = s.staffs.map((t, m) => {
+        const part = partOf[`${k}/${m}`], c = part ? "c" + (part - 1) % 6 : "cx";
+        svg += `<polygon class="staff ${c}" points="${t.top.concat([...t.bottom].reverse()).map(q => q.join(",")).join(" ")}"/>`;
+        if (part) tags += `<span class="tag part ${c}${guess ? " guess" : ""}" style="top:${pct((t.y0 + t.y1) / 2, H)};left:min(calc(100% - 1.9rem), calc(${pct(t.x1, W)} + 3px))">${part}${guess ? "?" : ""}</span>`;
+        return part;
+      });
+      text += `<li>System ${n + 1}: ${plural(s.staffs.length, "staff")}` + (first[k] != null ? `, bars ${first[k]} to ${last[k]}` : "")
+        + (parts.every(Boolean) ? `, part${parts.length === 1 ? "" : "s"} ${parts.join(", ")}${guess ? " (a guess)" : ""}` : "") + `.</li>`;
+    });
+    for (const i of doubts.filter(i => i.page === p.page)) {
+      const [x0, y0, x1, y1] = i.bbox;
+      svg += `<rect class="doubt" data-id="${esc(i.id)}" x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}"><title>${where(i)}, ${esc(i.part_name || "")}: a sign of doubt</title></rect>`;
+    }
+    $(".over", fig).innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${svg}</svg>${tags}`;
+    $("figcaption", fig).textContent = `Page ${p.page}: ` + (systems.length ? `${plural(systems.length, "system")}.` : over(j, "read") ? "no staffs were found." : "not read yet.");
+    $(".text", fig).innerHTML = text || "<li>Nothing yet.</li>";
+    $("details", fig).hidden = !systems.length;
+  }
+  const used = [...new Set(lay.bars.map(b => b.part))].sort((a, b) => a - b);
+  $("#legend").innerHTML = used.map(n => `<li class="c${(n - 1) % 6}"><span class="swatch"></span>${n}: ${esc(names[n - 1] || "part " + n)}</li>`).join("")
+    + (used.length ? `<li><span class="tag sysno" style="position:static;transform:none;margin-right:.3rem">1</span>system number</li>` : "")
+    + (tagsHave(".tag.change") ? `<li><span class="key"></span>the number of staffs changes</li>` : "")
+    + (doubts.length ? `<li><span class="key box"></span>a bar with a sign of doubt</li>` : "");
+  $("#joinbox").innerHTML = joinsForm(v);
+  lock(v);
+  if (v.sel) mark(v, v.sel);
+}
+const tagsHave = sel => !!$(`#found ${sel}`);
+
+// A change of the number of staffs: the service kept the outer staffs as the outer parts.
+// The form says it another way: job option "joins", {"5": [0, 2]}.
+function joinsForm(v) {
+  const lay = v.lay, set = v.j.options.joins || {};
+  if (!lay.joins.length) return "";
+  const name = n => `${n + 1}: ${esc(lay.parts[n] || "part " + (n + 1))}`;
+  return `<form id="joins" class="card"><h3>Which staff is which part?</h3>
+    <p>The number of staffs changes. Then the service has to guess which staff goes on as which part. Look at the numbers at the right end of the staffs. Change the guess here if it is wrong.</p>`
+    + lay.joins.map((q, n) => {
+      const fewer = q.after < q.before, small = Math.min(q.before, q.after), large = Math.max(q.before, q.after);
+      const pos = (i, of) => of > 1 && i === 0 ? " (top)" : of > 1 && i === of - 1 ? " (bottom)" : "";
+      const rows = Array.from({ length: small }, (_, i) => `<div><label for="j${n}-${i}">${fewer ? `Staff ${i + 1}${pos(i, small)} is part` : `Part ${i + 1} from before goes on staff`}</label>
+        <select id="j${n}-${i}" data-join="${q.bar}">${Array.from({ length: large }, (_, k) => `<option value="${k}"${q.slots[i] === k ? " selected" : ""}>${fewer ? name(k) : `${k + 1}${pos(k, large)}`}</option>`).join("")}</select></div>`).join("");
+      return `<fieldset><legend>Page ${q.page}, from bar ${q.bar}</legend>
+        <p>${plural(q.after, "staff")} from here. ${fewer ? `The score has ${plural(q.before, "part")}.` : `Before there were ${q.before}.`} ${q.source === "guess" ? `<b class="warn">This is a guess.</b>` : "You set this."}</p>
+        <div class="row end">${rows}${String(q.bar) in set ? `<button type="button" data-guess="${q.bar}">Back to the guess</button>` : ""}</div></fieldset>`;
+    }).join("") + `<p class="row"><button class="primary">Save and run again</button> <span id="jmsg" class="bad" role="alert"></span></p></form>`;
+}
+
+async function saveJoins(v, again, drop) {
+  const joins = { ...(v.j.options.joins || {}) };
+  if (drop) delete joins[drop];
+  else for (const q of v.lay.joins) {
+    const sel = $$(`#joins select[data-join="${q.bar}"]`), slots = sel.map(s => +s.value);
+    if (new Set(slots).size !== slots.length) {
+      $("#jmsg").textContent = `Bar ${q.bar}: every staff needs a part of its own.`;
+      return sel[0].focus();
+    }
+    joins[q.bar] = slots;
+  }
+  $("#jmsg").textContent = "";
+  try {
+    await api("PUT", `/v1/jobs/${v.id}/options`, { joins }, v);
+    await api("POST", `/v1/jobs/${v.id}/start`, undefined, v);
+    await again();
+    $("#top").focus({ preventScroll: true });       // the form is off while the job runs
+  } catch (e) { if (e.status === 401) fail(v, e); else if (v === V) $("#jmsg").textContent = e.message; }
+}
+
+// ---- from the list to the page and back -----------------------------------------
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+
+function mark(v, id) {
+  for (const old of $$("#found .hl, #found .hl2, #found .chip")) old.remove();
+  for (const li of $$("#items li.sel")) li.classList.remove("sel");
+  const it = v.review && v.review.items.find(i => i.id === id), pg = it && v.lay && v.lay.pages.find(p => p.page === it.page);
+  const box = it && $(`#page-${it.page} .over`);
+  if (!box || !pg || !it.bbox) return null;
+  const li = $(`#it-${CSS.escape(id)}`);
+  if (li) li.classList.add("sel");
+  const [x0, y0, x1, y1] = it.bbox, r = `x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}"`;
+  $("svg", box).insertAdjacentHTML("beforeend", `<rect class="hl" ${r}/><rect class="hl2" ${r}/>`);
+  box.insertAdjacentHTML("beforeend", `<button class="chip" id="back" data-item="${esc(id)}" style="top:calc(${pct(y1, pg.height)} + 6px);left:min(${pct(x0, pg.width)}, 45%)">${where(it)}${it.part_name ? ", " + esc(it.part_name) : ""}. Go to it in the list</button>`);
+  return $(".hl", box);
+}
+
+function show(v, id) {
+  v.sel = id;
+  const rect = mark(v, id);
+  if (!rect) return;
+  rect.scrollIntoView({ block: "center", behavior: calm() });
+  $("#back").focus({ preventScroll: true });
+}
+
+function toItem(v, id) {
+  if (!$(`#it-${CSS.escape(id)}`)) {            // hidden by a filter: show all again
+    v.f = { part: "", page: "", doubt: false };
+    $("#fpart").value = ""; $("#fpage").value = ""; $("#fdoubt").checked = false;
+    v.limit = Math.max(v.limit, v.review.items.findIndex(i => i.id === id) + 1);
+    fillItems(v);
+  }
+  const li = $(`#it-${CSS.escape(id)}`);
+  if (!li) return;
+  li.scrollIntoView({ block: "center", behavior: calm() });
+  const b = $("button[data-show]", li);
+  if (b) b.focus({ preventScroll: true });
+}
+
 boot();
 </script>
 </body>

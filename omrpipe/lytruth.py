@@ -36,7 +36,8 @@ def _clean(body):
     body = re.sub(r"%[^\n]*", " ", body)                              # comments
     body = re.sub(r"\\override\s+\S+\s*=\s*(\"[^\"]*\"|#\S+)", " ", body)
     body = re.sub(r"\\(bar|tempo|set\s+\S+\s*=)\s*\"[^\"]*\"", " ", body)
-    body = re.sub(r"\\(key\s+\S+\s+\\\w+|time\s+\d+/\d+|clef\s+\S+)", " ", body)
+    body = re.sub(r"\\(key\s+\S+\s+\\\w+|time\s+\d+/\d+|clef\s+\S+|partial\s+\S+)", " ", body)
+    body = body.replace("|", " ")                                      # bar checks
     body = re.sub(r"\\[A-Za-z]+|\\[<>!()\[\]]", " ", body)            # other commands
     return re.sub(r"[()\[\]]", " ", body)
 

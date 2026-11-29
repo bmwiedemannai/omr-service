@@ -24,8 +24,8 @@ PIECE = re.compile(r"piece-\d+\.(musicxml|ly|pdf)")
 QUIET = ("vote.unverified", "vote.single_reading", "e11.unsure", "vote.two_readers_agree")     # no crop for these alone
 SIGN_RISK = {1: 0.1, 2: 0.3, 3: 0.6}
 NOT_READ = ["lyrics", "chord symbols", "tablature", "percussion notation", "handwriting"]
-RESULT_FILES = ["score.musicxml", "score.ly", "score.pdf", "review.json", "provenance.json",
-                "score.json"]
+RESULT_FILES = ["score.musicxml", "score.ly", "score.pdf", "voices.ly", "voices.pdf",
+                "review.json", "provenance.json", "score.json"]
 
 
 def _sha256(path):

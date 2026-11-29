@@ -32,7 +32,7 @@ import os
 import xml.etree.ElementTree as ET
 from fractions import Fraction
 
-from . import VERSION, lyrics, musicxml, vote
+from . import VERSION, lyrics, lywriter, musicxml, vote
 from .layout import Layout
 
 NOTE_ORDER = ("grace cue chord pitch unpitched rest duration tie instrument footnote level "
@@ -970,6 +970,14 @@ def main(job_dir):
     os.makedirs(out, exist_ok=True)
     write_xml(root, os.path.join(out, "score.musicxml"))
     score, manifest = report.pop("score"), report.pop("manifest")
+    # the same score as a hand-style LilyPond file, where it can be written that way
+    text, notes = lywriter.build(root, score["title"]["text"], [h["text"] for h in score["header"]],
+                                 german=str(job.get("language") or "deu").startswith("deu"))
+    score["voices_ly"] = {"written": text is not None,
+                          ("left_out" if text is not None else "why_not"): notes}
+    if text is not None:
+        with open(os.path.join(out, "voices.ly"), "w", encoding="utf-8") as f:
+            f.write(text)
     for n, piece in enumerate(report.pop("piece_roots"), 1):
         write_xml(piece, os.path.join(out, f"piece-{n}.musicxml"))
     for name, obj in (("bars.json", report), ("score.json", score), ("manifest.json", manifest)):

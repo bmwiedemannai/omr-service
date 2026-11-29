@@ -201,7 +201,7 @@ class Service(unittest.TestCase):
                          ["skipped", "done", "done", "skipped", "skipped", "done", "skipped", "done", "done"])
         self.assertEqual(job["outputs"], ["bars.json", "manifest.json", "provenance.json", "result.zip",
                                           "review.json", "score.json", "score.ly", "score.musicxml",
-                                          "score.pdf"])
+                                          "score.pdf", "voices.ly", "voices.pdf"])
         status, review = self.call("GET", f"/v1/jobs/{job['id']}/review.json")
         self.assertEqual(status, 200)
         bars = [i for i in review["items"] if i["kind"] == "bar"]
@@ -226,7 +226,8 @@ class Service(unittest.TestCase):
         self.assertEqual(za, zb)
         with zipfile.ZipFile(io.BytesIO(za)) as z:
             self.assertEqual(z.namelist(), ["score.musicxml", "score.ly", "score.pdf",
-                                            "review.json", "provenance.json", "score.json"])
+                                            "voices.ly", "voices.pdf", "review.json",
+                                            "provenance.json", "score.json"])
 
     def test_a_page_the_engine_cannot_read_is_reported_not_dropped(self):
         job = self.run_job({(1, 1): png(), (2, 1): noisy_png()})
@@ -337,7 +338,8 @@ class Service(unittest.TestCase):
     def test_the_page_preview_is_small_and_made_once(self):
         job = self.drawn_job()
         path = self.srv.store.path(job, "page", "p001-t1.preview.jpg")
-        self.assertFalse(os.path.exists(path))
+        self.assertTrue(os.path.exists(path))                       # the ingest stage wrote it
+        os.remove(path)                                             # an older job has none: made on demand
         status, jpeg = self.call("GET", f"/v1/jobs/{job}/pages/1/takes/1/preview.jpg", raw=None)
         self.assertEqual((status, jpeg[:3]), (200, b"\xff\xd8\xff"))
         with Image.open(io.BytesIO(jpeg)) as im:
@@ -366,11 +368,11 @@ class Service(unittest.TestCase):
             self.assertEqual(self.call("GET", f"/v1/jobs/{job}/{path}", token=TOKEN_B)[0], 404, path)
             self.assertEqual(self.call("GET", f"/v1/jobs/{job}/{path}", token=None)[0], 401, path)
             self.assertEqual(self.call("PUT", f"/v1/jobs/{job}/{path}", {})[0], 404, path)
-        self.assertFalse(os.path.exists(self.srv.store.path(job, "page", "p001-t1.preview.jpg")))
 
     def test_without_pillow_there_is_no_preview_but_a_layout(self):
         from unittest import mock
         job = self.drawn_job()
+        os.remove(self.srv.store.path(job, "page", "p001-t1.preview.jpg"))
         with mock.patch.object(server, "_make_preview", side_effect=ImportError("No module named 'PIL'")):
             status, answer = self.call("GET", f"/v1/jobs/{job}/pages/1/takes/1/preview.jpg")
         self.assertEqual(status, 404)

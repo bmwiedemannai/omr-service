@@ -12,7 +12,9 @@
   GET    /v1/jobs/<id>/<output file>             result.zip, score.musicxml, score.ly,
                                                  score.pdf, review.json, provenance.json,
                                                  score.json (what was inferred: parts,
-                                                 systems, joins)
+                                                 systems, joins), voices.ly and voices.pdf
+                                                 (the score as a hand-style LilyPond file,
+                                                 where it can be written that way)
   GET    /v1/jobs/<id>/review/<item id>.png      the place of a review item on the page
   GET    /v1/jobs/<id>/layout                    what was found on the pages, for drawing:
                                                  systems, staffs, parts, joins, bar boxes
@@ -44,7 +46,8 @@ STATIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 OUTPUTS = {"result.zip": "application/zip", "score.musicxml": "application/vnd.recordare.musicxml+xml",
            "score.ly": "text/x-lilypond; charset=utf-8", "score.pdf": "application/pdf",
            "review.json": "application/json", "provenance.json": "application/json",
-           "score.json": "application/json"}
+           "score.json": "application/json", "voices.ly": "text/x-lilypond; charset=utf-8",
+           "voices.pdf": "application/pdf"}
 EXT = {"jpeg": "jpg", "png": "png", "tiff": "tif"}
 PIECE = re.compile(r"piece-\d+\.(musicxml|ly|pdf)")
 PIECE_TYPES = {"musicxml": OUTPUTS["score.musicxml"], "ly": OUTPUTS["score.ly"], "pdf": OUTPUTS["score.pdf"]}

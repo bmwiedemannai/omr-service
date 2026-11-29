@@ -13,6 +13,7 @@ import sys
 
 MAGIC = [(b"\xff\xd8\xff", "jpeg"), (b"\x89PNG\r\n\x1a\n", "png"),
          (b"II*\x00", "tiff"), (b"MM\x00*", "tiff"), (b"%PDF-", "pdf")]
+PREVIEW_SIDE = 1600            # the longest side of the preview, in pixels
 MAX_PIXELS = 80_000_000        # a 12 MP phone photo has 12 million
 
 
@@ -39,6 +40,11 @@ def ingest(src, dst, max_pixels=MAX_PIXELS):
             im = im.convert("L" if im.mode in ("1", "L", "I;16", "I") else "RGB")
             im.info.clear()                 # no colour profile, text chunks or dpi either
             im.save(dst, format="PNG", compress_level=6)
+            # a small copy for the web page to draw on
+            small = im.copy()
+            small.thumbnail((PREVIEW_SIDE, PREVIEW_SIDE))
+            small.convert("RGB").save(dst[:-4] + ".preview.jpg" if dst.endswith(".png") else
+                                      dst + ".preview.jpg", format="JPEG", quality=70)
     except (OSError, Image.DecompressionBombError, SyntaxError) as e:
         raise ValueError(f"cannot decode the image: {e}") from e
     return kind

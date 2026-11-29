@@ -407,9 +407,10 @@ class Pipeline:
                          ["--no-stem-directions", "--output={path_stem}.ly", "{}"],
                          scores, ["{path_stem}.ly"], stage_name="engrave")
         if not err:
+            # voices.ly is the hand-style file assemble writes where it can
             err = self.stage("lilypond", "lilypond", ["-o", "{path_stem}", "{}"],
-                             [s[:-9] + ".ly" for s in scores], ["{path_stem}.pdf"],
-                             stage_name="engrave")
+                             [s[:-9] + ".ly" for s in scores] + self._files("out", "voices.ly"),
+                             ["{path_stem}.pdf"], stage_name="engrave")
         if err:
             spec["problems"] = self.problems = self.problems + [{
                 "code": "engine.failed",
