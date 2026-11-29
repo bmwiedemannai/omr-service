@@ -29,7 +29,10 @@ def parse(text):
             m = re.fullmatch(r"(\S+?)/(\d+(?:/\d+)?)(~?)", token)
             if not m:
                 raise ValueError(f"'{token}' is not PITCH/DURATION, e.g. F#4/1 or r/1/2")
-            dur = Fraction(m[2])
+            try:
+                dur = Fraction(m[2])
+            except ZeroDivisionError:
+                raise ValueError(f"'{token}': a duration cannot be divided by nothing") from None
             if dur <= 0:
                 raise ValueError(f"'{token}': the duration must be more than nothing")
             if m[1] in ("r", "s"):

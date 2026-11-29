@@ -36,8 +36,9 @@ class JobError(Exception):
 
 
 class Store:
-    def __init__(self, cfg):
+    def __init__(self, cfg, served=lambda name: True):
         self.cfg = cfg
+        self.served = served            # which files of out/ a job names as its outputs
         os.makedirs(os.path.join(cfg.data, "jobs"), exist_ok=True)
         self.db = sqlite3.connect(os.path.join(cfg.data, "omr-service.sqlite"),
                                   check_same_thread=False, isolation_level=None)
@@ -102,7 +103,7 @@ class Store:
             job["outputs"] = []
             out = self.path(job_id, "out")
             if job["state"] in ("done", "failed") and os.path.isdir(out):
-                job["outputs"] = sorted(f for f in os.listdir(out) if not f.endswith(".tmp"))
+                job["outputs"] = sorted(f for f in os.listdir(out) if self.served(f))
             return job
 
     def list(self, owner):

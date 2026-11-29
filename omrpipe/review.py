@@ -131,7 +131,9 @@ def review(job_dir):
             page = next((r["page"] for r in bars["bars"] if r["bar"] == flag["bar"]), None)
         items.append({"kind": kind, "page": page, "risk": None,
                       **({"bar": flag["bar"]} if "bar" in flag else {}),
-                      **({"part": f"P{flag['part']}"} if "part" in flag else {}),
+                      **({"part": f"P{flag['part']}", "part_name": names[flag["part"] - 1]}
+                         if "part" in flag and 0 < flag["part"] <= len(names) else
+                         {"part": f"P{flag['part']}"} if "part" in flag else {}),
                       "reasons": [{k: v for k, v in flag.items() if k in ("code", "detail", "count")}]})
     last = max(score.bars, default=0)
     seen = {}
@@ -270,8 +272,20 @@ def review(job_dir):
                 "detail": f"{doubted} of the {shown} part-bars on this page carry a sign of doubt; "
                           "another photo of the page (flat, sharp, evenly lit) can be added as a "
                           "further take and the job run again"}]})
+    # key: what the item is about, the same after another run (the id is a place in
+    # this list); verdicts are stored under it
+    keys = Counter()
     for i, item in enumerate(items):
         item["id"] = f"r{i + 1:04d}"
+        if item["kind"] == "bar" and "part" in item:
+            key = f"bar:{item['part']}:{item['bar']}"
+        elif item["kind"] == "lyric_line":
+            key = f"lyric:{item['part']}:{item['verse']}:{item['bar']}"
+        else:
+            key = ":".join(str(x) for x in (item["kind"], item.get("part") or item.get("page") or "",
+                                            item.get("bar") or "", item["reasons"][0]["code"]))
+        keys[key] += 1
+        item["key"] = key if keys[key] == 1 else f"{key}:{keys[key]}"
     # what needs a look first comes first; the ids keep the order of the score
     items.sort(key=lambda i: (-(i["risk"] or 0), i["id"]))
     crops = _crops(job_dir, job, items)

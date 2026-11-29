@@ -199,9 +199,11 @@ class Service(unittest.TestCase):
         self.assertEqual((job["state"], job["error"], job["warnings"]), ("done", "", 0))
         self.assertEqual([s["state"] for s in job["stages"]],
                          ["skipped", "done", "done", "skipped", "skipped", "done", "skipped", "done", "done"])
-        self.assertEqual(job["outputs"], ["bars.json", "manifest.json", "provenance.json", "result.zip",
-                                          "review.json", "score.json", "score.ly", "score.musicxml",
-                                          "score.pdf", "voices.ly", "voices.pdf"])
+        self.assertEqual(job["outputs"], ["provenance.json", "result.zip", "review.json", "score.json",
+                                          "score.ly", "score.musicxml", "score.pdf", "voices.ly",
+                                          "voices.pdf"])
+        for name in job["outputs"]:                       # every file named can be fetched
+            self.assertEqual(self.call("GET", f"/v1/jobs/{job['id']}/{name}", raw=None)[0], 200, name)
         status, review = self.call("GET", f"/v1/jobs/{job['id']}/review.json")
         self.assertEqual(status, 200)
         bars = [i for i in review["items"] if i["kind"] == "bar"]
@@ -284,10 +286,23 @@ class Service(unittest.TestCase):
         self.assertEqual(post("r0002", {"verdict": "maybe"})[0], 400)
         self.assertEqual(post("r0999", {"verdict": "ok"})[0], 404)
         self.assertEqual(post("r0001", {"verdict": "ok"}, TOKEN_B)[0], 404)
-        self.assertEqual(self.call("GET", f"/v1/jobs/{job}/verdicts")[1]["verdicts"],
-                         {"r0001": {"verdict": "wrong", "note": "an octave off"},
-                          "r0002": {"verdict": "ok", "note": ""}})
-        self.assertEqual(post("r0002", {"verdict": ""})[0], 200)            # taken back
+        self.assertEqual(self.call("GET", f"/v1/jobs/{job}/verdicts")[1],
+                         {"verdicts": {"r0001": {"verdict": "wrong", "note": "an octave off"},
+                                       "r0002": {"verdict": "ok", "note": ""}}, "elsewhere": 0})
+        # the job runs again with bar 1 of part 1 written out: the list is numbered anew,
+        # the verdict on the other part's bar stays with that bar
+        _, before = self.call("GET", f"/v1/jobs/{job}/review.json")
+        about = {i["id"]: (i.get("part"), i.get("bar")) for i in before["items"]}
+        self.assertEqual((about["r0001"], about["r0002"]), (("P1", 1), ("P2", 1)))
+        self.call("PUT", f"/v1/jobs/{job}/options", {"fixes": {"P1:1": "C5/3 | A4/3"}})
+        self.call("POST", f"/v1/jobs/{job}/start")
+        self.finish(job)
+        _, after = self.call("GET", f"/v1/jobs/{job}/review.json")
+        self.assertEqual([(i["id"], i.get("part"), i.get("bar")) for i in after["items"]], [("r0001", "P2", 1)])
+        self.assertEqual(self.call("GET", f"/v1/jobs/{job}/verdicts")[1],
+                         {"verdicts": {"r0001": {"verdict": "ok", "note": ""}}, "elsewhere": 1})
+        self.assertEqual(post("r0001", {"verdict": ""})[0], 200)            # taken back
+        self.assertEqual(self.call("GET", f"/v1/jobs/{job}/verdicts")[1], {"verdicts": {}, "elsewhere": 1})
         self.assertEqual(self.call("DELETE", f"/v1/jobs/{job}")[0], 200)
         _, summary = self.call("GET", "/v1/verdicts")
         self.assertEqual(summary, {"verdicts": 1, "by_reason": {"vote.unverified": {"ok": 0, "wrong": 1}}})
@@ -298,6 +313,8 @@ class Service(unittest.TestCase):
         put = lambda body: self.call("PUT", f"/v1/jobs/{job}/options", body)[0]
         self.assertEqual(put({"fixes": {"P1:1": 5}}), 400)
         self.assertEqual(put({"fixes": {"bar 1": "C4/1"}}), 400)
+        self.assertEqual(put({"fixes": {"P1:1": "C4/1/0"}}), 400)
+        self.assertEqual(put({"fixes": {"P1:1": "H4/1"}}), 400)
         self.assertEqual(put({"fixes": {"P1:1": "C5/3 | A4/3"}}), 200)
         self.call("POST", f"/v1/jobs/{job}/start")
         self.assertEqual(self.finish(job)["state"], "done")

@@ -41,7 +41,7 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-from omrpipe import VERSION
+from omrpipe import VERSION, fix
 from omrpipe.ingest import sniff
 
 from . import jobs
@@ -53,6 +53,8 @@ OUTPUTS = {"result.zip": "application/zip", "score.musicxml": "application/vnd.r
            "score.json": "application/json", "voices.ly": "text/x-lilypond; charset=utf-8",
            "voices.pdf": "application/pdf"}
 EXT = {"jpeg": "jpg", "png": "png", "tiff": "tif"}
+# the files of out/ a job's `outputs` names: those this server hands out
+SERVED = lambda name: name in OUTPUTS or bool(PIECE.fullmatch(name))
 PIECE = re.compile(r"piece-\d+\.(musicxml|ly|pdf)")
 PIECE_TYPES = {"musicxml": OUTPUTS["score.musicxml"], "ly": OUTPUTS["score.ly"], "pdf": OUTPUTS["score.pdf"]}
 LANGUAGE = re.compile(r"none|[a-z_]{3,12}(\+[a-z_]{3,12}){0,3}")
@@ -189,6 +191,11 @@ class Handler(BaseHTTPRequestHandler):
                     for k, v in fixes.items()):
                 raise Refused(400, 'fixes must look like {"P2:5": "F3/1 A3/1 C4/1 | F3/1 F3/1 F3/1"}: '
                                    "part and bar -> the bar written out")
+            for key, text in sorted(fixes.items()):
+                try:
+                    fix.parse(text)
+                except ValueError as e:
+                    raise Refused(400, f"fixes, {key}: {e}") from None
             opts["fixes"] = fixes
         if "joins" in data:
             joins = data["joins"]
@@ -252,7 +259,7 @@ class Handler(BaseHTTPRequestHandler):
             if method == "POST" and vm:
                 return self._verdict(job, vm[1])
             if method == "GET" and rest == "verdicts":
-                return self._send(200, {"verdicts": self.server.store.verdicts(job["id"])})
+                return self._verdicts(job)
             if method == "POST" and rest == "start":
                 self._editable(job)
                 if not job["takes"] and not os.path.exists(
@@ -286,6 +293,16 @@ class Handler(BaseHTTPRequestHandler):
         finally:
             self._drain()        # a body nobody read must not be taken for the next request
 
+    def _verdicts(self, job):
+        """The verdicts of this job by the ids of the list as it is now. A verdict
+        about something the list no longer has (a bar since written out by hand) is
+        kept for the count per reason and reported as `elsewhere`."""
+        stored = self.server.store.verdicts(job["id"])
+        review = self._load(job, "out", "review.json") if job["state"] not in jobs.ACTIVE else None
+        ids = {i.get("key", i["id"]): i["id"] for i in (review or {}).get("items", [])}
+        return self._send(200, {"verdicts": {ids[k]: v for k, v in sorted(stored.items()) if k in ids},
+                                "elsewhere": sum(1 for k in stored if k not in ids)})
+
     def _verdict(self, job, item_id):
         """Store what the user found when looking at a review item. With the verdict
         goes what the list said about the item (kind, reasons, risk), so that the
@@ -301,7 +318,10 @@ class Handler(BaseHTTPRequestHandler):
             raise Refused(404, "no such review item")
         said = {"kind": item["kind"], "risk": item.get("risk"),
                 "codes": sorted({r["code"] for r in item["reasons"]})}
-        self.server.store.set_verdict(job["id"], item_id, verdict, note, job["owner"], said)
+        # stored under what the item is about, so that it stays with its bar when the
+        # job runs again and the list is numbered anew
+        self.server.store.set_verdict(job["id"], item.get("key", item_id), verdict, note,
+                                      job["owner"], said)
         return self._send(200, {"id": item_id, "verdict": verdict})
 
     def _editable(self, job):
@@ -520,7 +540,7 @@ class Server(ThreadingHTTPServer):
     def __init__(self, cfg, verbose=False):
         super().__init__((cfg.bind, cfg.port), Handler)
         self.cfg, self.verbose = cfg, verbose
-        self.store = jobs.Store(cfg)
+        self.store = jobs.Store(cfg, SERVED)
         self.orchestrator = jobs.Orchestrator(cfg, self.store)
 
     def start(self):

@@ -506,7 +506,7 @@ async function loadResult(v) {
     rev.innerHTML = `<h2 id="revtop" tabindex="-1">To double-check</h2>
       <p>${plural(items.length, "place")} in all: ${plural(nb, "bar")}${nw ? `, ${plural(nw, "line")} of words` : ""}${rest ? `, ${rest} about a page or a part` : ""}.
         ${doubt} of the bars ${doubt === 1 ? "carries" : "carry"} a sign of doubt. What needs a look most comes first.</p>
-      <p>Look at each place and say whether it was read right or wrong. <span class="muted">After “Run again” the list is made anew, so a verdict from before may then stand at another place.</span></p>
+      <p>Look at each place and say whether it was read right or wrong. <span class="muted">A verdict stays with its bar or text line when the job runs again.</span></p>
       <div class="row end filters"><div><label for="fpart">Part</label><select id="fpart"><option value="">All parts</option>
         ${(sum.parts || []).map((n, i) => `<option value="P${i + 1}">${i + 1}: ${esc(n)}</option>`).join("")}</select></div>
         <div><label for="fpage">Page</label><select id="fpage"><option value="">All pages</option>
