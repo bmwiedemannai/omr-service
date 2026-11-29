@@ -232,6 +232,24 @@ class Takes(Assemble):
         self.assertEqual([n.midi for n in score.notes if n.bar == 1], [71, 60])
         self.assertEqual([f["code"] for f in bars["flags"]], ["asm.fix_not_applied", "asm.fix_not_applied"])
 
+    def test_a_page_the_reader_doubts_much_of_suggests_another_photo(self):
+        unsure = "<!-- check: pr=0.99 pp=0.40 head=shared off=2 -->"
+        q = lambda step, x, doubt: note(step, 4, 4, 1, 1, pos=(x, 50)).replace("</note>", (unsure if doubt else "") + "</note>")
+        for doubted, suggested in ((4, True), (3, False)):
+            text = parts(single([q("G", 10 + 50 * i, i < doubted) for i in range(8)]))
+            with open(os.path.join(self.tmp.name, "page/p001-t1.musicxml"), "w", encoding="utf-8") as f:
+                f.write(text)
+            with open(os.path.join(self.tmp.name, "job.json"), "w", encoding="utf-8") as f:
+                json.dump({"title": "", "layout": "asis", "part_names": [], "pages": [{"page": 1, "takes": [
+                    {"take": 1, "image": "page/p001-t1.png", "reading": "page/p001-t1.musicxml"}]}]}, f)
+            assemble.main(self.tmp.name)
+            review.review(self.tmp.name)
+            with open(os.path.join(self.tmp.name, "out", "review.json"), encoding="utf-8") as f:
+                rev = json.load(f)
+            pages = [i for i in rev["items"] if i["kind"] == "page"]
+            self.assertEqual([i["reasons"][0]["code"] for i in pages],
+                             ["image.retake_suggested"] if suggested else [], doubted)
+
     def test_takes_with_another_layout_are_reported_not_compared(self):
         q = lambda step: note(step, 4, 2, 1, 1)
         score, bars, _ = self.two_takes(parts(single([q("G") + q("A")])),

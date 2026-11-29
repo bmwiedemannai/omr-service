@@ -23,6 +23,7 @@ from . import VERSION, musicxml
 PIECE = re.compile(r"piece-\d+\.(musicxml|ly|pdf)")
 QUIET = ("vote.unverified", "vote.single_reading", "e11.unsure", "vote.two_readers_agree")     # no crop for these alone
 SIGN_RISK = {1: 0.1, 2: 0.3, 3: 0.6}
+RETAKE_SHARE, RETAKE_BARS = 0.4, 8     # suggest another photo where this share of a page is doubted
 NOT_READ = ["lyrics", "chord symbols", "tablature", "percussion notation", "handwriting"]
 RESULT_FILES = ["score.musicxml", "score.ly", "score.pdf", "voices.ly", "voices.pdf",
                 "review.json", "provenance.json", "score.json"]
@@ -139,7 +140,8 @@ def review(job_dir):
             items.append({"kind": "bar", "bar": a.bar + 1, "page": row.get("page"), "risk": None,
                           "reasons": [{"code": "attr.barline_unusual",
                                        "detail": f"{a.value} barline before the end of the piece"}]})
-    takes_unused = sum(max(0, len(p.get("takes", [])) - 1) for p in job["pages"])
+    n_takes = sum(len(p.get("takes", [])) for p in job["pages"])
+    apart = sum(1 for f in bars["flags"] if f["code"] == "vote.takes_disagree" and "bar" not in f)
     check = (_load(os.path.join(out, "check.json")) or {}).get("bars", {})
     by_bar = defaultdict(list)                  # (part, bar) -> the checker's word per staff
     for key, value in sorted(check.items()):
@@ -245,6 +247,17 @@ def review(job_dir):
                       "take": next((r_["take"] for r_ in bars["bars"] if r_["page"] == line["page"]), 1),
                       "bbox": line["bbox"], "risk": 0.3 if fit else 0.1 if line["conf"] < 75 else None,
                       "reasons": reasons, "winner": line["text"]})
+    # a page where the reader doubts much of what it read: another photo may read better
+    for page in sorted({r_["page"] for r_ in bars["bars"]}):
+        on_page = [i for i in items if i["kind"] == "bar" and i.get("page") == page and "bbox" in i]
+        doubted = sum(1 for i in on_page if i["risk"])
+        shown = sum(1 for r_ in bars["bars"] if r_["page"] == page and r_.get("shown", True))
+        if shown >= RETAKE_BARS and doubted >= RETAKE_SHARE * shown:
+            items.append({"kind": "page", "page": page, "risk": None, "reasons": [{
+                "code": "image.retake_suggested",
+                "detail": f"{doubted} of the {shown} part-bars on this page carry a sign of doubt; "
+                          "another photo of the page (flat, sharp, evenly lit) can be added as a "
+                          "further take and the job run again"}]})
     for i, item in enumerate(items):
         item["id"] = f"r{i + 1:04d}"
     # what needs a look first comes first; the ids keep the order of the score
@@ -256,7 +269,7 @@ def review(job_dir):
         "bars": nbars, "parts": names, "staff_bars": len(bars["bars"]),
         "to_check": len(items), "unverified": unverified,
         "pages_read": len(bars["pages"]), "pages": len(job["pages"]),
-        "takes_not_used": takes_unused,
+        "takes": n_takes, "takes_not_compared": apart,
         "calibration": "none",
         "risk_meaning": "an order only: 0.1, 0.3 and 0.6 stand for one, two and three signs of "
                         "doubt of the reader on one note, 0.3 more for a finding of the detector; "

@@ -200,6 +200,18 @@ def review_summary(outdir, result):
         out["wrong_bars_with_risk"] = len(wrong & flagged)
         out["right_bars_with_risk"] = len(flagged - wrong)
         out["right_bars"] = total - len(wrong)
+        # what each risk level and each reason is worth: [wrong bars, right bars] that carry it
+        by_risk, by_code = {}, {}
+        listed = {(int(i["part"][1:]), i["bar"]): i for i in review["items"]
+                  if i["kind"] == "bar" and i.get("part")}
+        for part, n in enumerate(result["found"]["bars"], 1):
+            for bar in range(1, n + 1):
+                item = listed.get((part, bar))
+                k = 0 if (part, bar) in wrong else 1
+                by_risk.setdefault(f"{(item or {}).get('risk') or 0:.1f}", [0, 0])[k] += 1
+                for code in sorted({r["code"] for r in (item or {}).get("reasons", [])}):
+                    by_code.setdefault(code, [0, 0])[k] += 1
+        out["by_risk"], out["by_code"] = by_risk, by_code
     return out
 
 
@@ -318,7 +330,38 @@ def markdown(engine, results):
                 lines.append(f"- {i['part']} bar {i['bar']}: {i['risk']} {i['codes']}")
             for i in v["other"]:
                 lines.append(f"- bar {i['bar']}: {i['codes']}")
+    lines += worth(results)
     return "\n".join(lines) + "\n"
+
+
+def worth(results):
+    """Over all cases with a truth: how often a bar with a given risk, or a given
+    reason, is wrong. This is what the risk numbers are to be fitted on."""
+    by_risk, by_code, cases = {}, {}, 0
+    for r in results:
+        v = r.get("review") or {}
+        if "by_risk" not in v:
+            continue
+        cases += 1
+        for src, dst in ((v["by_risk"], by_risk), (v["by_code"], by_code)):
+            for key, (bad, good) in src.items():
+                entry = dst.setdefault(key, [0, 0])
+                entry[0] += bad
+                entry[1] += good
+    if not by_risk:
+        return []
+    share = lambda bad, good: f"{100 * bad / (bad + good):.0f} %"
+    lines = ["", "## What the signs are worth", "",
+             f"Staff-bars of the {cases} cases whose truth can be laid beside the reading bar by bar.", "",
+             "| Risk on the list | Bars | Wrong | Share wrong |", "|---|---|---|---|"]
+    for key in sorted(by_risk, key=float):
+        bad, good = by_risk[key]
+        lines.append(f"| {key} | {bad + good} | {bad} | {share(bad, good)} |")
+    lines += ["", "| Reason | Bars | Wrong | Share wrong |", "|---|---|---|---|"]
+    for key in sorted(by_code, key=lambda k: (-by_code[k][0] / sum(by_code[k]), k)):
+        bad, good = by_code[key]
+        lines.append(f"| `{key}` | {bad + good} | {bad} | {share(bad, good)} |")
+    return lines
 
 
 def main():

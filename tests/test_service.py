@@ -239,10 +239,10 @@ class Service(unittest.TestCase):
         self.assertEqual(review["summary"]["pages_read"], 1)
         self.assertEqual(review["summary"]["pages"], 2)
 
-    def test_a_second_take_is_read_and_reported_as_unused(self):
+    def test_a_second_take_is_read_and_held_against_the_first(self):
         job = self.run_job({(1, 1): png(), (1, 2): png(41, 30)})
         _, review = self.call("GET", f"/v1/jobs/{job['id']}/review.json")
-        self.assertEqual(review["summary"]["takes_not_used"], 1)
+        self.assertEqual((review["summary"]["takes"], review["summary"]["takes_not_compared"]), (2, 0))
         with open(self.calls) as f:
             self.assertEqual(len(f.read().split()), 2)
 
