@@ -408,11 +408,17 @@ class Sections(Assemble):
         one = parts(single([fine + fine, doubtful + fine], clef="F", line=4))
         _, bars, rev = self.sectioned_job(one, one)
         top = rev["items"][0]
-        self.assertEqual((top["part"], top["bar"], top["risk"], top["id"]), ("P1", 2, 0.6, "r0002"))
+        self.assertEqual((top["part"], top["bar"], top["id"]), ("P1", 2, "r0002"))
         self.assertEqual([r["code"] for r in top["reasons"]],
                          ["homr.head_shared", "homr.pitch_off_head", "homr.pitch_unsure", "vote.unverified"])
         self.assertEqual((top["reasons"][0]["note"], top["reasons"][0]["x"]), ("A3", 40))
-        self.assertIsNone(rev["items"][-1]["risk"])
+        # the risk is the model's probability: higher than that of the bar the reader
+        # was sure of, which is below the mark; both rest on an assumed base rate
+        calm = rev["items"][-1]["risk"]
+        self.assertGreater(top["risk"], 4 * calm)
+        self.assertLess(calm, review.MARK_RISK)
+        self.assertEqual(rev["summary"]["calibration"], "pooled")
+        self.assertIn("assumed", rev["summary"]["risk_meaning"])
 
     def test_a_closing_barline_before_a_new_key_is_reported_as_a_new_piece(self):
         q = lambda step: note(step, 4, 2, 1, 1)

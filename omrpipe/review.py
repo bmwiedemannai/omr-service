@@ -12,6 +12,7 @@ versions: no times, no host names, no absolute paths, sorted keys.
 """
 import hashlib
 import json
+import math
 import os
 import re
 import time
@@ -19,10 +20,13 @@ import zipfile
 from collections import Counter, defaultdict
 
 from . import VERSION, musicxml
+from . import risk as risk_model
 
 PIECE = re.compile(r"piece-\d+\.(musicxml|ly|pdf)")
 QUIET = ("vote.unverified", "vote.single_reading", "e11.unsure", "vote.two_readers_agree")     # no crop for these alone
-SIGN_RISK = {1: 0.1, 2: 0.3, 3: 0.6}
+SIGN_RISK = {1: 0.1, 2: 0.3, 3: 0.6}    # without a risk model: an order by the number of signs
+DISAGREE = 0.5                         # two readers or takes differ and the model has no weight for it
+MARK_RISK = risk_model.MARK_RISK       # from this risk on a bar is marked for review
 BARLINE_SURE = 0.55                    # below it a double barline or repeat is doubted (the bench has
                                        # one wrong one at 0.48 and right ones from 0.63)
 RETAKE_SHARE, RETAKE_BARS = 0.4, 8     # suggest another photo where this share of a page is doubted
@@ -123,6 +127,13 @@ def review(job_dir):
     for n in score.notes:
         if not n.grace and not n.tie_stop:
             readings[(n.part, n.bar)].append(n)
+    model = risk_model.load()
+    source = job.get("risk_source")
+    fill = risk_model.bar_fill(score) if model else {}
+    sounding = defaultdict(list)                # every note that sounds in the bar, tied ones too
+    for n in score.notes:
+        if n.midi is not None and not n.grace:
+            sounding[(n.part, n.bar)].append(n)
     items = []
     for flag in job.get("problems", []) + bars["flags"]:
         kind = "bar" if "bar" in flag else "page" if "part" not in flag else "part"
@@ -237,6 +248,21 @@ def review(job_dir):
                             "detail": "the second reader has: " + (second["reading"] or "nothing")})
         if found:
             risk = round(min(0.9, (risk or 0) + 0.3), 4)
+        if model:
+            # a probability instead of the count of signs: the model's, where the reader,
+            # the checker, a second reader or a second take said anything about the bar
+            key = (row["part"] - 1, row["bar"] - 1)
+            if risk_model.informed(sounding[key], verdicts, row):
+                feats = risk_model.features(sounding[key], verdicts, fill.get(key, False), row)
+                risk = risk_model.risk(feats, model, source)
+                if "bar.fill" in feats:
+                    reasons.append({"code": "bar.length",
+                                    "detail": "the notes and rests of a voice do not add up to the metre"})
+                # a sign the model has no weight for yet (no source with a truth shows it)
+                if any(k in feats and k not in model["weights"] for k in ("second.differs", "takes.differ")):
+                    risk = max(risk, DISAGREE)
+            else:
+                risk = None
         if second and second["agrees"]:
             confirmed += 1
             if not reasons:
@@ -292,7 +318,7 @@ def review(job_dir):
     # a page where the reader doubts much of what it read: another photo may read better
     for page in sorted({r_["page"] for r_ in bars["bars"]}):
         on_page = [i for i in items if i["kind"] == "bar" and i.get("page") == page and "bbox" in i]
-        doubted = sum(1 for i in on_page if i["risk"])
+        doubted = sum(1 for i in on_page if (i["risk"] or 0) >= MARK_RISK)
         shown = sum(1 for r_ in bars["bars"] if r_["page"] == page and r_.get("shown", True))
         if shown >= RETAKE_BARS and doubted >= RETAKE_SHARE * shown:
             items.append({"kind": "page", "page": page, "risk": None, "reasons": [{
@@ -324,10 +350,18 @@ def review(job_dir):
         "to_check": len(items), "unverified": unverified,
         "pages_read": len(bars["pages"]), "pages": len(job["pages"]),
         "takes": n_takes, "takes_not_compared": apart,
-        "calibration": "none",
-        "risk_meaning": "an order only: 0.1, 0.3 and 0.6 stand for one, two and three signs of "
-                        "doubt of the reader on one note, 0.3 more for a finding of the detector; "
-                        "not probabilities",
+        **({"calibration": "pooled",
+            "risk_meaning": "the probability that the bar is wrong: the weights of the signs are "
+                            f"fitted over {len(model['sources'])} sources that have a truth, the "
+                            "base rate of this source is " + risk_model.base(model, source)[1]
+                            + f"; bars from {MARK_RISK} on are marked; null = nothing to judge by",
+            "risk_base": round(1 / (1 + math.exp(-risk_model.base(model, source)[0])), 4),
+            "marked": sum(1 for i in items if i["kind"] == "bar" and (i["risk"] or 0) >= MARK_RISK)}
+           if model else
+           {"calibration": "none",
+            "risk_meaning": "an order only: 0.1, 0.3 and 0.6 stand for one, two and three signs of "
+                            "doubt of the reader on one note, 0.3 more for a finding of the detector; "
+                            "not probabilities"}),
         "checked_by_detector": looked, "flagged_by_detector": flagged,
         "confirmed_by_second_reader": confirmed, "fixed_by_hand": fixed,
         "crops": crops,
@@ -343,7 +377,8 @@ def review(job_dir):
                         else "")
                      + (f"{fixed} part-bar(s) were written out by hand; " if fixed else "")
                      + f"{unverified} part-bars are unverified; "
-                     f"{sum(1 for i in items if i['risk'] and i['kind'] == 'bar')} bars carry a sign of doubt; "
+                     f"{sum(1 for i in items if (i['risk'] or 0) >= MARK_RISK and i['kind'] == 'bar')} "
+                     "bars are marked for review; "
                      + (f"lyrics: {len(lyric_lines)} lines in "
                         f"{len({l['verse'] for l in lyric_lines})} verse(s), read once and not "
                         "cross-checked." if lyric_lines else "no lyrics were read.")),
@@ -360,7 +395,8 @@ def review(job_dir):
     _dump({"pipeline": f"omrpipe {VERSION}",
            "engines": _load(os.path.join(job_dir, "engines.json"), {}),
            "options": {k: job.get(k) for k in ("title", "layout", "part_names", "joins", "fixes",
-                                                "language", "split_pieces")},
+                                                "language", "split_pieces")}
+           | ({"risk_source": source} if source else {}),
            "inputs": inputs}, os.path.join(out, "provenance.json"))
     return 0
 

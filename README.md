@@ -250,11 +250,36 @@ What each milestone of [DESIGN.md](DESIGN.md) came to. Numbers are from the benc
   all rests and spacers in the same places); a bar written out by hand replaces the
   reading; verdicts are stored; a score view in the browser with the listed bars
   marked; PDFs to look at or to save; a package, a system service and a container
-  (section "Installing"). Open: the refit of the risk numbers.
+  (section "Installing"). The risk numbers are fitted (below).
 
-The list as a whole: the risk levels are in the right order (1 %, 13 %, 17 %, 59 %,
-65 % and 100 % of the bars with risk 0, 0.1, 0.3, 0.4, 0.6 and 0.9 are wrong), but they
-are still levels, not probabilities.
+The risk of a bar is a probability from one model for all sources (`omrpipe/risk.py`,
+`omrpipe/risk_model.json`). The signs of doubt (the reader's own probabilities, what the
+detector found, a second reader, a bar that does not fill the metre) have one weight
+each, the same for every source; a source differs in its base rate, the share of wrong
+bars among those without a sign. One probability per sign does not carry over: "the
+detector reads another rhythm" is wrong in 0 % of the bars of a born-digital score, 4 %
+of an engraved vocal score and 55 % of a hand-copied one. Bars from risk 0.1 on are
+marked.
+
+- Fitted on 18,927 bars of 14 sources with a truth: six BWV 248 editions (partitur,
+  `scripts/risk_rows.py`), four sources of Vivaldi's Gloria (`omrpipe work rows`) and four
+  groups of bench cases (`bench/risk_rows.py`). Fit again with `omrpipe risk fit ROWS...`,
+  look at it with `omrpipe risk show`.
+- How well it carries over (`omrpipe risk test ROWS...`, every source left out in turn):
+  with 10 % of the right bars marked, 44-58 % of the wrong bars are found on the larger
+  sources (BGA 46, NBA 45, Sibley 58, Ricordi 44, bench/synth 54), 27 % on the hand-copied
+  score. Half of the wrong bars carry no sign that tells them from right ones; a better
+  fit does not change that, a second independent reader would.
+- A job of a work says its source (`risk_source` in job.json, written by `omrpipe work
+  job`) and gets that source's base rate; any other job gets the median, and the summary
+  of the list says "assumed". The order of the bars does not depend on the base rate, the
+  numbers and with them the marks do. Thirty checked bars are too few to set it (the
+  count of wrong bars among them is 0 to 5 by chance); a source with a truth or a second
+  source is needed.
+- On the bench (cases the model was fitted on): 46 of 56 wrong staff-bars marked and 32
+  of 370 right ones (before: 53 and 78 with "any sign"); in the order of the list the
+  same or more wrong bars come first (found with 10 % / 21 % of the right bars marked:
+  82 % / 100 %, before 82 % / 95 %).
 
 Weak spots that the numbers show: full-score pages with many staffs (157 of 213 and
 178 of 231 notes; the first system of each is read with too few staffs, which the

@@ -54,12 +54,13 @@ choir, and a rest bar is right even on a page that was not read at all).
 import glob
 import json
 import os
+import re
 import subprocess
 import sys
 
 from . import musicxml
 
-MARK_RISK = 0.1          # a bar counts as marked for review from this risk on
+from .risk import MARK_RISK      # a bar counts as marked for review from this risk on
 NOT_READ = {"layout.page_not_read", "layout.bar_misplaced"}     # placeholders, not readings
 
 
@@ -154,6 +155,7 @@ def write_job(work, source, mvt):
     _dump({"title": title, "layout": "asis", "language": src.get("language", "none"),
            "part_names": [p.get("name") or p["id"] for p in work["parts"]],
            "split_pieces": False, "staves": staves, "page_bars": bars,
+           "risk_source": f"{os.path.basename(work['_dir'])}/{source}",
            "pages": entries, "problems": []}, os.path.join(job, "job.json"))
     return 0
 
@@ -363,6 +365,59 @@ def score(work, source, mvt, truth_path=None, parts=None):
     return 0
 
 
+def rows(work, source, mvt, truth_path=None, parts=None):
+    """out/work-rows.json: every bar that was read and has a truth, with what the risk
+    model sees of it (risk.features) and whether it is right. This is what the model
+    is fitted on (omrpipe risk fit)."""
+    from . import risk
+    path = truth_path or os.path.join(work["_dir"], "truth", f"m{int(mvt):02d}.json")
+    with open(path, encoding="utf-8") as f:
+        data = json.load(f)
+    true = data["parts"]
+    for part, bars_ in data.get("variants", {}).get(source, {}).items():
+        for number, entry in bars_.items():
+            true[part][int(number) - 1] = dict(true[part][int(number) - 1], notes=sorted(entry["notes"]))
+    out = os.path.join(job_dir(work, source, mvt), "out")
+    read = _bars_of(work, source, mvt)
+    score_ = musicxml.read(os.path.join(out, "score.musicxml"))
+    fill = risk.bar_fill(score_)
+    sounding = {}
+    for n in score_.notes:
+        if n.midi is not None and not n.grace:
+            sounding.setdefault((n.part, n.bar), []).append(n)
+    with open(os.path.join(out, "bars.json"), encoding="utf-8") as f:
+        bar_rows = {(r["part"], r["bar"]): r for r in json.load(f)["bars"]}
+    check_path = os.path.join(out, "check.json")
+    verdicts = {}
+    if os.path.exists(check_path):
+        with open(check_path, encoding="utf-8") as f:
+            for key, value in sorted(json.load(f)["bars"].items()):
+                m = re.fullmatch(r"P(\d+)/s\d+/b(\d+)", key)
+                if m:
+                    verdicts.setdefault((int(m[1]) - 1, int(m[2]) - 1), []).append(value)
+    name = f"{os.path.basename(work['_dir'])}/{source}"
+    ids = [p["id"] for p in work["parts"]]
+    result = []
+    for part in parts or sorted(true, key=ids.index):
+        pi = ids.index(part)
+        got = read.get(part, [])
+        for row in true.get(part, []):
+            mine = got[row["bar"] - 1] if row["bar"] <= len(got) else None
+            if row["notes"] is None or not mine or not mine.get("shown", True) \
+                    or NOT_READ & set(mine["marks"]):
+                continue
+            key = (pi, row["bar"] - 1)
+            result.append({"source": name, "part": part, "bar": row["bar"], "movement": int(mvt),
+                           "right": int(mine["notes"] == row["notes"]), "notes": len(row["notes"]),
+                           "features": risk.features(sounding.get(key, []), verdicts.get(key, []),
+                                                      fill.get(key, False),
+                                                      bar_rows.get((pi + 1, row["bar"])))})
+    _dump(result, os.path.join(out, "work-rows.json"))
+    print(f"{os.path.join(out, 'work-rows.json')}: {len(result)} bars, "
+          f"{sum(1 for r in result if not r['right'])} wrong")
+    return 0
+
+
 def main(a):
     work = load(a.manifest)
     part_list = a.parts.split(",") if getattr(a, "parts", None) else None
@@ -379,5 +434,7 @@ def main(a):
         return bars(work, source, mvt)
     if a.action == "score":
         return score(work, source, mvt, a.truth, part_list)
+    if a.action == "rows":
+        return rows(work, source, mvt, a.truth, part_list)
     print(f"unknown action {a.action}", file=sys.stderr)
     return 2

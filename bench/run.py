@@ -27,6 +27,7 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 from omrpipe import compare  # noqa: E402
+from omrpipe.risk import MARK_RISK  # noqa: E402
 sys.path.insert(0, HERE)
 import make_cases  # noqa: E402
 
@@ -180,8 +181,11 @@ def review_summary(outdir, result):
         return None
     with open(path, encoding="utf-8") as f:
         review = json.load(f)
-    risky = [i for i in review["items"] if i.get("risk") and i["kind"] == "bar"]
-    other = [i for i in review["items"] if not i.get("risk")
+    # with a risk model the risk is a probability and a bar counts from the mark on;
+    # without one any sign of doubt counts
+    mark = MARK_RISK if review["summary"].get("calibration") == "pooled" else 1e-9
+    risky = [i for i in review["items"] if (i.get("risk") or 0) >= mark and i["kind"] == "bar"]
+    other = [i for i in review["items"] if (i.get("risk") or 0) < mark
              and any(r["code"] != "vote.unverified" for r in i["reasons"])]
     out = {"items": len(review["items"]), "with_risk": len(risky),
            "top": [{"part": i.get("part"), "bar": i.get("bar"), "risk": i["risk"],

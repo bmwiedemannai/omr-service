@@ -29,6 +29,7 @@ class Note(NamedTuple):
     whole_bar: bool = False  # a rest that stands for the whole bar
     pos: tuple[int, int] | None = None   # pixel position on the input image
     page: int | None = None              # page index, where the engine gives one
+    check: dict | None = None            # the reader's own doubts: homr's `check:` comment
 
 
 class Attr(NamedTuple):
@@ -171,7 +172,8 @@ def read(path):
                     notes.append(Note(
                         pi, staff, el.findtext("voice") or "1", bi, onset, midi, dur,
                         "stop" in ties, "start" in ties, chord, grace,
-                        rest is not None and rest.get("measure") == "yes", pos, page))
+                        rest is not None and rest.get("measure") == "yes", pos, page,
+                        self_check(el) or None))
                     if not chord and not grace:
                         last = dur
                         t += dur

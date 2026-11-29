@@ -1,0 +1,112 @@
+"""The risk model: features of a bar, the fit, the order it gives."""
+import io
+import json
+import os
+import sys
+import tempfile
+import unittest
+from fractions import Fraction
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+from omrpipe import musicxml, risk  # noqa: E402
+
+
+def note(bar, dur, midi=60, voice="1", check=None, chord=False, whole=False):
+    return musicxml.Note(0, 1, voice, bar, Fraction(0), midi, Fraction(dur), chord=chord,
+                         whole_bar=whole, check=check)
+
+
+def score(notes, bars, time="4/4"):
+    return musicxml.Score(notes, [musicxml.Attr(0, 0, "time", 0, time)], [bars], [1], [[]], ["V"])
+
+
+class Features(unittest.TestCase):
+    def test_the_least_sure_note_of_the_bar_counts(self):
+        f = risk.features([note(1, 2, check={"pp": "0.99", "pr": "0.9"}),
+                           note(1, 2, check={"pp": "0.5", "pr": "0.95", "head": "shared", "off": "2"})],
+                          [], False)
+        self.assertEqual(f["homr.pp"], 0.6931)
+        self.assertEqual(f["homr.pr"], 0.1054)
+        self.assertEqual((f["homr.pp_n"], f["homr.head"], f["homr.off"]), (1.0, 1.0, 1.0))
+
+    def test_the_checkers_flags_and_reasons_are_signs(self):
+        f = risk.features([note(1, 4)], [{"checked": True, "flags": ["rhythm"],
+                                          "review": [{"reason": "dot_amb"}]}], True)
+        self.assertEqual(f, {"det.rhythm": 1.0, "det.why.dot_amb": 1.0, "bar.fill": 1.0})
+
+    def test_a_bar_without_notes_is_empty_and_nothing_judges_it(self):
+        self.assertEqual(risk.features([], [], False), {"bar.empty": 1.0})
+        self.assertFalse(risk.informed([], []))
+        self.assertTrue(risk.informed([note(1, 4, check={"pp": "1.0"})], []))
+        self.assertTrue(risk.informed([note(1, 4)], [{"checked": True}]))
+        self.assertFalse(risk.informed([note(1, 4)], [{"checked": False}]))
+
+
+class BarFill(unittest.TestCase):
+    def test_a_voice_that_does_not_fill_the_metre(self):
+        notes = [note(0, 1), note(1, 3), note(2, 4), note(3, 2), note(3, 2, chord=True),
+                 note(4, 4, midi=None, whole=True), note(5, 1)]
+        self.assertEqual(risk.bar_fill(score(notes, 6)), {(0, 1): True, (0, 3): True})
+
+    def test_upbeat_and_last_bar_are_left_alone_and_other_metres_work(self):
+        notes = [note(0, 1), note(1, 3), note(2, 2)]
+        self.assertEqual(risk.bar_fill(score(notes, 3, "3/4")), {})
+
+
+def rows(source, n, base, lift, seed):
+    """n bars: sign "a" lifts the share of wrong bars, sign "b" says nothing."""
+    out, state = [], seed
+    for i in range(n):
+        state = (state * 1103515245 + 12345) % 2 ** 31
+        a, b, u = i % 4 == 0, i % 3 == 0, state / 2 ** 31
+        out.append({"source": source, "right": int(u >= (base * lift if a else base)), "notes": 1,
+                    "features": {k: 1.0 for k, on in (("a", a), ("b", b)) if on}})
+    return out
+
+
+class Fit(unittest.TestCase):
+    def setUp(self):
+        self.rows = rows("easy", 3000, 0.02, 10, 1) + rows("hard", 3000, 0.08, 10, 2)
+
+    def test_one_weight_per_sign_and_one_base_rate_per_source(self):
+        model = risk.fit(self.rows)
+        self.assertGreater(model["weights"]["a"], 2.0)
+        self.assertLess(abs(model["weights"]["b"]), 0.5)
+        self.assertLess(model["sources"]["easy"]["base"], model["sources"]["hard"]["base"])
+        easy, hard = (risk.risk({"a": 1.0}, model, s) for s in ("easy", "hard"))
+        self.assertLess(easy, hard)
+        # an unknown source: the median base rate, said to be assumed
+        self.assertTrue(easy < risk.risk({"a": 1.0}, model, "new") < hard)
+        self.assertIn("assumed", risk.base(model, "new")[1])
+        self.assertIn("fitted", risk.base(model, "easy")[1])
+
+    def test_the_fit_gives_the_same_bytes_and_the_weights_carry_over(self):
+        self.assertEqual(json.dumps(risk.fit(self.rows), sort_keys=True),
+                         json.dumps(risk.fit(list(self.rows)), sort_keys=True))
+        out = io.StringIO()
+        result = risk.test(self.rows, out=out)
+        # fitted on the other source only, the sign still finds the wrong bars
+        self.assertGreater(result["hard"]["auc"], 0.7)
+        self.assertGreater(result["easy"]["caught"][2], 0.5)
+
+    def test_a_model_file_is_read_once_and_a_missing_one_is_no_model(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertIsNone(risk.load(os.path.join(tmp, "none.json")))
+            path = os.path.join(tmp, "m.json")
+            with open(path, "w") as f:
+                json.dump(risk.fit(self.rows), f)
+            self.assertEqual(sorted(risk.load(path)["weights"]), ["a", "b"])
+
+
+class Shipped(unittest.TestCase):
+    def test_the_shipped_model_knows_its_sources_and_orders_plain_cases(self):
+        model = risk.load()
+        self.assertIsNotNone(model)
+        self.assertGreaterEqual(len(model["sources"]), 5)
+        calm = risk.risk({"homr.pp": 0.01, "homr.pr": 0.1}, model)
+        self.assertLess(calm, risk.MARK_RISK)
+        self.assertGreater(risk.risk({"det.missing_acc": 1.0}, model), risk.MARK_RISK)
+
+
+if __name__ == "__main__":
+    unittest.main()

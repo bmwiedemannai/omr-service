@@ -14,7 +14,7 @@ LIBDIR := $(PREFIX)/lib/omr-service
 DOCDIR ?= $(PREFIX)/share/doc/packages/omr-service
 
 FILES := Makefile README.md DESIGN.md LICENSE omr-service.spec bin omrsvc/*.py omrsvc/static \
-         omrpipe/*.py dist tests/*.py bench/*.py bench/*.json bench/truth
+         omrpipe/*.py omrpipe/*.json dist tests/*.py bench/*.py bench/*.json bench/truth
 
 # The score view in the browser needs the Verovio toolkit (LGPL-3.0): one file with its
 # WebAssembly inside. It is not in git; `make verovio` fetches this version with npm
@@ -35,7 +35,7 @@ install:
 	install -m 644 omrsvc/static/*.* $(DESTDIR)$(LIBDIR)/omrsvc/static/
 	if [ -d $(VENDOR) ]; then install -d $(DESTDIR)$(LIBDIR)/omrsvc/static/vendor && \
 	    install -m 644 $(VENDOR)/* $(DESTDIR)$(LIBDIR)/omrsvc/static/vendor/; fi
-	install -m 644 omrpipe/*.py $(DESTDIR)$(LIBDIR)/omrpipe/
+	install -m 644 omrpipe/*.py omrpipe/*.json $(DESTDIR)$(LIBDIR)/omrpipe/
 	install -m 755 bin/omr-service bin/omrpipe $(DESTDIR)$(LIBDIR)/bin/
 	ln -sf ../lib/omr-service/bin/omr-service $(DESTDIR)$(PREFIX)/bin/omr-service
 	ln -sf ../lib/omr-service/bin/omrpipe $(DESTDIR)$(PREFIX)/bin/omrpipe
