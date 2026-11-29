@@ -145,8 +145,10 @@ Known limits:
   a note's place. Within one host two runs are byte-identical.
 - If the service is killed with SIGKILL, a local engine process it started keeps
   running to its end; a normal stop (SIGTERM) ends it and queues the job again.
-- There is no score view in the browser (Verovio); the page picture with the doubted
-  bars marked, the crops and the PDF stand in for it.
+- The score view in the browser (Verovio draws `score.musicxml`, the listed bars are
+  marked and linked with the list) needs the toolkit that `make verovio` fetches; the
+  package and the container have it. It marks nothing if Verovio counts other bars or
+  staffs than the MusicXML has, and says so. Parts with two staffs were not tried.
 
 ## Bench
 
@@ -234,9 +236,9 @@ What each milestone of [DESIGN.md](DESIGN.md) came to. Numbers are from the benc
 - **7 Polish: mostly done.** `voices.ly` in the style of a hand-made file (read back
   against `aennchen.ly`: every note of soprano, alto and bass, 59 of 60 of the tenor,
   all rests and spacers in the same places); a bar written out by hand replaces the
-  reading; verdicts are stored; Makefile, systemd user unit and RPM spec (installed
-  into a scratch root, the RPM not built). Open: a score view in the browser (needs the
-  Verovio toolkit, which is not installed), the refit of the risk numbers.
+  reading; verdicts are stored; a score view in the browser with the listed bars
+  marked; PDFs to look at or to save; a package, a system service and a container
+  (section "Installing"). Open: the refit of the risk numbers.
 
 The list as a whole: the risk levels are in the right order (1 %, 13 %, 17 %, 59 %,
 65 % and 100 % of the bars with risk 0, 0.1, 0.3, 0.4, 0.6 and 0.9 are wrong), but they

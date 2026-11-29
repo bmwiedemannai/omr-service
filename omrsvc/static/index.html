@@ -49,7 +49,7 @@ figure { margin:.8rem 0; } figcaption { margin-bottom:.4rem; }
 .sheet img, .sheet svg { position:absolute; inset:0; width:100%; height:100%; display:block; }
 .sheet .none { position:absolute; inset:auto 0 0 0; margin:0; padding:.3rem .5rem; font-size:.85rem; background:#fffc; }
 .c0 { --c:#0072b2; } .c1 { --c:#d55e00; } .c2 { --c:#009e73; } .c3 { --c:#cc79a7; } .c4 { --c:#e69f00; } .c5 { --c:#56b4e9; } .cx { --c:#6b6b66; }
-svg .staff { fill:var(--c); fill-opacity:.25; stroke:var(--c); stroke-width:1.5; vector-effect:non-scaling-stroke; }
+.sheet svg .staff { fill:var(--c); fill-opacity:.25; stroke:var(--c); stroke-width:1.5; vector-effect:non-scaling-stroke; }
 svg .sys { stroke:#1d1d1b; stroke-width:2; vector-effect:non-scaling-stroke; fill:none; }
 svg .change { stroke:#b34700; stroke-width:3; stroke-dasharray:9 6; vector-effect:non-scaling-stroke; }
 svg .doubt { fill:#b34700; fill-opacity:0; stroke:#b34700; stroke-width:1.5; stroke-dasharray:4 3; vector-effect:non-scaling-stroke; cursor:pointer; pointer-events:all; }
@@ -83,6 +83,25 @@ button[data-v="wrong"][aria-pressed="true"] { background:var(--bad); border-colo
 .fix { margin:.5rem 0; } .fix input, .items code { font-family:ui-monospace, monospace; } .fix input[type=text] { max-width:none; }
 .files, .facts { list-style:none; padding:0; } .files li, .facts li { margin:.25rem 0; }
 #fixlist code { flex:1 1 14rem; }
+/* the score, drawn by Verovio: black on nothing as it comes, so its ink is given the colours of the page */
+#score [hidden] { display:none; }
+.vrv { border:1px solid var(--line); border-radius:.5rem; background:var(--card); overflow:hidden; }
+.vrv > svg { display:block; width:100%; height:auto; }
+.vrv svg.definition-scale { color:var(--fg); fill:var(--fg); }
+/* a place of the list: the more doubt, the thicker and the more solid its line, and the more "!" on it */
+#vrv .marks .vm { fill:var(--warn); fill-opacity:0; stroke:var(--muted); stroke-width:1; stroke-dasharray:1 4; stroke-linecap:round; vector-effect:non-scaling-stroke; cursor:pointer; pointer-events:all; }
+#vrv .marks .vm.l1 { stroke:var(--warn); stroke-width:1.5; stroke-dasharray:5 4; fill-opacity:.06; }
+#vrv .marks .vm.l2 { stroke:var(--warn); stroke-width:2.5; stroke-dasharray:10 4; fill-opacity:.12; }
+#vrv .marks .vm.l3 { stroke:var(--warn); stroke-width:4; stroke-dasharray:none; fill-opacity:.2; }
+#vrv .marks .vm.hand { fill:var(--ok); stroke:var(--ok); stroke-width:2; stroke-dasharray:none; fill-opacity:.08; }
+#vrv .marks .vm:hover { fill-opacity:.3; }
+/* browsers draw no outline around a shape of an SVG: the focus is shown by the line itself */
+#vrv .marks .vm:focus-visible { outline:none; stroke:var(--accent); stroke-width:5; stroke-dasharray:none; fill-opacity:.25; }
+#vrv .marks .badge { fill:var(--warn); stroke:none; pointer-events:none; } #vrv .marks .badge.hand { fill:var(--ok); }
+#vrv .marks text { fill:var(--bg); stroke:none; font-family:system-ui, sans-serif; font-weight:700; pointer-events:none; }
+#vrv .marks .hl { stroke:var(--fg); } #vrv .marks .hl2 { stroke:#ffd400; }
+.vkey { display:inline-block; width:1.6rem; height:.9rem; vertical-align:-.1rem; margin-right:.3rem; border:1px dotted var(--muted); }
+.vkey.l1 { border:1.5px dashed var(--warn); } .vkey.l2 { border:2.5px dashed var(--warn); } .vkey.l3 { border:4px solid var(--warn); } .vkey.hand { border:2px solid var(--ok); }
 footer { margin:2rem 0 1rem; color:var(--muted); font-size:.85rem; }
 @media (pointer: coarse) { button, select, input[type=text], input[type=password] { min-height:2.75rem; } }
 </style>
@@ -321,6 +340,13 @@ async function jobView(v) {
     <p class="row"><button class="primary" id="start">Start</button> <button id="del">Delete</button></p>
     <p id="msg" role="status"></p>
     <section id="result" hidden></section>
+    <section id="score" hidden><h2 id="scoretop" tabindex="-1">Score</h2>
+      <p id="scoreoff" hidden>The score cannot be shown here until the Verovio toolkit is installed with <code>make verovio</code> on the server.</p>
+      <div id="scoreon"><p class="row"><button id="scoreopen" aria-expanded="false" aria-controls="scorebox">Show the score</button> <span id="scoresay" role="status"></span></p>
+        <div id="scorebox" hidden><ul id="scorekey" class="legend"></ul>
+          <p class="muted"><small>The marks are the places of the list below. Click one to go to it there. With the keyboard: Tab into the score, the arrow keys go from mark to mark, Enter goes to the list.</small></p>
+          <p id="scorenav" class="row" hidden><button id="sprev">Sheet before</button> <span id="spage"></span> <button id="snext">Next sheet</button></p>
+          <div id="vrv" class="vrv" role="group" aria-label="The score with its marked bars"></div></div></div></section>
     <section id="found" hidden></section>
     <section id="byhand" hidden><h2 id="fixtop" tabindex="-1">Bars written out by hand</h2>
       <p id="fixsay" role="status"></p><ul id="fixlist" class="items"></ul></section>
@@ -382,8 +408,9 @@ async function jobView(v) {
   };
   $("#found").onsubmit = ev => { ev.preventDefault(); saveJoins(v, again); };
   $("#review").onclick = ev => {
-    const b = ev.target.closest("button[data-show]"), say = ev.target.closest("button[data-v]");
+    const b = ev.target.closest("button[data-show]"), say = ev.target.closest("button[data-v]"), sc = ev.target.closest("button[data-score]");
     if (b) show(v, b.dataset.show);
+    else if (sc) scoreShow(v, { id: sc.dataset.score });
     else if (say) judge(v, say);
     else if (ev.target.closest("#more")) { v.limit += 200; fillItems(v); }
   };
@@ -395,7 +422,11 @@ async function jobView(v) {
     v.limit = 200; fillItems(v);
   };
   $("#review").onsubmit = ev => { ev.preventDefault(); saveFix(v, ev.target); };
-  $("#byhand").onclick = ev => { const b = ev.target.closest("button[data-unfix]"); if (b) dropFix(v, b.dataset.unfix); };
+  $("#byhand").onclick = ev => {
+    const b = ev.target.closest("button[data-unfix]"), sc = ev.target.closest("button[data-score]");
+    if (b) dropFix(v, b.dataset.unfix); else if (sc) scoreShow(v, { key: sc.dataset.score });
+  };
+  scoreWire(v);
   apply(v, j);
   watch(v);
 }
@@ -469,7 +500,7 @@ function apply(v, j) {
   const rkey = b ? "busy" : [j.state, j.updated, j.outputs.join()].join("|");
   if (rkey === v.rkey) return;
   v.rkey = rkey;
-  for (const id of ["result", "byhand", "review"]) { const s = $("#" + id); s.inert = b; s.classList.toggle("stale", b); }
+  for (const id of ["result", "score", "byhand", "review"]) { const s = $("#" + id); s.inert = b; s.classList.toggle("stale", b); }
   if (!b) loadResult(v).catch(e => fail(v, e));
 }
 
@@ -482,7 +513,10 @@ async function loadResult(v) {
   v.review = review;
   v.verdicts = (said && said.verdicts) || {};
   v.built = (prov && prov.options && prov.options.fixes) || {};          // the bars written out by hand that this score has
-  const a = f => `<a href="/v1/jobs/${j.id}/${esc(f)}">${esc(f)}</a>`;
+  // a PDF can be looked at in the browser (?view=1) or saved; every other file is saved
+  const a = f => { const at = `href="/v1/jobs/${j.id}/${esc(f)}`, n = esc(f); return /\.pdf$/.test(f)
+    ? `${n} (<a ${at}?view=1" target="_blank" rel="noopener" data-file="${n}" aria-label="View ${n} in a new tab">View</a>, <a ${at}" download data-file="${n}" aria-label="Download ${n}">Download</a>)`
+    : `<a ${at}" data-file="${n}">${n}</a>`; };
   const pieces = {};
   for (const f of out) { const m = f.match(/^piece-(\d+)\.(pdf|ly|musicxml)$/); if (m) (pieces[+m[1]] ||= []).push(f); }
   const files = FILES.filter(f => out.includes(f[0])).map(f => `<li>${a(f[0])} <span class="muted">${f[1]}</span></li>`)
@@ -526,6 +560,7 @@ async function loadResult(v) {
   }
   drawFixes(v);
   drawFound(v);          // the bars with a sign of doubt are drawn on the page
+  scoreSetup(v);
 }
 
 const isDoubt = i => i.reasons.some(r => !QUIET.includes(r.code));
@@ -551,7 +586,8 @@ function fillItems(v) {
     return `<li id="it-${id}" class="${i.id === v.sel ? "sel " : ""}${d ? "v-" + d.verdict : ""}">
       <div class="row"><strong>${where(i)}</strong>${name ? `<span>${esc(name)}</span>` : ""}
         <span class="muted grow">${i.page != null ? `Page ${i.page} · ` : ""}${id}</span>
-        ${i.bbox && i.page != null ? `<button data-show="${id}">Show on page</button>` : ""}</div>
+        ${i.bbox && i.page != null ? `<button data-show="${id}">Show on page</button>` : ""}
+        ${canScore(v) && inScore(i) ? `<button data-score="${id}">Show in score</button>` : ""}</div>
       <ul class="why">${i.reasons.map(x => `<li>${esc(why(x.code) || x.detail || x.code)} <small class="muted"><code>${esc(x.code)}</code>${x.note ? " " + esc(x.note) : ""}${why(x.code) && x.detail ? " · " + esc(x.detail) : ""}</small></li>`).join("")}</ul>
       ${i.crop ? `<img loading="lazy"${dims} src="/v1/jobs/${j.id}/${esc(i.crop)}" alt="${where(i)} as it is on the page">` : ""}
       ${!i.winner ? "" : words ? `<p><span class="muted">Read as</span> <q>${esc(i.winner)}</q></p>` + (i.read && i.read !== i.winner ? `<p><span class="muted">Before it was put under the notes</span> <q>${esc(i.read)}</q></p>` : "")
@@ -733,6 +769,7 @@ function drawFixes(v, done = "") {
     const state = built[k] === undefined ? "Not in the score yet." : built[k] !== fixes[k] ? "The score has an older line for this bar."
       : refused(k) ? `<span class="bad">Could not be used: ${esc(refused(k))}.</span>` : "In the score.";
     return `<li class="row"><strong>${esc(fixName(v, k))}</strong> <code>${esc(fixes[k])}</code> <span class="muted">${state}</span>
+      ${canScore(v) ? `<button data-score="${esc(k)}">Show in score</button>` : ""}
       <button data-unfix="${esc(k)}" aria-label="Remove ${esc(fixName(v, k))}">Remove</button></li>`;
   }).join("");
   $("#fixsay").className = "";
@@ -901,9 +938,10 @@ function show(v, id) {
   if (!rect) return;
   rect.scrollIntoView({ block: "center", behavior: calm() });
   $("#back").focus({ preventScroll: true });
+  if (v.sc && v.sc.open) { v.sc.at = { id }; scoreHl(v); }
 }
 
-function toItem(v, id) {
+function toItem(v, id, from = "show") {
   if (!$(`#it-${CSS.escape(id)}`)) {            // hidden by a filter: show all again
     v.f = { part: "", page: "", doubt: false, fresh: false };
     $("#fpart").value = ""; $("#fpage").value = ""; $("#fdoubt").checked = false; $("#ffresh").checked = false;
@@ -913,8 +951,310 @@ function toItem(v, id) {
   const li = $(`#it-${CSS.escape(id)}`);
   if (!li) return;
   li.scrollIntoView({ block: "center", behavior: calm() });
-  const b = $("button[data-show]", li);
+  const b = $(`button[data-${from}]`, li) || $("button[data-show], button[data-score]", li) || $("button", li);
   if (b) b.focus({ preventScroll: true });
+}
+
+// ---- the score, drawn in the browser by the Verovio toolkit ----------------------
+// The toolkit is one large script with WebAssembly inside. It is fetched when a score is
+// first asked for, and kept. It holds one score at a time: kitHas says which.
+let kit = null, kitLoading = null, kitHas = "";
+let SHEET = 5000;          // a sheet of the drawing is at most this high, in CSS pixels; a longer score gets several (tests make it small)
+const DOUBT = ["no sign of doubt", "a sign of doubt", "more doubt", "most doubt"];
+const canScore = v => !!info.score_view && v.j.outputs.includes("score.musicxml");
+const partNo = i => { const m = /^P(\d{1,2})$/.exec(i.part || ""); return m ? +m[1] : 0; };
+// the places of the list that the score can show: a bar of a part, a bar of all parts (a barline), a line of words
+const inScore = i => Number.isInteger(i.bar) && (i.kind === "bar" || i.kind === "lyric_line" && partNo(i) > 0 && Number.isInteger(i.verse));
+// how strong the mark of a place is: the risk is an order only, in the steps 0.1, 0.3, 0.6 and 0.3 more
+const level = i => i.risk == null ? +isDoubt(i) : i.risk < 0.3 ? 1 : i.risk < 0.6 ? 2 : 3;
+
+function loadKit() {
+  return kitLoading ||= new Promise((resolve, reject) => {
+    const s = document.createElement("script"), end = Date.now() + 60000;
+    const no = () => { s.remove(); kitLoading = null; reject(new Error("no score view")); };
+    // the WebAssembly is ready a moment after the script; until then no toolkit can be made
+    const make = () => { try { kit = new verovio.toolkit(); resolve(kit); } catch { if (Date.now() < end) setTimeout(make, 50); else no(); } };
+    s.src = "/" + info.score_view;
+    s.onload = make;
+    s.onerror = no;
+    document.head.append(s);
+  });
+}
+
+function scoreWire(v) {
+  const s = v.sc = { open: false, seq: 0, ids: [], no: new Map(), staffs: [] }, box = $("#vrv");
+  $("#score").onclick = ev => {
+    const m = ev.target.closest(".vm"), turn = ev.target.closest("#sprev, #snext");
+    if (ev.target.closest("#scoreopen")) scoreOpen(v, !s.open);
+    else if (m) scoreAct(v, m);
+    else if (turn) { scoreSheet(v, s.page + (turn.id === "snext" ? 1 : -1)); if (turn.disabled) $(turn.id === "snext" ? "#sprev" : "#snext").focus(); }
+  };
+  // one stop for Tab in the score; the arrow keys go from mark to mark
+  box.onkeydown = ev => {
+    const m = ev.target.closest(".vm[tabindex]");
+    if (!m) return;
+    const all = $$(".vm[tabindex]", box), k = all.indexOf(m);
+    const to = { ArrowRight: k + 1, ArrowDown: k + 1, ArrowLeft: k - 1, ArrowUp: k - 1, Home: 0, End: all.length - 1 }[ev.key];
+    if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); scoreAct(v, m); }
+    else if (to !== undefined) { ev.preventDefault(); if (all[to]) scoreFocus(all[to]); }
+  };
+  // a much wider or narrower view: the score is laid out again. A small change only scales the drawing.
+  const ro = new ResizeObserver(() => {
+    const w = box.clientWidth;
+    if (!s.open || !s.width || !w || Math.abs(w - s.width) < 0.12 * s.width) return;
+    clearTimeout(s.timer);
+    s.timer = setTimeout(() => { if (v === V && s.open && !busy(v.j)) scoreDraw(v); }, 250);
+  });
+  ro.observe(box);
+  v.abort.signal.addEventListener("abort", () => { ro.disconnect(); clearTimeout(s.timer); });
+}
+
+// After every result: is there a score to show, and can this installation show it?
+function scoreSetup(v) {
+  const s = v.sc, have = v.j.outputs.includes("score.musicxml");
+  $("#score").hidden = !have;
+  $("#scoreoff").hidden = !!info.score_view;
+  $("#scoreon").hidden = !info.score_view;
+  if (!have || !info.score_view) scoreOpen(v, false);
+  else if (s.open) scoreDraw(v);          // after another run: the new score, in the same place
+}
+
+function scoreOpen(v, on) {
+  const s = v.sc, b = $("#scoreopen");
+  s.open = on; s.seq++;
+  $("#scorebox").hidden = !on;
+  b.setAttribute("aria-expanded", String(on));
+  b.textContent = on ? "Hide the score" : "Show the score";
+  $("#scoresay").textContent = "";
+  return on ? scoreDraw(v) : Promise.resolve(false);
+}
+
+// Fetch the toolkit and the MusicXML if they are not here yet, lay the score out for the
+// width of the view and show the sheet that has the bar which was at the top before.
+async function scoreDraw(v) {
+  const s = v.sc, seq = ++s.seq, box = $("#vrv"), st = $("#scoresay"), key = `${v.id}|${v.rkey}`;
+  const old = () => v !== V || seq !== s.seq || !s.open;
+  const say = (text, bad) => { st.className = bad ? "bad" : ""; st.textContent = text; };
+  const off = text => { box.innerHTML = ""; s.drawn = ""; say(text, true); return false; };
+  const done = () => say(plural(s.ids.length, "bar") + (s.pages > 1 ? ` on ${s.pages} sheets.` : ".")
+    + (s.sure ? "" : " The places of the list could not be matched to this drawing, so none is marked."));
+  if (kit && kitHas === key && s.drawn === key && Math.abs(box.clientWidth - s.width) < 0.12 * s.width) { done(); return true; }
+  if (!kit) {
+    say("Loading the score view …");
+    try { await loadKit(); }
+    catch { if (!old()) { scoreOpen(v, false); say("The score view could not be loaded. Try again in a moment.", true); } return false; }
+    if (old()) return false;
+  }
+  let xml = null;
+  if (kitHas !== key || s.mapped !== key) {
+    say("Drawing the score …");
+    try {
+      const r = await fetch(`/v1/jobs/${v.id}/score.musicxml`, { signal: v.abort.signal });
+      if (r.status === 401) { fail(v, Object.assign(new Error("a valid token is needed"), { status: 401 })); return false; }
+      if (!r.ok) throw new Error("score.musicxml is not there");
+      xml = await r.text();
+    } catch (e) {
+      return !old() && e.name !== "AbortError" && off("The score could not be fetched. " + (e instanceof TypeError ? "The service does not answer." : cap(e.message) + "."));
+    }
+    await new Promise(r => setTimeout(r));          // the words above show before the work starts
+    if (old()) return false;
+  }
+  const w = box.clientWidth, scale = w < 560 ? 30 : 40;          // per cent of Verovio's own size; smaller on a phone
+  if (!w) return false;
+  try {
+    kit.setOptions({ scale, pageWidth: Math.round(w * 100 / scale), pageHeight: Math.min(60000, Math.round(SHEET * 100 / scale)), adjustPageHeight: true,
+      breaks: "auto", header: "none", footer: "none", pageMarginLeft: 40, pageMarginRight: 40, pageMarginTop: 90, pageMarginBottom: 40,
+      svgViewBox: true, svgAdditionalAttribute: ["staff@n", "verse@n"] });
+    if (xml !== null) {
+      kitHas = "";
+      if (!kit.loadData(xml)) return off("The score could not be drawn from score.musicxml.");
+      kitHas = key;
+      scoreMap(s, xml, kit.getMEI());
+      s.mapped = key;
+    } else kit.redoLayout();
+    s.width = w; s.pages = kit.getPageCount(); s.drawn = key;
+    const top = s.ids[(s.first || 1) - 1];
+    scoreSheet(v, top ? kit.getPageWithElement(top) : 1);
+  } catch (e) {
+    console.error(e);
+    return off("The score could not be drawn from score.musicxml.");
+  }
+  done();
+  return true;
+}
+
+// What the marks need to know of a score: its bars in order (Verovio gives every measure
+// an id, the same in its MEI and in its SVG), and which staffs belong to which part. The
+// staffs are numbered through the whole score; a part has one unless its MusicXML says more.
+function scoreMap(s, xml, mei) {
+  s.ids = [...mei.matchAll(/<measure\b[^>]*?\bxml:id="([^"]+)"/g)].map(m => m[1]);
+  s.no = new Map(s.ids.map((id, n) => [id, n + 1]));
+  const parts = [...new DOMParser().parseFromString(xml, "application/xml").querySelectorAll("score-partwise > part")];
+  let n = 0;
+  s.staffs = parts.map(p => Array.from({ length: Math.max(1, ...$$("attributes > staves", p).map(e => +e.textContent || 1)) }, () => ++n));
+  const drawn = Math.max(0, ...[...mei.matchAll(/<staffDef\b[^>]*?\bn="(\d+)"/g)].map(m => +m[1]));
+  // if Verovio has other bars or staffs than the file, a mark could sit on the wrong bar: then none is drawn
+  s.sure = n > 0 && drawn === n && $$(":scope > measure", parts[0]).length === s.ids.length;
+}
+
+function scoreSheet(v, n) {
+  const s = v.sc, box = $("#vrv"), f = document.activeElement, held = f && box.contains(f) ? { ...f.dataset } : null;
+  s.page = Math.min(Math.max(1, n || 1), s.pages);
+  box.innerHTML = kit.renderToSVG(s.page);
+  const m = $("g.measure", box);
+  s.first = (m && s.no.get(m.id)) || 1;
+  $("#scorenav").hidden = s.pages < 2;
+  $("#spage").textContent = `Sheet ${s.page} of ${s.pages}`;
+  $("#sprev").disabled = s.page <= 1; $("#snext").disabled = s.page >= s.pages;
+  scoreMarks(v);
+  const again = held && $$(".vm[tabindex]", box).find(e => e.dataset.id === held.id && e.dataset.key === held.key);
+  if (again) scoreFocus(again, true);
+}
+
+// The places of the list on the sheet that is shown. In Verovio's SVG a bar is a
+// g.measure; its children g.staff[data-n] are the staffs, each with its five lines as
+// paths "M x y L x y"; its child g.barLine is the barline at its end; the words are
+// g.verse[data-n] inside the notes. A mark goes on top, in the same coordinates.
+function scoreMarks(v) {
+  const s = v.sc, box = $("#vrv"), root = $("g.page-margin", box);
+  for (const g of $$("g.marks", box)) g.remove();
+  const items = s.sure && v.review ? v.review.items.filter(inScore) : [], built = (s.sure && v.j.outputs.length && v.built) || {};
+  const levels = new Set(items.map(level));
+  $("#scorekey").innerHTML = [0, 1, 2, 3].filter(n => levels.has(n)).map(n => `<li><span class="vkey l${n}"></span>${n ? "!".repeat(n) + " " + DOUBT[n] : "in the list, " + DOUBT[0]}</li>`).join("")
+    + (Object.keys(built).length ? `<li><span class="vkey hand"></span>written by hand</li>` : "");
+  if (!root) return;
+  const at = {}, nums = el => ((el.getAttribute("d") || "").match(/-?\d+(?:\.\d+)?/g) || []).map(Number), systems = $$("g.system", box);
+  for (const m of $$("g.measure", box)) {
+    const no = s.no.get(m.id), staffs = {};
+    if (!no) continue;
+    for (const g of m.children) {
+      const lines = g.matches("g.staff[data-n]") ? [...g.children].filter(c => c.tagName === "path").map(nums).filter(q => q.length === 4) : [];
+      if (lines.length) staffs[g.dataset.n] = { g, x0: Math.min(...lines.map(q => Math.min(q[0], q[2]))), x1: Math.max(...lines.map(q => Math.max(q[0], q[2]))),
+        y0: Math.min(...lines.map(q => Math.min(q[1], q[3]))), y1: Math.max(...lines.map(q => Math.max(q[1], q[3]))) };
+    }
+    const ends = $$(":scope > g.barLine path", m).map(e => nums(e)[0]).filter(Number.isFinite);          // a double barline has two lines
+    at[no] = { staffs, sys: systems.indexOf(m.closest("g.system")), end: ends.length ? [Math.min(...ends), Math.max(...ends)] : null };
+  }
+  // the box around some staffs of a bar; sp is the distance of two staff lines
+  const over = (no, ns) => {
+    const t = at[no] ? ns.map(n => at[no].staffs[n]).filter(Boolean) : [];
+    return t.length ? { t, x0: Math.min(...t.map(q => q.x0)), x1: Math.max(...t.map(q => q.x1)), y0: Math.min(...t.map(q => q.y0)), y1: Math.max(...t.map(q => q.y1)),
+      sp: (t[0].y1 - t[0].y0) / 4 || 180 } : null;
+  };
+  const marks = [];
+  for (const i of items) {
+    const pn = partNo(i), lvl = level(i), name = i.part_name || partName(v, i.part);
+    const m = { id: i.id, bar: i.bar, cls: "l" + lvl, tell: `${where(i)}${name ? ", " + name : ""}: ${DOUBT[lvl]}. Go to it in the list.`, rects: [] };
+    if (i.kind === "lyric_line") {          // a band over the line of this verse, one piece per system
+      const rows = {};
+      for (const no of Object.keys(at).map(Number).filter(no => no >= i.bar && no <= (i.last_bar ?? i.bar))) {
+        const b = over(no, s.staffs[pn - 1] || []);
+        for (const st of b ? b.t : []) for (const tx of $$(`g.verse[data-n="${+i.verse}"] text[y]`, st.g)) {
+          const y = +tx.getAttribute("y"), r = rows[`${at[no].sys}/${y}`] ||= { x0: b.x0, x1: b.x1, y, sp: b.sp };
+          r.x0 = Math.min(r.x0, b.x0); r.x1 = Math.max(r.x1, b.x1);
+        }
+      }
+      m.order = 100 + i.verse;
+      m.rects = Object.values(rows).map(r => ({ x: r.x0 + r.sp / 4, y: r.y - 1.9 * r.sp, w: r.x1 - r.x0 - r.sp / 2, h: 2.6 * r.sp, sp: r.sp }));
+    } else if (pn) {          // a bar of a part: its staff, or its staffs
+      const b = over(i.bar, s.staffs[pn - 1] || []);
+      m.order = pn; m.badge = "!".repeat(lvl);
+      if (b) m.rects = [{ x: b.x0 + b.sp / 4, y: b.y0 - 1.6 * b.sp, w: b.x1 - b.x0 - b.sp / 2, h: b.y1 - b.y0 + 3.2 * b.sp, sp: b.sp }];
+    } else {          // a bar of all parts: the barline at its end if the doubt is about that, else the whole bar
+      const b = over(i.bar, Object.keys((at[i.bar] || {}).staffs || {})), line = i.reasons.some(r => String(r.code).startsWith("attr.barline"));
+      m.order = 0; m.badge = "!".repeat(lvl);
+      const ends = b && line ? at[i.bar].end || [b.x1, b.x1] : null;
+      if (ends) m.rects = [{ x: ends[0] - 1.2 * b.sp, y: b.y0 - 2.6 * b.sp, w: ends[1] - ends[0] + 2.4 * b.sp, h: b.y1 - b.y0 + 5.2 * b.sp, sp: b.sp }];
+      else if (b) m.rects = [{ x: b.x0 + b.sp / 10, y: b.y0 - 2.6 * b.sp, w: b.x1 - b.x0 - b.sp / 5, h: b.y1 - b.y0 + 5.2 * b.sp, sp: b.sp }];
+    }
+    if (m.rects.length) marks.push(m);
+  }
+  for (const key of Object.keys(built)) {          // "P2:5": a bar that the score has as it was written out by hand
+    const [p, bar] = key.slice(1).split(":").map(Number), b = over(bar, s.staffs[p - 1] || []);
+    if (b) marks.push({ key, bar, order: p + 0.5, cls: "hand", badge: "by hand", tell: `${fixName(v, key)}: written by hand. Go to it in the list of these bars.`,
+      rects: [{ x: b.x0 + b.sp / 4, y: b.y0 - 1.6 * b.sp, w: b.x1 - b.x0 - b.sp / 2, h: b.y1 - b.y0 + 3.2 * b.sp, sp: b.sp }] });
+  }
+  const px = n => Math.round(n);
+  root.insertAdjacentHTML("beforeend", `<g class="marks">` + marks.sort((a, b) => a.bar - b.bar || a.order - b.order).map(m => {
+    const who = m.id ? `data-id="${esc(m.id)}"` : `data-key="${esc(m.key)}"`, r0 = m.rects[0], size = 1.8 * r0.sp, wide = (m.cls === "hand" ? 4.3 : 0.5 + 0.38 * (m.badge || "").length) * size;
+    return m.rects.map((r, k) => `<rect class="vm ${m.cls}" ${who} x="${px(r.x)}" y="${px(r.y)}" width="${px(Math.max(r.w, r.sp))}" height="${px(r.h)}" rx="${px(r.sp / 3)}"`
+        + (k ? ` aria-hidden="true"/>` : ` role="button" tabindex="-1" aria-label="${esc(m.tell)}"><title>${esc(m.tell)}</title></rect>`)).join("")
+      + (m.badge ? `<rect class="badge ${m.cls}" x="${px(r0.x)}" y="${px(r0.y - 1.4 * r0.sp)}" width="${px(wide)}" height="${px(2.2 * r0.sp)}" rx="${px(r0.sp / 3)}"/>`
+        + `<text x="${px(r0.x + 0.25 * size)}" y="${px(r0.y + 0.3 * r0.sp)}" font-size="${px(size)}" aria-hidden="true">${esc(m.badge)}</text>` : "");
+  }).join("") + `</g>`);
+  const first = scoreHl(v) || $(".vm[tabindex]", box);
+  if (first) first.setAttribute("tabindex", "0");
+}
+
+// The place that was asked for (v.sc.at: an item of the list, or a bar written by hand)
+// gets the same frame as on the page picture. Returns its mark.
+function scoreHl(v) {
+  const s = v.sc, g = $("#vrv g.marks");
+  for (const old of $$("#vrv .hl, #vrv .hl2")) old.remove();
+  if (!g || !s.at) return null;
+  const mine = $$(".vm", g).filter(e => s.at.id ? e.dataset.id === s.at.id : e.dataset.key === s.at.key);
+  g.insertAdjacentHTML("beforeend", mine.map(e => {
+    const r = ["x", "y", "width", "height", "rx"].map(a => `${a}="${e.getAttribute(a)}"`).join(" ");
+    return `<rect class="hl" ${r}/><rect class="hl2" ${r}/>`;
+  }).join(""));
+  return mine[0] || null;
+}
+
+function scoreFocus(el, quiet) {
+  for (const o of $$('#vrv .vm[tabindex="0"]')) o.setAttribute("tabindex", "-1");
+  el.setAttribute("tabindex", "0");
+  el.focus({ preventScroll: !!quiet });
+}
+
+// A click or Enter on a mark: to its item in the list, or to its line among the bars written by hand.
+function scoreAct(v, m) {
+  const id = m.dataset.id, key = m.dataset.key;
+  v.sc.at = id ? { id } : { key };
+  const first = scoreHl(v);
+  if (first) { for (const o of $$('#vrv .vm[tabindex="0"]')) o.setAttribute("tabindex", "-1"); first.setAttribute("tabindex", "0"); }
+  if (id) {
+    v.sel = id;
+    mark(v, id);
+    toItem(v, id, "score");
+    const li = $(`#it-${CSS.escape(id)}`);
+    if (li) li.classList.add("sel");
+  } else {
+    const b = $$("#fixlist button[data-score]").find(b => b.dataset.score === key);
+    if (b) { b.scrollIntoView({ block: "center", behavior: calm() }); b.focus({ preventScroll: true }); }
+  }
+}
+
+// From the list into the score: open it if need be, turn to the sheet with the bar, frame
+// the bar and put the focus on its mark, from where Enter leads back.
+async function scoreShow(v, at) {
+  const s = v.sc, built = (v.j.outputs.length && v.built) || {};
+  if (at.key && built[at.key] === undefined) {          // saved, but the score does not have it yet: the bar as it was read
+    const it = v.review && v.review.items.find(i => fixKey(i) === at.key);
+    if (it) at = { id: it.id };
+  }
+  s.at = at;
+  if (at.id) {
+    v.sel = at.id;
+    mark(v, at.id);
+    const li = $(`#it-${CSS.escape(at.id)}`);
+    if (li) li.classList.add("sel");
+  }
+  if (!s.open || s.drawn !== `${v.id}|${v.rkey}`) {
+    $("#scoretop").scrollIntoView({ block: "start", behavior: calm() });
+    $("#scoreopen").focus({ preventScroll: true });
+    if (!await (s.open ? scoreDraw(v) : scoreOpen(v, true)) || v !== V) return;
+  }
+  const bar = at.id ? (v.review.items.find(i => i.id === at.id) || {}).bar : +at.key.split(":")[1];
+  const page = s.ids[bar - 1] ? kit.getPageWithElement(s.ids[bar - 1]) : 0;
+  if (page && page !== s.page) scoreSheet(v, page);
+  const m = scoreHl(v);
+  if (!m) {
+    $("#scoresay").className = "";
+    $("#scoresay").textContent = "This place could not be found in the drawing.";
+    return $("#scoretop").focus();
+  }
+  scoreFocus(m, true);
+  $("#vrv .hl").scrollIntoView({ block: "center", behavior: calm() });
 }
 
 boot();

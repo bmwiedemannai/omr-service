@@ -16,8 +16,10 @@
 // The walk: sign in (wrong token, then the right one), the job list, a new job, Start
 // without pages, a photo through the file input, Start, progress (nothing moves, the
 // focus stays), the result links, the page with the staffs drawn on it, the list with
-// its filters and crops, list -> page -> list, a correction of the guess with two more
-// runs, a verdict on a place of the list (given, changed, kept over a reload, taken
+// its filters and crops, list -> page -> list, the PDFs to view and to download, the
+// score drawn in the browser (not installed, not loadable, loaded, the marks of the list
+// on the right bars, mark -> list -> mark, several sheets, phone, dark), a correction of
+// the guess with two more runs, a verdict on a place of the list (given, changed, kept over a reload, taken
 // back), a bar written out by hand (saved into the job options, a run with it, removed),
 // phone width, dark colours, a dropped photo, a second photo of a page, a file that is
 // no image, stopping a running job, a PDF job that fails, delete, sign out.
@@ -25,7 +27,7 @@
 // makes are deleted at the end.
 //
 // --job ID walks a finished job of that user instead of making one: sign in, result,
-// page, list, phone, dark. Nothing is changed. With --write the verdict and the bar
+// page, list, score, phone, dark. Nothing is changed. With --write the verdict and the bar
 // written out by hand are walked in that job too, without a run; both are taken back,
 // so the job is left as it was (but for a verdict on the first place of its list).
 // --shots DIR keeps screenshots.
@@ -68,7 +70,7 @@ const check = (what, ok, detail = '') => {
 const note = (text) => console.log('     ' + text)
 const auth = { Authorization: 'Bearer ' + TOKEN }
 const made = []                       // jobs to delete at the end
-const tmp = mkdtempSync(join(tmpdir(), 'omr-walk-'))
+const tmp = mkdtempSync(join(resolve(tmpdir()), 'omr-walk-'))
 if (SHOTS) mkdirSync(SHOTS, { recursive: true })
 
 const b = await Browser.launch(binary)
@@ -178,8 +180,7 @@ const retype = async (sel, value) => { await b.eval(`(i => { i.focus(); i.select
 
 async function reviewList(id, lay) {
   const rv = await b.eval(`fetch('/v1/jobs/${id}/review.json').then(r => r.json())`)
-  const QUIET = ['vote.unverified', 'vote.single_reading', 'e11.unsure', 'vote.two_readers_agree']
-  const doubt = (i) => i.reasons.some(r => !QUIET.includes(r.code))
+  const doubt = inDoubt
   const shown = () => b.eval(`[...document.querySelectorAll('#items > li')].map(li => li.id.slice(3))`)
   check('list: all items are there', (await shown()).length === Math.min(200, rv.items.length), (await shown()).length)
   check('list: it is in the order of review.json', (await shown()).join() === rv.items.slice(0, 200).map(i => i.id).join())
@@ -343,8 +344,15 @@ async function writeOut(id, rv) {
   check(`by hand: the bar is in the job option fixes as "${key}", beside the entry that was there`, JSON.stringify(fixes) === JSON.stringify(Object.fromEntries([[key, line], [otherKey, otherLine]].sort())), fixes)
   check('by hand: it says to press "Run again"', (await text(`${li} .fst`)).includes('Press “Run again”') && (await text('#fixsay')).includes('The score does not have these changes yet. Press “Run again”'), [await text(`${li} .fst`), await text('#fixsay')])
   check('by hand: the focus stays in the field, the list is not built again', await active() === `fx-${bar.id}` && await b.eval(`${q(li)} === window.__li`) && (await text(`${li} .fwhat`)) === 'This is the line you saved for this bar.', await active())
-  const rows = await b.eval(`[...document.querySelectorAll('#fixlist li')].map(li => [li.querySelector('strong').textContent, li.querySelector('code').textContent, li.querySelector('button').dataset.unfix, li.querySelector('.muted').textContent])`)
+  const rows = await b.eval(`[...document.querySelectorAll('#fixlist li')].map(li => [li.querySelector('strong').textContent, li.querySelector('code').textContent, li.querySelector('button[data-unfix]').dataset.unfix, li.querySelector('.muted').textContent])`)
   check('by hand: both bars are listed with a way to remove each', !await b.eval(`${q('#byhand')}.hidden`) && rows.length === 2 && rows.some(r => r[0].startsWith(`Bar ${bar.bar}, `) && r[1] === line && r[2] === key && r[3] === 'Not in the score yet.'), rows)
+  if (await b.eval(`!!${q('#fixlist button[data-score]')}`)) {          // the page was loaded again since, so the score view is closed: this opens it
+    const closed = await b.eval(`${q('#scoreopen')}.getAttribute('aria-expanded') === 'false' && !${q('#vrv svg')}`)
+    await press(`#fixlist button[data-score="${key}"]`)
+    await b.until(`document.activeElement === ${q(`#vrv .vm[data-id="${bar.id}"]`)}`, 'the bar in the score', 90)
+    check('by hand: "Show in score" on a saved bar opens the score and shows the bar as it was read; no bar is marked as written by hand yet', closed && await b.eval(`!${q('#vrv .vm.hand')}
+      && ${q('#scoreopen')}.getAttribute('aria-expanded') === 'true' && document.querySelectorAll('#vrv .hl').length === 1 && document.querySelectorAll('#fixlist button[data-score]').length === 2`), closed)
+  }
   await press(`#fixlist button[data-unfix="${otherKey}"]`)
   await b.until(`document.querySelectorAll('#fixlist li').length === 1`, 'the other bar to be removed')
   check('by hand: Remove takes one bar out of the option and leaves the other', JSON.stringify((await options()).fixes) === JSON.stringify({ [key]: line })
@@ -358,6 +366,24 @@ async function builtByHand(id, w) {
   await b.until(`!${q('#review')}.inert && ${q('#items > li')} && /In the score|Could not/.test(${q('#fixlist')}.textContent)`, 'the list of the run with the bar', 30)
   check('by hand: after "Run again" the bar is in the score and no longer in the list', rv.summary.fixed_by_hand === 1 && !rv.items.some(i => isBarOfPart(i) && `${i.part}:${i.bar}` === w.key)
     && await b.eval(`!${q(`#items form[data-key="${w.key}"]`)}`) && (await text('#fixlist')).includes('In the score.') && (await text('#fixsay')) === 'The score was built with this bar.', [rv.summary.fixed_by_hand, await text('#fixlist'), await text('#fixsay')])
+  if (await b.eval(`${q('#scoreopen')}.getAttribute('aria-expanded') === 'true'`)) {
+    const hand = `#vrv .vm.hand[data-key="${w.key}"]`
+    await b.until(q(hand), 'the score drawn again, with the bar written by hand', 60)
+    const xml = await b.eval(`fetch('/v1/jobs/${id}/score.musicxml').then(r => r.text()).then(t => [...new DOMParser().parseFromString(t, 'application/xml').querySelectorAll('score-partwise > part')].map(p => Math.max(1, ...[...p.querySelectorAll('attributes > staves')].map(e => +e.textContent))))`)
+    const sheets = await allSheets(), at = placed(sheets, [{ hand: w.key, kind: 'bar', part: w.bar.part, bar: w.bar.bar, reasons: [] }], xml)
+    const m = sheets.flatMap(s => s.marks).filter(x => x.key === w.key)
+    check('by hand: after the run the score view shows the new score, and the bar is marked "by hand" on its staff', m.length === 1 && m[0].cls === 'hand' && m[0].label.includes('written by hand') && !at.off.length && at.seen.has(w.key)
+      && sheets.flatMap(s => s.badges).filter(t => t === 'by hand').length === 1 && (await text('#scorekey')).includes('written by hand') && m[0].dash === 'none', [m, at.off])
+    await b.until(q(hand), 'the sheet with the bar', 5).catch(() => press(`#fixlist button[data-score="${w.key}"]`))
+    await b.until(q(hand), 'the sheet with the bar')
+    await still()
+    await b.click(hand)
+    await b.until(`document.activeElement === ${q(`#fixlist button[data-score="${w.key}"]`)}`, 'a click on the bar written by hand')
+    await press(`#fixlist button[data-score="${w.key}"]`)
+    await b.until(`document.activeElement === ${q(hand)} && ${q('#vrv .hl')}`, 'the way back into the score')
+    check('by hand: a click on that bar leads to its line among the bars written by hand, and "Show in score" back', true)
+    await shot('score-by-hand', false)
+  }
   check('by hand: the result says how many bars were written out', (await text('#result')).includes('1 bar was written out by hand. It is not in the list below.'), await text('#result .facts'))
 }
 
@@ -369,11 +395,229 @@ async function removeByHand(w, built) {
     && said.endsWith(built ? 'Press “Run again” at the top of the page.' : 'No bar is written out by hand now.') && await active() === 'fixtop', [await w.options(), said, await active()])
 }
 
+// ---- the score, drawn in the browser by the Verovio toolkit -----------------------
+const QUIET = ['vote.unverified', 'vote.single_reading', 'e11.unsure', 'vote.two_readers_agree']
+const inDoubt = (i) => i.reasons.some(r => !QUIET.includes(r.code))
+const strength = (i) => i.risk == null ? +inDoubt(i) : i.risk < 0.3 ? 1 : i.risk < 0.6 ? 2 : 3
+const scorable = (i) => Number.isInteger(i.bar) && (i.kind === 'bar' || (i.kind === 'lyric_line' && /^P\d+$/.test(i.part || '') && Number.isInteger(i.verse)))
+const atBarline = (i) => i.reasons.some(r => r.code.startsWith('attr.barline'))
+const around = (l) => [Math.min(...l.map(r => r[0])), Math.min(...l.map(r => r[1])), Math.max(...l.map(r => r[2])), Math.max(...l.map(r => r[3]))]
+const still = () => b.until(`new Promise(r => { const y = scrollY; setTimeout(() => r(scrollY === y), 200) })`, 'the page to stand still')
+
+// The sheet of the drawing that is on screen, measured there: every bar with the boxes of
+// its staffs (around the five lines of each) and of its words, and the marks with theirs.
+const sheetNow = () => b.eval(`(() => {
+  const box = ${q('#vrv')}, rect = e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(n => Math.round(n * 10) / 10) }
+  const around = l => [Math.min(...l.map(r => r[0])), Math.min(...l.map(r => r[1])), Math.max(...l.map(r => r[2])), Math.max(...l.map(r => r[3]))]
+  const nav = !${q('#scorenav')}.hidden
+  return { sheet: nav ? ${q('#spage')}.textContent : '', next: nav && !${q('#snext')}.disabled, systems: box.querySelectorAll('g.system').length, focus: document.activeElement.id,
+    bars: [...box.querySelectorAll('g.measure')].map(m => { const staffs = [...m.querySelectorAll(':scope > g.staff')]
+      return { staffs: staffs.map(g => around([...g.querySelectorAll(':scope > path')].map(rect))), end: around([...m.querySelectorAll(':scope > g.barLine path')].map(rect)), words: [...m.querySelectorAll('g.verse')].map(g => [staffs.indexOf(g.closest('g.staff')), +g.dataset.n, rect(g)]) } }),
+    marks: [...box.querySelectorAll('.vm')].map(e => ({ id: e.dataset.id || '', key: e.dataset.key || '', cls: e.getAttribute('class').replace('vm ', ''), tab: e.getAttribute('tabindex'), role: e.getAttribute('role'),
+      label: e.getAttribute('aria-label') || '', box: rect(e), width: parseFloat(getComputedStyle(e).strokeWidth), dash: getComputedStyle(e).strokeDasharray })),
+    badges: [...box.querySelectorAll('.marks text')].map(t => t.textContent) }
+})()`)
+
+/** Every sheet of the drawing, from the first to the last, turned with the keyboard. */
+async function allSheets() {
+  const turn = async (sel, what) => { const was = await text('#spage'); await press(sel); await b.until(`${q('#spage')}.textContent !== ${JSON.stringify(was)}`, what) }
+  while (await b.eval(`!${q('#scorenav')}.hidden && !${q('#sprev')}.disabled`)) await turn('#sprev', 'the sheet before')
+  const sheets = []
+  for (;;) {
+    sheets.push(await sheetNow())
+    if (!sheets.at(-1).next) return sheets
+    await turn('#snext', 'the next sheet')
+  }
+}
+
+// Where the marks of these places should be, found without what the page itself goes by:
+// the bars are counted through the sheets, the staffs of a part by their place in the bar.
+// Returns the places whose mark is missing or elsewhere, and the places that have one.
+// A bar written by hand is asked for as { hand: 'P2:5', kind: 'bar', part, bar }.
+function placed(sheets, items, staves) {
+  const off = [], seen = new Set(), from = staves.map((_, p) => staves.slice(0, p).reduce((a, n) => a + n, 0))
+  let before = 0
+  for (const s of sheets) {
+    for (const i of items) {
+      const mine = s.marks.filter(m => i.hand ? m.key === i.hand : m.id === i.id), p = i.part ? +i.part.slice(1) - 1 : -1
+      const staffsOf = (bar) => p < 0 ? bar.staffs : bar.staffs.slice(from[p], from[p] + staves[p])
+      if (i.kind === 'lyric_line') {
+        let words = 0
+        s.bars.forEach((bar, k) => {
+          if (before + k + 1 < i.bar || before + k + 1 > (i.last_bar ?? i.bar)) return
+          for (const [staff, verse, r] of bar.words) {
+            if (verse !== i.verse || staff < from[p] || staff >= from[p] + staves[p]) continue
+            words++
+            const x = (r[0] + r[2]) / 2, y = (r[1] + r[3]) / 2
+            if (!mine.some(m => x > m.box[0] && x < m.box[2] && y > m.box[1] && y < m.box[3])) off.push([i.id, 'a syllable of bar ' + (before + k + 1) + ' is outside the mark'])
+          }
+        })
+        if (!words && mine.length) off.push([i.id, 'a mark on a sheet without its words'])
+        if (words && mine.length) seen.add(i.id)
+        continue
+      }
+      const bar = s.bars[i.bar - 1 - before]
+      if (!bar) { if (mine.length) off.push([i.hand || i.id, 'a mark on a sheet without its bar']); continue }
+      if (mine.length !== 1) { off.push([i.hand || i.id, mine.length + ' marks']); continue }
+      const m = mine[0].box, t = around(staffsOf(bar)), others = p < 0 ? [] : bar.staffs.filter(o => !staffsOf(bar).includes(o))
+      // a mark of a barline is around the barline at the end of the bar (the signs of the next bar may follow it on the staff)
+      const ok = m[1] < t[1] && m[3] > t[3] && others.every(o => o[3] < m[1] || o[1] > m[3])
+        && (p < 0 && atBarline(i) ? m[0] < bar.end[0] && m[2] > bar.end[2] && m[2] - m[0] < bar.end[2] - bar.end[0] + 40 && m[0] > t[0] + 5 : m[0] >= t[0] - 1 && m[2] <= t[2] + 1 && m[2] - m[0] > (t[2] - t[0]) * 0.8)
+      if (ok) seen.add(i.hand || i.id); else off.push([i.hand || i.id, { mark: m, staffs: t }])
+    }
+    before += s.bars.length
+  }
+  return { off, seen, bars: before }
+}
+
+async function scoreView(id) {
+  const rv = await b.eval(`fetch('/v1/jobs/${id}/review.json').then(r => r.json())`)
+  const xml = await b.eval(`fetch('/v1/jobs/${id}/score.musicxml').then(r => r.text()).then(t => { const d = new DOMParser().parseFromString(t, 'application/xml')
+    return { bars: d.querySelectorAll('score-partwise > part:first-of-type > measure').length, staves: [...d.querySelectorAll('score-partwise > part')].map(p => Math.max(1, ...[...p.querySelectorAll('attributes > staves')].map(e => +e.textContent))) } })`)
+  const items = rv.items.filter(scorable), listed = rv.items.slice(0, 200).filter(scorable)
+  const installed = await b.eval(`info.score_view`)
+  // ---- an installation without the toolkit says how to get it, and offers nothing
+  await b.eval(`(info.score_view = null, route(), true)`)
+  await b.until(`${q('#items > li')} && !${q('#score')}.hidden && !${q('#scoreoff')}.hidden`, 'the job page of an installation without the score view', 30)
+  check('score: without the toolkit one sentence says how to get it, and nothing is offered', (await text('#scoreoff')).includes('make verovio') && (await text('#scoreoff')).split('. ').length === 1
+    && await b.eval(`!${q('#scoreopen')}.getClientRects().length && !${q('#items button[data-score]')}`), await text('#scoreoff'))
+  if (!installed) return note('this service has no score view (make verovio): the rest of it is not walked')
+  await b.eval(`(info.score_view = ${JSON.stringify(installed)}, route(), true)`)
+  await b.until(`${q('#items button[data-score]')} && ${q('#scoreoff')}.hidden && ${q('#scoreopen')}.getClientRects().length`, 'the job page with the score view', 30)
+  check('score: the toolkit is not fetched before the view is opened', await b.eval(`typeof verovio === 'undefined'`) && !b.requests.some(r => r.url.includes('/vendor/')))
+  check(`score: each of the ${listed.length} bars and lines of words in the list has "Show in score"`, await b.eval(`[...document.querySelectorAll('#items button[data-score]')].map(x => x.dataset.score).join()`) === listed.map(i => i.id).join())
+  // ---- the toolkit cannot be fetched: it is said, and the button stays to try again
+  await b.send('Network.setBlockedURLs', { urls: ['*/vendor/*'] })
+  await press('#scoreopen')
+  await b.until(`${q('#scoresay')}.classList.contains('bad')`, 'an answer to a score view that does not load', 30)
+  check('score: a toolkit that does not load is said in plain words, and the button stays', (await text('#scoresay')) === 'The score view could not be loaded. Try again in a moment.'
+    && await b.eval(`${q('#scoreopen')}.getAttribute('aria-expanded') === 'false' && ${q('#scorebox')}.hidden`) && await active() === 'scoreopen', [await text('#scoresay'), await active()])
+  await b.send('Network.setBlockedURLs', { urls: [] })
+  // ---- opened with the keyboard
+  await b.eval(`(window.__says = [], new MutationObserver(() => window.__says.push(${q('#scoresay')}.textContent)).observe(${q('#scoresay')}, { childList: true, characterData: true, subtree: true }), true)`)
+  await press('#scoreopen')
+  await b.until(`${q('#vrv svg')} && /bar/.test(${q('#scoresay')}.textContent)`, 'the score', 90)
+  const says = await b.eval(`window.__says`)
+  check('score: opened with the keyboard, it says that it loads, then how many bars there are', says.includes('Loading the score view …') && says.includes('Drawing the score …') && says.at(-1) === `${xml.bars} bars.`
+    && await b.eval(`${q('#scoreopen')}.getAttribute('aria-expanded') === 'true' && ${q('#scoreopen')}.textContent === 'Hide the score'`) && await active() === 'scoreopen', says)
+  const outside = b.requests.filter(r => !r.url.startsWith(URL_ + '/') && !/^(data|about|blob):/.test(r.url)).map(r => r.url)
+  check('score: the toolkit was fetched once, and everything comes from the service itself', b.requests.filter(r => r.url.includes('/vendor/')).length === 1 && !outside.length, outside)
+  // ---- the bars and the marks
+  const desk = await allSheets(), at = placed(desk, items, xml.staves)
+  const markedIds = (sheets) => [...new Set(sheets.flatMap(s => s.marks.map(m => m.id)))].sort().join()
+  const wordless = items.filter(i => i.kind === 'lyric_line' && !at.seen.has(i.id) && !at.off.some(o => o[0] === i.id))       // a line none of whose syllables is in the score
+  const want = items.filter(i => !wordless.includes(i))
+  check(`score: the ${xml.bars} bars of score.musicxml are drawn, on ${desk.length} sheet(s)`, at.bars === xml.bars && xml.bars > 0, at.bars)
+  check(`score: the marked places are the ${want.length} bars and lines of words of the list`, markedIds(desk) === want.map(i => i.id).sort().join() && want.length > 0 && wordless.length < items.length / 2, [markedIds(desk), wordless.map(i => i.id)])
+  check('score: every mark is on its own bar and staff, a barline at the end of its bar, a line of words on its verse', !at.off.length && at.seen.size === want.length, at.off.slice(0, 4))
+  const marks = desk.flatMap(s => s.marks), byId = Object.fromEntries(marks.filter(m => m.tab !== null).map(m => [m.id, m]))
+  const wide = [0, 1, 2, 3].map(n => marks.filter(m => m.cls === 'l' + n).map(m => m.width)), levels = [0, 1, 2, 3].filter(n => wide[n].length)
+  check(`score: more doubt is a thicker and more solid line (levels ${levels.join(', ')} of 0 to 3)`, want.every(i => byId[i.id] && byId[i.id].cls === 'l' + strength(i))
+    && levels.every((n, k) => new Set(wide[n]).size === 1 && (k === 0 || wide[n][0] > wide[levels[k - 1]][0]))
+    && marks.every(m => (m.cls === 'l3') === (m.dash === 'none')), [levels.map(n => wide[n][0]), want.filter(i => !byId[i.id] || byId[i.id].cls !== 'l' + strength(i)).map(i => i.id).slice(0, 5)])
+  const badges = want.filter(i => i.kind === 'bar' && strength(i)).map(i => '!'.repeat(strength(i))).sort().join()
+  const legend = await b.eval(`[...document.querySelectorAll('#scorekey li')].map(li => li.textContent)`)
+  check('score: and more "!" on it, with a legend that says so', desk.flatMap(s => s.badges).sort().join() === badges && legend.length === new Set(want.map(strength)).size
+    && [...new Set(want.map(strength))].every(n => legend.some(l => n ? l.startsWith('!'.repeat(n) + ' ') : l.startsWith('in the list'))), [badges, legend])
+  check('score: every mark is a button with a name, and one of them is the stop for Tab', desk.every(s => s.marks.filter(m => m.tab === '0').length === 1)
+    && Object.values(byId).every(m => m.role === 'button' && m.label.endsWith('Go to it in the list.')) && want.every(i => byId[i.id] && byId[i.id].label.startsWith(i.kind === 'bar' ? `Bar ${i.bar}` : `Words, verse ${i.verse}, bar`)), Object.values(byId).slice(0, 2))
+  await shot('score')
+  // ---- list -> score -> list, with the keyboard; then a click on the mark
+  const top = listed.find(i => i.kind === 'bar' && i.part) || listed[0], mk = (i) => `#vrv .vm[data-id="${i.id}"]`, btn = (i) => `#it-${i.id} button[data-score]`
+  const inView = (sel) => b.until(`(r => r.top >= 0 && r.bottom <= innerHeight)(${q(sel)}.getBoundingClientRect())`, sel + ' scrolled into view')
+  await press(btn(top))
+  await b.until(`document.activeElement === ${q(mk(top))}`, 'the focus on the mark of the bar')
+  await inView(mk(top))
+  const frame = await b.eval(`(r => [...document.querySelectorAll('#vrv .hl')].map(h => { const x = h.getBoundingClientRect(); return Math.abs(x.left - r.left) + Math.abs(x.top - r.top) + Math.abs(x.right - r.right) + Math.abs(x.bottom - r.bottom) }))(${q(mk(top))}.getBoundingClientRect())`)
+  check('list -> score: "Show in score" frames the bar and puts the focus on its mark', frame.length === 1 && frame[0] < 2 && await b.eval(`${q('#it-' + top.id)}.classList.contains('sel') && ${q(mk(top))}.getAttribute('tabindex') === '0'`), frame)
+  await shot('score-bar', false)
+  await b.key('Enter')
+  await b.until(`document.activeElement === ${q(btn(top))}`, 'the focus back on the item')
+  await inView(btn(top))
+  check('score -> list: Enter on the mark leads back to its item', true)
+  const second = listed.find(i => i.kind === 'bar' && i.part && i !== top)
+  if (second) {
+    await press(btn(second))          // turns to its sheet, if there are several
+    await b.until(`document.activeElement === ${q(mk(second))}`, 'the mark of another bar')
+    await b.eval(`(document.activeElement.blur(), true)`)
+    await still()
+    await b.click(mk(second))
+    await b.until(`document.activeElement === ${q(btn(second))} && ${q('#it-' + second.id)}.classList.contains('sel')`, 'a click on a marked bar')
+    check('score -> list: a click on a marked bar leads to its item', true)
+  }
+  for (const [what, it] of [['a line of words', listed.find(i => i.kind === 'lyric_line' && want.includes(i))], ['a barline', listed.find(i => i.kind === 'bar' && !i.part)]]) {
+    if (!it) continue
+    await press(btn(it))
+    await b.until(`document.activeElement === ${q(mk(it))}`, 'the mark of ' + what)
+    check(`list -> score: ${what} of the list is shown too`, await b.eval(`document.querySelectorAll('#vrv .hl').length`) === marks.filter(m => m.id === it.id).length || desk.length > 1)
+  }
+  // ---- one stop for Tab, the arrow keys from mark to mark
+  await b.eval(`(${q('#scoreopen')}.focus(), true)`)
+  for (let n = 0; n < 4 && !await b.eval(`${q('#vrv')}.contains(document.activeElement)`); n++) await b.key('Tab')
+  const order = await b.eval(`[...document.querySelectorAll('#vrv .vm[tabindex]')].map(e => e.dataset.id)`), stop = await b.eval(`document.activeElement.dataset.id || ''`)
+  await b.key(order.indexOf(stop) < order.length - 1 ? 'ArrowRight' : 'ArrowLeft')
+  const moved = await b.eval(`document.activeElement.dataset.id || ''`)
+  // no browser draws an outline around a shape of an SVG, so the mark with the focus has a line of its own
+  const ring = await b.eval(`(s => [parseFloat(s.strokeWidth), s.strokeDasharray, s.stroke])(getComputedStyle(document.activeElement))`)
+  await b.key('Tab')
+  const plain = await b.eval(`getComputedStyle(${q(`#vrv .vm[data-id="${moved}"]`)}).stroke`)
+  check('score: Tab stops once in the score, the arrow keys go from mark to mark, and the mark with the focus shows it', order.includes(stop) && Math.abs(order.indexOf(moved) - order.indexOf(stop)) === 1
+    && ring[0] === 5 && ring[1] === 'none' && ring[2] !== plain
+    && await b.eval(`!${q('#vrv')}.contains(document.activeElement) && document.querySelectorAll('#vrv .vm[tabindex="0"]').length === 1`), [stop, moved, ring, plain])
+  // ---- a long score comes on several sheets: made so here with a low sheet
+  const relay = async (sheet) => { await b.eval(`(SHEET = ${sheet}, V.sc.drawn = '', true)`); await press('#scoreopen'); await press('#scoreopen') }
+  const height = await b.eval(`${q('#vrv')}.getBoundingClientRect().height`)
+  if (desk.length === 1 && desk[0].systems > 1) {
+    await relay(Math.max(200, Math.round(height / 2.5)))
+    await b.until(`!${q('#scorenav')}.hidden && ${q('#vrv svg')}`, 'the score on several sheets', 30)
+    const many = await allSheets(), at2 = placed(many, items, xml.staves)
+    check(`score: on ${many.length} sheets the bars and the marks are the same, each mark on its bar`, many.length > 1 && at2.bars === xml.bars && markedIds(many) === markedIds(desk) && !at2.off.length
+      && many.at(-1).sheet === `Sheet ${many.length} of ${many.length}` && many.at(-1).focus === 'sprev', [many.map(s => s.bars.length), at2.off.slice(0, 3), many.at(-1).focus])
+    const bars = listed.filter(i => i.kind === 'bar' && i.part), low = bars.reduce((a, i) => i.bar < a.bar ? i : a), high = bars.reduce((a, i) => i.bar > a.bar ? i : a)
+    await press(btn(low))
+    await b.until(`document.activeElement === ${q(mk(low))}`, 'the mark of the first bar of the list')
+    const sheetLow = await text('#spage')
+    await press(btn(high))
+    await b.until(`document.activeElement === ${q(mk(high))}`, 'the mark of the last bar of the list')
+    check('list -> score: "Show in score" turns to the sheet of the bar', sheetLow === `Sheet 1 of ${many.length}` && (await text('#spage')) === `Sheet ${many.length} of ${many.length}`, [low.bar, sheetLow, high.bar, await text('#spage')])
+    await relay(5000)
+    await b.until(`${q('#scorenav')}.hidden && ${q('#vrv svg')}`, 'the score on one sheet again', 30)
+  }
+  // ---- phone width: laid out again, the place that was shown is still shown; dark colours
+  await press(btn(top))
+  await b.until(`document.activeElement === ${q(mk(top))}`, 'the focus on the mark of the bar')
+  const widthOf = `+${q('#vrv svg')}.getAttribute('viewBox').split(' ')[2]`, wide0 = await b.eval(widthOf)
+  const colours = () => b.eval(`(() => { const lum = c => { const [r, g, bl] = c.match(/[\\d.]+/g).map(Number); return (0.2126 * r + 0.7152 * g + 0.0722 * bl) / 255 }
+    const ink = getComputedStyle(${q('#vrv g.staff')}), mark = ${q('#vrv .vm.l1, #vrv .vm.l2, #vrv .vm.l3')} || ${q('#vrv .vm')}
+    return { fill: lum(ink.fill), line: lum(getComputedStyle(${q('#vrv g.staff > path')}).stroke), paper: lum(getComputedStyle(${q('#vrv')}).backgroundColor), mark: lum(getComputedStyle(mark).stroke), opacity: +ink.fillOpacity } })()`)
+  const light = await colours()
+  await b.viewport(390, 800, { mobile: true, scale: 2 })
+  await b.until(`${widthOf} < 400`, 'the score laid out again for the phone', 30)
+  check('score at phone width: the bar that was shown keeps its frame and the focus', await b.eval(`document.activeElement === ${q(mk(top))} && document.querySelectorAll('#vrv .hl').length === 1`), await active())
+  const phone = await allSheets(), at3 = placed(phone, items, xml.staves)
+  const fit = await b.eval(`({ doc: document.documentElement.scrollWidth, win: innerWidth, right: ${q('#vrv svg')}.getBoundingClientRect().right })`)
+  check('score at phone width: it is laid out again for the width, with the same bars and marks', wide0 > 600 && fit.doc <= fit.win && fit.right <= fit.win && at3.bars === xml.bars && markedIds(phone) === markedIds(desk) && !at3.off.length
+    && phone.reduce((n, s) => n + s.systems, 0) > desk.reduce((n, s) => n + s.systems, 0), [fit, at3.bars, at3.off.slice(0, 3)])
+  await b.eval(`(${q('#score')}.scrollIntoView(), true)`)
+  await shot('score-phone', false)
+  await b.scheme('dark')
+  await sleep(200)
+  const dark = await colours()
+  await shot('score-phone-dark', false)
+  await b.scheme('light')
+  await sleep(200)
+  check('score: the notes are dark on light, and light on dark in the dark colours; the marks stand out in both', light.fill < 0.2 && light.line < 0.2 && light.paper > 0.85 && light.paper - light.mark > 0.4 && light.opacity === 1
+    && dark.fill > 0.75 && dark.line > 0.75 && dark.paper < 0.15 && dark.mark - dark.paper > 0.3, { light, dark })
+  await b.viewport(1100, 900)
+  await b.until(`${widthOf} > 600`, 'the score laid out again for the wide window', 30)
+  check('score: back at the wide window it is laid out as before', await b.eval(widthOf) === wide0 && (await sheetNow()).marks.length === desk[0].marks.length, await b.eval(widthOf))
+}
+
 async function narrowAndDark(name) {
   await b.viewport(390, 800, { mobile: true, scale: 2 })
   await sleep(400)
   const w = await b.eval(`({ doc: document.documentElement.scrollWidth, win: innerWidth,
-    out: [...document.querySelectorAll('button, input, select, a, img, .sheet, .card, li')].filter(e => e.getClientRects().length && e.getBoundingClientRect().right > innerWidth + 1).map(e => e.tagName + '#' + e.id).slice(0, 5) })`)
+    out: [...document.querySelectorAll('button, input, select, a, img, .sheet, .card, li, .vrv, .vrv > svg')].filter(e => e.getClientRects().length && e.getBoundingClientRect().right > innerWidth + 1).map(e => e.tagName + '#' + e.id).slice(0, 5) })`)
   check(`${name} at phone width: nothing is wider than the screen`, w.doc <= w.win && w.win === 390 && !w.out.length, w)
   const small = await b.eval(`[...document.querySelectorAll('button:not(.link):not(.chip), select, input[type=text]')].filter(e => e.getClientRects().length && e.getBoundingClientRect().height < 40).map(e => e.id || e.textContent).slice(0, 5)`)
   check(`${name} at phone width: buttons and fields are at least 40 px high`, !small.length, small)
@@ -448,11 +692,21 @@ try {
   // ---- result
   await b.until(q('#result a'), 'the result links', 30)
   await b.until(q('#items > li'), 'the list', 30)
-  const links = await b.eval(`Promise.all([...document.querySelectorAll('#result a')].map(async a => { const r = await fetch(a.href); return [a.textContent, r.status, r.headers.get('content-type'), (await r.arrayBuffer()).byteLength] }))`)
+  const links = await b.eval(`Promise.all([...document.querySelectorAll('#result a')].map(async a => { const r = await fetch(a.href); return [a.dataset.file, r.status, r.headers.get('content-type'), (await r.arrayBuffer()).byteLength,
+    a.textContent, a.getAttribute('href'), r.headers.get('content-disposition') || '', a.target] }))`)
   const job0 = await b.eval(`fetch('/v1/jobs/${id}').then(r => r.json())`), score = await b.eval(`fetch('/v1/jobs/${id}/score.json').then(r => r.json())`)
   const wanted = ['score.pdf', 'score.ly', 'score.musicxml', 'result.zip'].concat(score.voices_ly && score.voices_ly.written ? ['voices.ly', 'voices.pdf'] : [], job0.outputs.filter(f => /^piece-\d+\./.test(f)))
   check(`result: the ${wanted.length} files of the score are linked by their names`, wanted.every(n => links.some(l => l[0] === n)), [wanted, links.map(l => l[0])])
   check(`result: each of the ${links.length} links can be fetched`, links.every(l => l[1] === 200 && l[3] > 100), links.filter(l => l[1] !== 200))
+  // a PDF has two links, to look at it and to save it; every other file is its name, and is saved
+  const pdfs = wanted.filter(n => n.endsWith('.pdf')), others = links.filter(l => !l[0].endsWith('.pdf'))
+  const view = (n) => links.filter(l => l[0] === n && l[4] === 'View'), save = (n) => links.filter(l => l[0] === n && l[4] === 'Download')
+  check(`pdf: each of the ${pdfs.length} PDFs has "View" (a new tab, ?view=1) and "Download"`, pdfs.length > 0 && pdfs.every(n => links.filter(l => l[0] === n).length === 2
+    && view(n).length === 1 && view(n)[0][5] === `/v1/jobs/${id}/${n}?view=1` && view(n)[0][7] === '_blank'
+    && save(n).length === 1 && save(n)[0][5] === `/v1/jobs/${id}/${n}` && save(n)[0][7] === ''), links.filter(l => l[0].endsWith('.pdf')))
+  check('pdf: "View" is answered with inline, "Download" with attachment, both with the PDF', pdfs.every(n => view(n)[0][6] === `inline; filename="${n}"` && save(n)[0][6] === `attachment; filename="${n}"`
+    && view(n)[0][2] === 'application/pdf' && view(n)[0][3] === save(n)[0][3]), links.filter(l => l[0].endsWith('.pdf')).map(l => [l[4], l[6], l[2], l[3]]))
+  check('result: every other file is linked by its name and is a download', others.every(l => l[4] === l[0] && l[7] === '' && (l[0].endsWith('.json') ? l[6] === '' : l[6] === `attachment; filename="${l[0]}"`)), others.map(l => [l[0], l[4], l[6]]))
   const rv0 = await b.eval(`fetch('/v1/jobs/${id}/review.json').then(r => r.json())`), sum = rv0.summary, res = await text('#result')
   check('result: the summary sentence is shown', /\d+ bars in \d+ part/.test(res) && res.includes(sum.sentence))
   check('result: it says what is known of the words, of the second reader, and what was not read', (!sum.lyrics.lines || res.includes(`Words: ${sum.lyrics.lines} line`) && res.includes(`${sum.lyrics.lines_listed} of the lines`))
@@ -461,6 +715,7 @@ try {
   const lay = await found(id)
   await shot('job')
   await reviewList(id, lay)
+  await scoreView(id)
 
   // ---- correct the guess, run again, take the correction back
   if (!JOB && lay.joins.some(j => j.source === 'guess')) {
@@ -515,6 +770,7 @@ try {
       await watchOn()
       await b.click('#start')
       await b.until(`/^(Waiting|Running)/.test(${q('#state')}.textContent)`, 'the run with the bar to start')
+      check('by hand: while it runs, the score view keeps the old score, greyed and off', await b.eval(`${q('#score')}.inert && !!${q('#vrv svg')} && ${q('#scoreopen')}.getAttribute('aria-expanded') === 'true'`))
       const run = await untilOver(), moved = await watchOff()
       check('by hand: the run with the bar ends with "Done.", and nothing above the results moved', run.state.startsWith('Done.') && !moved.moved.length && !moved.replaced, [run.state, moved])
       await builtByHand(id, w)
@@ -592,7 +848,8 @@ try {
 
   // refused on purpose in this walk: no token, Start without pages, a file that is no
   // image, the page of a deleted job
-  const expected = /status of (401|409|415)|status of 404 .*\/v1\/jobs\/\d+$/
+  // and the score view, kept from loading once
+  const expected = /status of (401|409|415)|status of 404 .*\/v1\/jobs\/\d+$|ERR_BLOCKED_BY_CLIENT .*\/vendor\//
   const errors = b.errors.filter(e => !expected.test(e))
   check('no script error and no failed request besides the refused ones', !errors.length, errors)
 } catch (e) {
