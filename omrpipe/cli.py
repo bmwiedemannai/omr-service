@@ -1,5 +1,9 @@
 """omrpipe command line: one subcommand per pipeline stage or tool.
 
+  omrpipe ingest IN OUT.png                      uploaded image -> upright PNG without metadata
+  omrpipe assemble --job DIR                     page readings -> out/score.musicxml, out/bars.json
+  omrpipe review --job DIR                       out/review.json, out/provenance.json
+  omrpipe pack --job DIR                         out/result.zip (byte-stable)
   omrpipe describe FILE.musicxml                 what an engine found (parts, bars, key, ...)
   omrpipe compare TRUTH.ly FILE.musicxml --staves "S,A;T,B"
                                                  compare a reading with a hand-made file;
@@ -22,6 +26,15 @@ def main(argv=None):
     ap = argparse.ArgumentParser(prog="omrpipe", description=__doc__.split("\n")[0])
     ap.add_argument("--version", action="version", version=VERSION)
     sub = ap.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("ingest", help="uploaded image -> upright PNG without metadata")
+    p.add_argument("src")
+    p.add_argument("dst")
+    p.add_argument("--max-pixels", type=int, default=None)
+    for name, text in (("assemble", "build the score from the page readings"),
+                       ("review", "write the double-check list and the provenance record"),
+                       ("pack", "write the result archive")):
+        p = sub.add_parser(name, help=text)
+        p.add_argument("--job", required=True, help="the job directory")
     p = sub.add_parser("describe", help="what an engine found in a MusicXML file")
     p.add_argument("file")
     p = sub.add_parser("compare", help="compare a reading with a hand-made LilyPond file")
@@ -30,6 +43,15 @@ def main(argv=None):
     p.add_argument("--staves", required=True,
                    help='LilyPond variables per staff, e.g. "SVoice,AVoice;TVoice,BVoice"')
     a = ap.parse_args(argv)
+    if a.cmd == "ingest":
+        from . import ingest
+        return ingest.main(a.src, a.dst, a.max_pixels or ingest.MAX_PIXELS)
+    if a.cmd == "assemble":
+        from . import assemble
+        return assemble.main(a.job)
+    if a.cmd in ("review", "pack"):
+        from . import review
+        return getattr(review, a.cmd)(a.job)
     if a.cmd == "describe":
         _dump(compare.describe(a.file))
     elif a.cmd == "compare":

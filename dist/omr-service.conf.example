@@ -1,0 +1,55 @@
+# omr-service configuration. Copy to ~/.config/omr-service/omr-service.conf
+# (or pass -c FILE) and keep it readable by the service user only: it holds tokens.
+
+[server]
+bind = 127.0.0.1
+port = 8770
+data = ~/.local/share/omr-service
+# jobs running at the same time; the rest wait
+max_jobs = 2
+# local engine tasks running at the same time within one stage, and the threads
+# each may use (keep max_jobs x local_slots x threads_per_task below twice the cores)
+local_slots = 1
+threads_per_task = 4
+keep_days = 30
+max_image_mb = 40
+max_pdf_mb = 200
+max_pages = 100
+# the one date every result carries; results must not depend on when a job ran
+source_date_epoch = 1700000000
+music_farm = music-farm
+# shown in the page footer; the service is AGPL and so are homr and Audiveris
+source_url =
+
+[users]
+# name = token (at least 16 characters; e.g. `python3 -c "import secrets; print(secrets.token_urlsafe(24))"`)
+# me = CHANGE-ME-CHANGE-ME-CHANGE-ME
+
+# One section per engine. run = farm sends its tasks through `music-farm map`
+# (the engine must exist on the farm under this name); run = local starts the
+# `local` command on this host. `version` names what ran, for provenance.json.
+
+[engine omrpipe]
+run = local
+local = ~/git/music/work/venv/bin/python -I ~/git/music/omr-service/bin/omrpipe
+version = git -C ~/git/music/omr-service rev-parse --short=10 HEAD
+
+[engine homr]
+run = local
+local = ~/git/music/work/venv/bin/python -I -c "import os, sys; sys.path.insert(0, os.path.expanduser('~/git/music/homr-omr-service')); from homr.main import main; main()"
+version = git -C ~/git/music/homr-omr-service rev-parse --short=10 HEAD
+
+[engine musicxml2ly]
+run = local
+local = musicxml2ly
+version = musicxml2ly --version
+
+[engine lilypond]
+run = local
+local = lilypond -dno-point-and-click
+version = lilypond --version
+
+[engine pdftoppm]
+run = local
+local = pdftoppm
+version = pdftoppm -v

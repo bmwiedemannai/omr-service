@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>omr-service</title>
+<style>
+:root { --bg:#fafaf7; --fg:#1d1d1b; --muted:#6b6b66; --line:#d9d8d0; --card:#fff; --accent:#2c5d8f; --warn:#a35300; --bad:#a3231d; --ok:#2e6b34; }
+@media (prefers-color-scheme: dark) { :root { --bg:#161615; --fg:#e9e8e3; --muted:#9c9b94; --line:#3a3936; --card:#1f1f1d; --accent:#8db8e3; --warn:#e0a35c; --bad:#ef8a84; --ok:#8fce96; } }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.45 system-ui, sans-serif; }
+main { max-width: 60rem; margin: 0 auto; padding: 1rem; }
+h1 { font-size:1.3rem; margin:.2rem 0 1rem; } h2 { font-size:1.05rem; margin:1.4rem 0 .5rem; }
+a { color:var(--accent); } .muted { color:var(--muted); } .bad { color:var(--bad); } .ok { color:var(--ok); } .warn { color:var(--warn); }
+button, input, select { font:inherit; color:inherit; background:var(--card); border:1px solid var(--line); border-radius:.35rem; padding:.35rem .6rem; }
+button { cursor:pointer; } button.primary { background:var(--accent); color:var(--bg); border-color:var(--accent); }
+button:disabled { opacity:.5; cursor:default; }
+.card { background:var(--card); border:1px solid var(--line); border-radius:.5rem; padding:.7rem .9rem; margin:.5rem 0; }
+.row { display:flex; gap:.6rem; flex-wrap:wrap; align-items:center; }
+.grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap:.6rem; }
+.drop { border:2px dashed var(--line); border-radius:.5rem; padding:1.2rem; text-align:center; color:var(--muted); }
+.drop.over { border-color:var(--accent); color:var(--fg); }
+table { border-collapse:collapse; width:100%; } th, td { text-align:left; padding:.3rem .5rem; border-bottom:1px solid var(--line); vertical-align:top; }
+th { font-weight:600; color:var(--muted); font-size:.9rem; }
+.wide { overflow-x:auto; } code { font-size:.9em; } label { display:block; margin:.4rem 0 .1rem; color:var(--muted); font-size:.9rem; }
+input[type=text], input[type=password] { width:100%; max-width:28rem; }
+footer { margin:2rem 0 1rem; color:var(--muted); font-size:.85rem; }
+</style>
+</head>
+<body>
+<main>
+<h1><a href="#/" style="text-decoration:none;color:inherit">omr-service</a> <span id="who" class="muted" style="font-size:.9rem;font-weight:400"></span></h1>
+<div id="app"></div>
+<footer id="foot"></footer>
+</main>
+<script>
+"use strict";
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+let info = null, poll = 0;
+
+async function api(method, path, body, raw) {
+  const opt = { method, headers: {} };
+  if (raw) opt.body = body;
+  else if (body !== undefined) { opt.body = JSON.stringify(body); opt.headers["Content-Type"] = "application/json"; }
+  const r = await fetch(path, opt);
+  const text = await r.text();
+  let data; try { data = JSON.parse(text); } catch { data = { error: text.slice(0, 200) }; }
+  if (!r.ok) { const e = new Error(data.error || r.statusText); e.status = r.status; throw e; }
+  return data;
+}
+
+async function boot() {
+  try { info = await api("GET", "/v1/info"); } catch (e) { if (e.status === 401) return login(); throw e; }
+  $("#who").innerHTML = `${esc(info.user)} · <a href="#" id="out">sign out</a>`;
+  $("#out").onclick = async ev => { ev.preventDefault(); await api("POST", "/logout", {}); location.reload(); };
+  $("#foot").innerHTML = `omr-service ${esc(info.version)}` + (info.source ? ` · <a href="${esc(info.source)}">source</a> (AGPL-3.0-or-later)` : "");
+  window.onhashchange = route; route();
+}
+
+function login(msg) {
+  $("#app").innerHTML = `<div class="card"><form id="f"><label for="t">Access token</label>
+    <input id="t" type="password" autocomplete="current-password" autofocus>
+    <p><button class="primary">Sign in</button> <span class="bad">${esc(msg || "")}</span></p></form></div>`;
+  $("#f").onsubmit = async ev => { ev.preventDefault();
+    try { await api("POST", "/login", { token: $("#t").value }); boot(); } catch (e) { login(e.message); } };
+}
+
+function route() {
+  poll++;
+  const m = location.hash.match(/^#\/job\/(\d+)/);
+  return m ? job(+m[1]) : list();
+}
+
+async function list() {
+  const { jobs } = await api("GET", "/v1/jobs");
+  $("#app").innerHTML = `<div class="card"><form id="new" class="row">
+      <input id="title" type="text" placeholder="Title of the piece (optional)" style="flex:1;min-width:12rem">
+      <button class="primary">New job</button></form></div>
+    <h2>Your jobs</h2>` + (jobs.length ? `<div class="wide"><table><tr><th>#</th><th>Title</th><th>State</th></tr>` +
+      jobs.map(j => `<tr><td><a href="#/job/${j.id}">${j.id}</a></td><td>${esc(j.options.title) || '<span class="muted">untitled</span>'}</td>
+        <td>${state(j)}</td></tr>`).join("") + `</table></div>` : `<p class="muted">None yet.</p>`);
+  $("#new").onsubmit = async ev => { ev.preventDefault();
+    const r = await api("POST", "/v1/jobs", { title: $("#title").value }); location.hash = `#/job/${r.id}`; };
+}
+
+const state = j => j.state === "failed" ? `<span class="bad">failed</span> ${esc(j.error)}`
+  : j.state === "done" ? `<span class="ok">done</span>` + (j.warnings ? ` <span class="warn">with ${j.warnings} problem(s), see the list</span>` : "")
+  : esc(j.state);
+
+async function job(id) {
+  const mine = poll;
+  let j;
+  try { j = await api("GET", `/v1/jobs/${id}`); } catch (e) { $("#app").innerHTML = `<p class="bad">${esc(e.message)}</p>`; return; }
+  await render(j);
+  while (mine === poll && (j.state === "queued" || j.state === "running")) {
+    try { j = await api("GET", `/v1/jobs/${id}?wait=30&version=${j.version}`); } catch { await new Promise(r => setTimeout(r, 2000)); continue; }
+    if (mine === poll) await render(j);
+  }
+}
+
+async function render(j) {
+  const busy = j.state === "queued" || j.state === "running";
+  const pages = {};
+  for (const t of j.takes) (pages[t.page] ||= []).push(t);
+  const nums = Object.keys(pages).map(Number).sort((a, b) => a - b);
+  const next = nums.length ? Math.max(...nums) + 1 : 1;
+  let h = `<p><a href="#/">← all jobs</a></p><h2>Job ${j.id}: ${state(j)}</h2>`;
+  h += `<div class="card"><label for="title">Title</label><input id="title" type="text" value="${esc(j.options.title)}" ${busy ? "disabled" : ""}>
+    <label for="layout">Layout</label><select id="layout" ${busy ? "disabled" : ""}>
+      <option value="asis"${j.options.layout === "asis" ? " selected" : ""}>as the engine reads it</option>
+      <option value="choir"${j.options.layout === "choir" ? " selected" : ""}>choir: one part per staff, two complete voices on each</option></select>
+    <label for="names">Part names, top to bottom, separated by commas (optional)</label>
+    <input id="names" type="text" value="${esc(j.options.part_names.join(", "))}" ${busy ? "disabled" : ""}></div>`;
+  h += `<h2>Pages</h2><div class="grid">` + nums.map(p => `<div class="card"><b>Page ${p}</b>
+      <div class="muted">${pages[p].length} photo(s), ${pages[p].map(t => (t.size / 2 ** 20).toFixed(1) + " MB").join(", ")}</div>
+      ${busy || pages[p].length >= info.limits.takes_per_page ? "" : `<label>Another photo of this page <input type="file" accept="image/*" data-page="${p}" data-take="${pages[p].length + 1}"></label>`}
+    </div>`).join("") + `</div>`;
+  if (!busy) h += `<div class="drop" id="drop">Drop photos or scans here (one per page, in order), or a PDF.<br>
+      <input type="file" id="pick" accept="image/*,application/pdf" multiple></div>`;
+  h += `<p class="row"><button class="primary" id="start" ${busy || !(nums.length || j.stages.length) ? "disabled" : ""}>${j.state === "new" ? "Start" : "Run again"}</button>
+      <button id="del">${busy ? "Cancel and delete" : "Delete"}</button> <span id="msg" class="bad"></span></p>`;
+  if (j.stages.length) h += `<h2>Progress</h2><div class="wide"><table><tr><th>Stage</th><th>State</th><th></th></tr>` +
+    j.stages.map(s => `<tr><td>${esc(s.name)}</td><td class="${s.state === "failed" ? "bad" : s.state === "done" ? "ok" : ""}">${esc(s.state)}${s.total > 1 ? ` ${s.done}/${s.total}` : ""}</td>
+      <td class="bad">${esc(s.error)}</td></tr>`).join("") + `</table></div>`;
+  if (j.outputs.length) {
+    const names = { "score.pdf": "PDF", "score.ly": "LilyPond", "score.musicxml": "MusicXML", "result.zip": "everything (zip)" };
+    h += `<h2>Result</h2><p class="row">` + Object.keys(names).filter(f => j.outputs.includes(f))
+      .map(f => `<a href="/v1/jobs/${j.id}/${f}">${names[f]}</a>`).join(" · ") + `</p><div id="review"></div>`;
+  }
+  $("#app").innerHTML = h;
+  const say = t => { $("#msg").textContent = t; };
+  const options = () => ({ title: $("#title").value, layout: $("#layout").value,
+    part_names: $("#names").value.split(",").map(s => s.trim()).filter(Boolean) });
+  async function send(files, page, take) {
+    try {
+      for (const f of files) {
+        say(`uploading ${f.name} …`);
+        if (f.type === "application/pdf" || /\.pdf$/i.test(f.name)) await api("PUT", `/v1/jobs/${j.id}/pdf`, f, true);
+        else { await api("PUT", `/v1/jobs/${j.id}/pages/${page}/takes/${take}`, f, true); if (take === 1) page++; }
+      }
+      route();
+    } catch (e) { say(e.message); }
+  }
+  if ($("#drop")) {
+    const d = $("#drop");
+    d.ondragover = ev => { ev.preventDefault(); d.classList.add("over"); };
+    d.ondragleave = () => d.classList.remove("over");
+    d.ondrop = ev => { ev.preventDefault(); d.classList.remove("over"); send([...ev.dataTransfer.files].sort((a, b) => a.name.localeCompare(b.name)), next, 1); };
+    $("#pick").onchange = ev => send([...ev.target.files].sort((a, b) => a.name.localeCompare(b.name)), next, 1);
+  }
+  for (const inp of document.querySelectorAll("input[data-page]")) inp.onchange = ev => send([...ev.target.files], +inp.dataset.page, +inp.dataset.take);
+  $("#start").onclick = async () => { try { await api("PUT", `/v1/jobs/${j.id}/options`, options()); await api("POST", `/v1/jobs/${j.id}/start`); route(); } catch (e) { say(e.message); } };
+  $("#del").onclick = async () => { if (!confirm("Delete this job and its files?")) return; await api("DELETE", `/v1/jobs/${j.id}`); location.hash = "#/"; };
+  if ($("#review") && j.outputs.includes("review.json")) {
+    const r = await api("GET", `/v1/jobs/${j.id}/review.json`);
+    const other = r.items.filter(i => !i.reasons.some(x => x.code === "vote.unverified"));
+    const rows = r.items.slice(0, 400).map(i => `<tr><td>${esc(i.id)}</td><td>${esc(i.part_name || i.part || "")}</td><td>${i.bar ?? ""}</td><td>${i.page ?? ""}</td>
+      <td>${i.reasons.map(x => `<code>${esc(x.code)}</code> ${esc(x.detail || "")}`).join("<br>")}</td><td><code>${esc(i.winner || "")}</code></td></tr>`).join("");
+    $("#review").innerHTML = `<p>${esc(r.summary.sentence)}</p>
+      <p class="muted">Not read at all: ${esc(r.summary.not_read.join(", "))}.</p>
+      <h2>To double-check (${r.items.length}${other.length ? `, ${other.length} beyond “unverified”` : ""})</h2>
+      <div class="wide"><table><tr><th>Id</th><th>Part</th><th>Bar</th><th>Page</th><th>Why</th><th>Reading (beat:pitch/quarters)</th></tr>${rows}</table></div>`;
+  }
+}
+boot();
+</script>
+</body>
+</html>
