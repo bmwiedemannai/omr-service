@@ -13,11 +13,12 @@ AGPL too.
 | Path | What |
 |---|---|
 | `omrsvc/` | The service: HTTP API, web UI, jobs in SQLite, the stage runner. Standard library only. |
-| `omrpipe/` | The pipeline package: one command per stage or tool. Needs Pillow for `ingest` only. |
+| `omrpipe/` | The pipeline package: one command per stage or tool. Needs Pillow and numpy, and the `tesseract` command for the text stage. |
 | `bin/` | `omr-service` and `omrpipe`, started from this checkout. |
-| `dist/omr-service.conf.example` | The configuration, with comments. |
+| `dist/` | `omr-service.conf.example` (the configuration, with comments), the systemd user unit, the farm engine config for homr. |
+| `Makefile`, `omr-service.spec` | `make install`, `make check`, `make dist`; the RPM spec (installs under `/usr/lib/omr-service`, not built yet). |
 | `bench/` | Test cases with known facts, the runner, and the recorded results. |
-| `tests/` | Unit tests and an end-to-end test of the service with stand-in engines. |
+| `tests/` | Unit tests and an end-to-end test of the service with stand-in engines; `tests/ui/walk.mjs` drives the web UI in headless Chromium against a running instance. |
 
 The engines live next to this repository: `../homr`, `../audiveris`,
 `../partitur/BWV248/gemeinfrei/scripts/e11_homr_check.py`. Engine changes for this
@@ -50,19 +51,63 @@ curl -s -H "$T" -O $B/v1/jobs/$ID/result.zip
 ```
 
 The API is listed at the top of `omrsvc/server.py`. A job's files are in
-`DATA/jobs/<id>/` (layout at the top of `omrsvc/jobs.py`).
+`DATA/jobs/<id>/` (layout at the top of `omrsvc/jobs.py`). The same can be done in the
+browser at `/`.
 
-Known limits of the skeleton:
-- There is one reader (homr). The list is ordered by its own signs of doubt and by the
-  detector's findings; the numbers are an order, not probabilities.
-- A second take of a page is read but not used.
-- The web UI was checked for syntax only, not yet in a browser.
-- A PDF engraved on the farm differs from one engraved here, because the hosts have
-  different text fonts: the farm has LilyPond's first choice (C059, package
-  `urw-base35-fonts-C059` with `-NimbusSans` and `-NimbusMonoPS`), this host does not.
-  Within one host two runs are byte-identical.
+What a job does, stage by stage:
+
+| Stage | Engine | What |
+|---|---|---|
+| `pdf`, `ingest` | pdftoppm, omrpipe | PDF pages to images; every image upright, re-encoded, with a small preview. |
+| `read` | homr | Every take of every page: MusicXML with homr's own signs of doubt, the layout file. |
+| `text` | omrpipe + Tesseract | Lyric lines per verse, the title lines, the part names (option `language`, `none` to skip). |
+| `second` | Audiveris (optional) | A second reading of the take that carries the page. |
+| `assemble` | omrpipe | One score from the pages: parts, voices, lyrics on their notes, pieces; takes and the second reader held against it. |
+| `check` | E11 checker (optional) | The notehead detector compares every bar with the page image. |
+| `engrave` | musicxml2ly, LilyPond | `score.ly`, `score.pdf`, `voices.pdf`. |
+| `review` | omrpipe | `review.json` with crops of the page, `provenance.json`, `result.zip`. |
+
+Job options (`POST /v1/jobs` or `PUT .../options`, then `POST .../start` to run again;
+only the stages after the change run):
+
+| Option | Meaning |
+|---|---|
+| `title`, `part_names` | Override what was read from the page. |
+| `layout` | `asis`, or `choir`: two staffs with two voices each become four voices. |
+| `language` | Tesseract language of the lyrics (`deu`, `eng`, `deu+eng`, ...), `none` for no text. |
+| `joins` | `{"5": [0, 2]}`: from bar 5 the staffs of the page are parts 0 and 2 (where the staff count changes). |
+| `split_pieces` | Write `piece-N.*` files where a page holds several pieces (default on). |
+| `fixes` | `{"P2:5": "F3/1 A3/1 C4/1 | F3/1 F3/1 F3/1"}`: this bar of this part, written out by hand (`omrpipe/fix.py` has the notation). |
+
+Several photos of one page are uploaded as takes 1, 2, ... of that page. The take the
+reader doubts least carries the page; the others are held against it bar by bar.
+
+The result: `score.musicxml`, `score.ly` and `score.pdf` (converted by musicxml2ly),
+`voices.ly` and `voices.pdf` (the same score written the way one types it by hand: a
+`\relative` variable per voice, a `\lyricmode` block per verse; left out where the
+music needs tuplets or more than two voices on a staff), `review.json` (the list, most
+doubtful first, each item with its reasons and a crop), `score.json` (what was inferred)
+and `provenance.json` (inputs, engine versions, options). A verdict on a list item
+(`POST .../review/<id>`) is stored with what the list said about it and outlives the
+job; `GET /v1/verdicts` counts per reason how often it stood on an item found wrong.
+
+Known limits:
+- The numbers on the list are an order, not probabilities.
+- Lyrics, title and part names are read once by one text reader and not cross-checked.
+- The second reader confirms or questions bars; it never replaces one. On phone photos
+  it agrees too rarely with homr to count (the result says so), also when the staff
+  lines are levelled first.
+- Full-score pages with many staffs are read much worse than songs and choir pages.
+- The checker, the text stage and Audiveris run on the service host; homr, the PDF
+  pages and the engraving can run on the farm.
+- A PDF engraved on the farm differs from one engraved here if the hosts have different
+  text fonts (LilyPond's first choice is C059, package `urw-base35-fonts-C059` with
+  `-NimbusSans` and `-NimbusMonoPS`), and homr read on the farm can differ by a pixel in
+  a note's place. Within one host two runs are byte-identical.
 - If the service is killed with SIGKILL, a local engine process it started keeps
   running to its end; a normal stop (SIGTERM) ends it and queues the job again.
+- There is no score view in the browser (Verovio); the page picture with the doubted
+  bars marked, the crops and the PDF stand in for it.
 
 ## Bench
 
@@ -107,26 +152,52 @@ python3 -W error -m unittest discover -s tests
 
 ## Status
 
-- **Milestone 0 (bench first): done.** Open from it: seconds per page are printed, not
-  recorded; there is no real phone photo with a second take yet.
-- **Milestone 1 (skeleton): done except two engine items.** Still open from H4: octave
-  clefs with a confidence and tuplet repair inside homr (no bench case needs them yet).
-- **Milestone 2 (layout and checker): the layout half is done.**
-  - homr (branch `omr-service`): `--write-layout` groups staffs into systems by the line
-    that joins them, reads a page with changing staff counts in sections, and writes
-    `<name>.layout.json`; every note carries homr's own signs of doubt.
-  - The service joins the sections, looks up each bar's place from the layout file,
-    writes `score.json` (what was inferred) and `manifest.json` (the checker's input),
-    orders the review list by the reader's doubts and shows a crop of the page for each
-    item. The job option `joins` (`{"5": [0, 2]}`: from bar 5 the staffs are parts 0 and
-    2) overrides the guess at a change of staff count.
-  - The three gates hold on the bench (engine `pipeline`): Ännchen's wrong bar is first
-    on the list (10 of the 47 right staff-bars also carry a sign); "All mein Gedanken"
-    has 13 bars; the exercises page reports a new piece.
-  - The checker runs as the optional stage `check` (`[engine e11-check]`, locally; on the
-    farm it would also need the page images sent along). Its findings are reasons with
-    their place; a bar it compared with the page is listed as `vote.single_reading` with
-    what it could not check, not as `vote.unverified`.
-  - Open: barline types with a confidence (H6); drawing the detected systems on the
-    progress page; cutting a page with two pieces in two; the detector on photos (its two
-    models disagree on most heads of a phone photo); rhythm checks on two-voice staffs.
+What each milestone of [DESIGN.md](DESIGN.md) came to. Numbers are from the bench.
+
+- **0 Bench: done.** 23 one-take cases and 3 two-take cases; six real phone photos, one of
+  them (Ännchen) with a hand-made truth. Open: seconds per page are printed, not
+  recorded; there is no real phone photo with a second take.
+- **1 Skeleton: done.** Ännchen: 240 of 241 voice-line notes, right clefs.
+- **2 Layout and checker: done.** homr groups staffs into systems by the line that
+  joins them and reads a page with changing staff counts in sections; every note
+  carries homr's own signs of doubt, double barlines and octave clefs say how sure they
+  are. The three gates hold: Ännchen's wrong bar is first on the list, "All mein
+  Gedanken" has its 13 bars, the exercises page comes out as two pieces. The detected
+  systems are drawn on the page in the browser, with a form to correct a guessed join.
+  Open: the detector on photos (its two models disagree on most heads of a phone
+  photo); rhythm checks on two-voice staffs; a clef change in the middle of a system is
+  placed late.
+- **3 Lyrics and header: done.** Ännchen: 99.1 % of the letters and 87.8 % of the words
+  of four verses (stock Tesseract: 96.8 % and 62.2 %), 223 of 240 syllables on their
+  note; every line that does not fit its notes is listed. Title and part names come
+  from the page and are marked as read once (the title is read "Annden von Tharau").
+  Open: only German and English models are installed here; no second text reading.
+- **4 Second reader: done as a check, not as a vote.** Audiveris confirms or questions
+  bars where it agrees with homr in 80 % of a part's bars. Of 153 part-bars it confirmed
+  on the bench none is wrong. On flat pages it confirms most bars (40 of 40 on the clean
+  chorale page); on phone photos it does not pass the gate. It never replaces a bar:
+  the grouping test showed that takes of one reader repeat their errors, and with two
+  readers there is no majority. Open: the Audiveris patches A1 to A4, a second reading
+  of the lyrics, refitting the risk numbers (the bench and the stored verdicts now
+  collect the data).
+- **5 Takes: done.** Every take is read; the one homr doubts least carries the page and
+  the others are held against it. A bar is taken from another take only on a majority
+  of takes. Gate "at least as good as the better take": 36 of 43 (equal), 163 of 163
+  (equal), 26 of 32 where the better take alone has 27: the take with fewer doubts was
+  the one with one note more wrong. A page that is much in doubt suggests another
+  photo.
+- **6 Photos for the other readers: tried, not adopted.** With the staff lines levelled
+  Audiveris agrees with homr in 54 and 58 % of the bars of Ännchen's two staffs (54 and
+  63 % on the photo as it is) and still loses the barlines of the degraded chorale
+  page. Photos stay with homr and the checker. gamera-omr was not taken up.
+- **7 Polish: mostly done.** `voices.ly` in the style of a hand-made file (read back
+  against `aennchen.ly`: every note of soprano, alto and bass, 59 of 60 of the tenor,
+  all rests and spacers in the same places); a bar written out by hand replaces the
+  reading; verdicts are stored; Makefile, systemd user unit and RPM spec (installed
+  into a scratch root, the RPM not built). Open: a score view in the browser (needs the
+  Verovio toolkit, which is not installed), the refit of the risk numbers.
+
+Weak spots that the numbers show: full-score pages with many staffs (157 of 213 and
+178 of 231 notes; the first system of each is read with too few staffs, which the
+second reader reveals), synthetic pages with unusual time signatures (the time
+signature is misread and the bar lengths with it), and piano pages with many chords.

@@ -276,9 +276,9 @@ offered upstream.
 | H1 | Write a layout file next to the MusicXML: systems, staves with their line positions, the barlines homr detects, and the sections of the page. **Done** (`--write-layout`, `<name>.layout.json`). The barline list is raw segmentation output with false entries (stems, clef strokes), so it bounds a bar's box but cannot count the bars of a system. Whole-bar rests still have no position. | Bar addressing becomes a lookup instead of an inference. M2 |
 | H2 | Group staves into systems by the system line that joins them, also when the staff count changes between systems. **Done.** A page whose systems do not fit one set of parts is read in sections, one MusicXML file each; the assemble stage joins them (outer staffs stay the outer parts, flagged, and the job option `joins` overrides the guess). "All mein Gedanken" has its 13 bars; a five-staff score page went from 41 to 123 of 213 notes in place. Open: a clef change in the middle of a two-staff system is placed late. | Fixes the "All mein Gedanken" misreading at its source. M2 |
 | H3 | Keep the self-check evidence: per note, whether it got a notehead of its own, whether its pitch matches that head's height, and the decoder's probability. **Done** (a `check:` comment next to `imgpos`). On Ännchen the one wrong note is the only one with all three signs; 8 of 47 right staff-bars carry a single sign. The review list orders by the number of signs on one note; these are not probabilities. | A risk signal that also works where E11 cannot check. M2 |
-| H4 | Move sheetscan's additions into homr proper: schema-valid element order with one `<attributes>` element per place (done on branch `omr-service`), octave clefs with a confidence (and fix the false positive seen on Ännchen), tuplet repair. Part names are not homr's to know; the assemble stage sets them. | One reader for the service and for sheetscan; no monkey-patching. M1 |
-| H5 | Export the music-ink mask of the page, and the dewarped staff strips at full resolution. | Clean text bands for the lyric reading (M3); flat input for Audiveris and gamera-omr on photos (M6). |
-| H6 | Report barline types with a confidence. | The phantom double barline in Ännchen bar 12. M2 |
+| H4 | Move sheetscan's additions into homr proper. **Done:** schema-valid element order with one `<attributes>` element per place; `--octave-clefs` (every clef says on how many lines of its part the 8 was seen; an octave clef needs at least half of them; Ännchen's false 8 was two specks in the bracket line and is gone; the two full-score pages went from 123 to 157 of 213 and from 135 to 178 of 231 notes; about 7 printed 8s with broken loops in a survey of 545 clefs are missed); `--repair-tuplets` (changed notes are marked; no scan or photo of the bench prints a tuplet, one engraved test page gained a bar). Part names are not homr's to know; the assemble stage sets them. | One reader for the service and for sheetscan; no monkey-patching. M1 |
+| H5 | Export the music-ink mask of the page (**done**, `<name>.ink.png` with `--write-layout`: staff lines, heads, stems, barlines, clefs, braces; not beams, flags, rests or slurs), and the dewarped staff strips at full resolution (not done: levelling the staffs did not make photos readable for Audiveris, see milestone 6). The text stage does not use the mask by default: on Ännchen it gains nothing (794 of 803 letters with it, 796 without). | Clean text bands for the lyric reading (M3); flat input for Audiveris and gamera-omr on photos (M6). |
+| H6 | Report barline types with a confidence. **Done** (`--output-barline-checks`): the phantom double barline of Ännchen has 0.48, the printed ones of the bench 0.63 to 0.86. The service lists one below 0.55 with a risk; four barlines are thin ground for that number. | The phantom double barline in Ännchen bar 12. M2 |
 | H7 | Try upstream's newer model on the bench before rebasing the local branch. **Done: not adopted.** Upstream (104 commits ahead, model 617) reads the six photos worse: Ännchen 177 of 241 voice-line notes (durations doubled in two-voice chords), the three-staff system still not read, extra bars on a Vaccai page. It does fix the phantom note in Ännchen bar 5. Try again when upstream changes. | Adopt only if the bench improves. M0 |
 
 **E11 checker** (`partitur/BWV248/gemeinfrei/scripts/e11_homr_check.py`, farm engine `e11-check`)
@@ -288,12 +288,12 @@ offered upstream.
 | E2 | Check bars with chords and two voices per staff. **Partly done:** every note is paired with its own head, so pitch, missing and extra notes are checked there too; rhythm and ties are not, and each bar says what was not checked. On Ännchen the detector finds the phantom note and disagrees in 3 of the 47 right staff-bars. Its two models disagree on most heads of that photo (148 of 235 low-confidence), so E4 matters. | Your choir and piano pages consist of such bars. M2 |
 | E3 | Write the position of every finding and reason. **Done** for the manifest mode; the BWV `flags.json` is unchanged. | The review list can point at the notehead, not just the bar. M2 |
 | E4 | Measure the detector on the real photos; if it is weaker there, add photo-like variants to the training set while keeping the set at about 80k crops by trimming older samples. | Photos are the service's main input. M2–M6 |
-| E5 | Refit the risk constants on the generic bench and replace the per-edition priors by priors per kind of source (clean print, old print, photo). | Risks that mean something outside BWV 248. M4 onwards |
+| E5 | Refit the risk constants on the generic bench and replace the per-edition priors by priors per kind of source (clean print, old print, photo). **Prepared, not done:** the bench records how often a bar with each risk level and each reason is wrong ("What the signs are worth"), and the service stores the users' verdicts per reason (`GET /v1/verdicts`). The numbers on the list are still an order. | Risks that mean something outside BWV 248. M4 onwards |
 
 **Audiveris** (`~/git/music/audiveris`, local branch)
 | # | Change | Why |
 |---|---|---|
-| A1 | On export, write a deterministic layout file: bar boundaries per system and staff, and bounds and grade per note. | Bar addressing and a second uncertainty signal without unpacking the `.omr` project, whose bytes are not stable yet. M4 |
+| A1 | On export, write a deterministic layout file: bar boundaries per system and staff, and bounds and grade per note. **A1 to A4 are not done:** the service lays Audiveris's bars beside homr's by the page's structure (systems, staffs, bars in order), which needs no layout file, and tells a failed run by the missing export. They become worth doing when Audiveris is to replace bars or to give a second lyric reading. | Bar addressing and a second uncertainty signal without unpacking the `.omr` project, whose bytes are not stable yet. M4 |
 | A2 | Exit with an error when a sheet is rejected or nothing is exported; commit the pending fix in `Voices.java`. | The pipeline no longer has to read the log to see a failure. M4 |
 | A3 | Make the settings a photo needs reachable in batch mode: language, the "poor quality" profile, an interline hint. | Fewer rejected photos. M4 |
 | A4 | Use the lyrics Audiveris already attaches to notes as a second lyric reading. | Lyrics become cross-checked instead of only flagged. M4 |
@@ -301,8 +301,8 @@ offered upstream.
 **Tesseract** (distribution package; the work is in how it is driven and in its models)
 | # | Change | Why |
 |---|---|---|
-| T1 | A farm engine that reads one text line at a time and returns word boxes; the better (`tessdata_best`) models; Italian, French, Latin and a Fraktur model for titles besides German and English. | Line reading with boxes is what syllable assignment needs. M3 |
-| T2 | Music-aware splitting in `omrpipe`: word spaces from the gaps between boxes, syllable cells from the note positions above the line. | The trial lost many word spaces ("diemir", "sieistmein"). M3 |
+| T1 | A farm engine that reads one text line at a time and returns word boxes; the better (`tessdata_best`) models; Italian, French, Latin and a Fraktur model for titles besides German and English. **Partly done:** the stage `text` reads straightened strips with word boxes, locally, with the installed models (German and English here); the job option `language` takes any installed Tesseract language. | Line reading with boxes is what syllable assignment needs. M3 |
+| T2 | Music-aware splitting in `omrpipe`: word spaces from the gaps between boxes, syllable cells from the note positions above the line. **Done:** word spaces from the gaps inside a word relative to the line's letter gaps, capitals and the reader's word list; syllables by groups of vowels, one per note where the counts match, else by position with the line listed. Ännchen: words 62 % to 88 %, 223 of 240 syllables on their note. | The trial lost many word spaces ("diemir", "sieistmein"). M3 |
 | T3 | If the bench shows a need: fine-tune a model on lyric lines rendered by the existing synthetic corpus (`synth_corpus.py` already sets lyrics). | Hyphens, extender lines and verse numbers are unusual for a general text model. After M3 |
 
 **Others**
@@ -357,6 +357,12 @@ Each milestone ends with a measured result on the bench.
    `\relative`, `\lyricmode` blocks, header), text corrections of a bar in the `piano_apply.py`
    notation, a Verovio score view with flagged bars highlighted (pieces of `sheetscan/web`), RPM and
    systemd unit, refitting the risk constants on stored verdicts.
+
+**Where the milestones stand** is kept in [README.md](README.md), section "Status", with
+the numbers of the bench. In short: 0 to 5 are done (the second reader as a check that
+confirms or questions, not as a vote that replaces bars), 6 was tried and not adopted
+(levelling the staff lines does not make a photo readable for Audiveris), 7 is done
+except the score view in the browser and the refit of the risk numbers.
 
 ## Verification
 - **Determinism:** run the same job twice (a minute apart, different directories, once on the farm
