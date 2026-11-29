@@ -66,6 +66,8 @@ def engine_pipeline(root):
     py = os.environ.get("BENCH_PYTHON", os.path.join(root, "work", "venv", "bin", "python"))
     boot = f"import sys; sys.path.insert(0, {src!r}); from homr.main import main; main()"
     omrpipe = [py, "-I", os.path.join(os.path.dirname(HERE), "bin", "omrpipe")]
+    e11 = os.environ.get("E11_CHECK", os.path.join(
+        root, "partitur-omr-service", "BWV248", "gemeinfrei", "scripts", "e11_homr_check.py"))
 
     def run(image, outdir, case):
         os.makedirs(os.path.join(outdir, "page"), exist_ok=True)
@@ -82,14 +84,19 @@ def engine_pipeline(root):
                 json.dump(job, f, indent=1, sort_keys=True)
             shutil.rmtree(os.path.join(outdir, "out"), ignore_errors=True)
             step(omrpipe + ["assemble", "--job", "."])
+            if os.path.exists(e11):
+                step([py, "-I", e11, "--threads", THREADS, "--manifest", "out/manifest.json",
+                      "--out", "out/check.json"])
             step(omrpipe + ["review", "--job", "."])
         shutil.copyfile(os.path.join(outdir, "out", "score.musicxml"),
                         os.path.join(outdir, "page.musicxml"))
         return os.path.join(outdir, "page.musicxml")
     here = git_version(os.path.dirname(HERE))
     homr = git_version(src)
-    dirty = "+dirty" if "+dirty" in here + homr else ""
-    return f"pipeline@{here.replace('+dirty', '')}-homr@{homr.replace('+dirty', '')}{dirty}", run
+    checker = git_version(os.path.dirname(e11)) if os.path.exists(e11) else "none"
+    dirty = "+dirty" if "+dirty" in here + homr + checker else ""
+    clean = lambda v: v.replace("+dirty", "")
+    return f"pipeline@{clean(here)}-homr@{clean(homr)}-e11@{clean(checker)}{dirty}", run
 
 
 def review_summary(outdir, result):
@@ -105,10 +112,14 @@ def review_summary(outdir, result):
              and any(r["code"] != "vote.unverified" for r in i["reasons"])]
     out = {"items": len(review["items"]), "with_risk": len(risky),
            "top": [{"part": i.get("part"), "bar": i.get("bar"), "risk": i["risk"],
-                    "codes": sorted({r["code"] for r in i["reasons"]} - {"vote.unverified"})}
+                    "codes": sorted({r["code"] for r in i["reasons"]}
+                                    - {"vote.unverified", "vote.single_reading", "e11.unsure"})}
                    for i in risky[:5]],
            "other": [{"bar": i.get("bar"), "codes": sorted({r["code"] for r in i["reasons"]})}
-                     for i in other]}
+                     for i in other if not all(r["code"] in ("vote.single_reading", "e11.unsure")
+                                               for r in i["reasons"])],
+           "checked_by_detector": review["summary"].get("checked_by_detector", 0),
+           "flagged_by_detector": review["summary"].get("flagged_by_detector", 0)}
     truth = result.get("truth")
     if truth and "differences" in truth and set(result["found"]["staves_per_part"]) == {1}:
         wrong = {(d["staff"], d["bar"]) for d in truth["differences"] if d["bar"]}

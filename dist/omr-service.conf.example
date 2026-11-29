@@ -39,6 +39,12 @@ run = local
 local = ~/git/music/work/venv/bin/python -I -c "import os, sys; sys.path.insert(0, os.path.expanduser('~/git/music/homr-omr-service')); from homr.main import main; main()"
 version = git -C ~/git/music/homr-omr-service rev-parse --short=10 HEAD
 
+# optional: without this section no bar is checked and every bar is listed as unverified
+[engine e11-check]
+run = local
+local = ~/git/music/work/venv/bin/python -I ~/git/music/partitur-omr-service/BWV248/gemeinfrei/scripts/e11_homr_check.py
+version = git -C ~/git/music/partitur-omr-service rev-parse --short=10 HEAD
+
 [engine musicxml2ly]
 run = local
 local = musicxml2ly

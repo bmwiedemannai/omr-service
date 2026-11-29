@@ -196,7 +196,7 @@ class Service(unittest.TestCase):
         job = self.run_job({(1, 1): png()}, title="Test", layout="choir", part_names=["Frauen", "Männer"])
         self.assertEqual((job["state"], job["error"], job["warnings"]), ("done", "", 0))
         self.assertEqual([s["state"] for s in job["stages"]],
-                         ["skipped", "done", "done", "done", "done", "done"])
+                         ["skipped", "done", "done", "done", "skipped", "done", "done"])
         self.assertEqual(job["outputs"], ["bars.json", "manifest.json", "provenance.json", "result.zip",
                                           "review.json", "score.json", "score.ly", "score.musicxml",
                                           "score.pdf"])

@@ -24,7 +24,7 @@ import time
 
 from . import runner
 
-STAGES = ["pdf", "ingest", "read", "assemble", "engrave", "review"]
+STAGES = ["pdf", "ingest", "read", "assemble", "check", "engrave", "review"]
 ACTIVE = ("queued", "running")
 OPTION_KEYS = ("title", "layout", "part_names", "joins")
 LAYOUTS = ("asis", "choir")
@@ -359,6 +359,19 @@ class Pipeline:
                          ["out/score.musicxml"])
         if err:
             raise JobError("the score could not be assembled: " + err["job.json"])
+        # ---- check: the detector looks at every bar of the reading on its page image
+        if "e11-check" in self.cfg.engines:
+            err = self.stage("check", "e11-check",
+                             ["--threads", self.cfg.threads, "--manifest", "{}", "--out", "out/check.json"],
+                             ["out/manifest.json"], ["out/check.json"])
+            if err:
+                spec["problems"] = self.problems = self.problems + [{
+                    "code": "engine.failed",
+                    "detail": "the checker failed (" + "; ".join(sorted(err.values()))
+                              + "); every bar stays unverified"}]
+                self._write_json("job.json", spec)
+        else:
+            self.store.set_stage(self.id, "check", "skipped")
         err = self.stage("musicxml2ly", "musicxml2ly",
                          ["--no-stem-directions", "--output=out/score.ly", "{}"],
                          ["out/score.musicxml"], ["out/score.ly"], stage_name="engrave")

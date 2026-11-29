@@ -16,11 +16,12 @@ import os
 import re
 import time
 import zipfile
-from collections import defaultdict
+from collections import Counter, defaultdict
 
 from . import VERSION, musicxml
 
 CLOSING = ("light-heavy", "heavy-heavy", "heavy")
+QUIET = ("vote.unverified", "vote.single_reading", "e11.unsure")     # no crop for these alone
 SIGN_RISK = {1: 0.1, 2: 0.3, 3: 0.6}
 NOT_READ = ["lyrics", "chord symbols", "tablature", "percussion notation", "handwriting"]
 RESULT_FILES = ["score.musicxml", "score.ly", "score.pdf", "review.json", "provenance.json",
@@ -81,7 +82,7 @@ def _crops(job_dir, job, items, margin=24):
     out = os.path.join(job_dir, "out", "review")
     opened, n = {}, 0
     for item in items:
-        if not item.get("bbox") or all(r["code"] == "vote.unverified" for r in item["reasons"]):
+        if not item.get("bbox") or all(r["code"] in QUIET for r in item["reasons"]):
             continue
         key = (item.get("page"), item.get("take"))
         path = os.path.join(job_dir, images.get(key, ""))
@@ -145,20 +146,56 @@ def review(job_dir):
                           "reasons": [{"code": "layout.new_piece",
                                        "detail": "a closing barline, then a new key or time: "
                                                  "a new piece seems to start here"}]})
+    check = (_load(os.path.join(out, "check.json")) or {}).get("bars", {})
+    by_bar = defaultdict(list)                  # (part, bar) -> the checker's word per staff
+    for key, value in sorted(check.items()):
+        m = re.fullmatch(r"P(\d+)/s\d+/b(\d+)", key)
+        if m:
+            by_bar[(int(m[1]), int(m[2]))].append(value)
+    looked = flagged = 0
     for row in bars["bars"]:
         if not row.get("shown", True):
             continue                  # a part the page does not show: nothing to check
         notes = sorted(readings.get((row["part"] - 1, row["bar"] - 1), []),
                        key=lambda n: (n.onset, -(n.midi or 0)))
         reasons, risk = [], None
+        verdicts = by_bar.get((row["part"], row["bar"]), [])
+        found = False
+        for v in verdicts:
+            placed = {f["flag"] for f in v.get("flag_pos", [])}
+            for f in v.get("flag_pos", []):
+                reasons.append({"code": "e11." + f["flag"], "x": f["x"], "y": f["y"],
+                                "detail": "the detector on the page image disagrees with the reading"})
+            for flag in v.get("flags", []):
+                if flag not in placed:
+                    reasons.append({"code": "e11." + flag,
+                                    "detail": "the detector on the page image disagrees with the reading"})
+            found = found or bool(v.get("flags"))
+        flagged += found
         for sig in row.get("signals", []):
             for code in sig["codes"]:
                 reasons.append({"code": code, "note": sig["note"], "x": sig["x"], "y": sig["y"],
                                 "detail": sig["detail"]})
             # an order, not a probability: more signs on one note come first
             risk = max(risk or 0, SIGN_RISK.get(len(sig["codes"]), SIGN_RISK[3]))
-        reasons.append({"code": "vote.unverified",
-                        "detail": "one reading, no second reader and no checker yet"})
+        if found:
+            risk = round(min(0.9, (risk or 0) + 0.3), 4)
+        if verdicts and all(v.get("checked") for v in verdicts):
+            looked += 1
+            left = sorted({x for v in verdicts for x in v.get("not_checked", [])})
+            unsure = Counter(x["reason"] for v in verdicts for x in v.get("review", []))
+            reasons.append({"code": "vote.single_reading",
+                            "detail": "one reading; the detector compared its notes with the page"
+                                      + ("; not checked: " + ", ".join(left) if left else "")})
+            if unsure:
+                reasons.append({"code": "e11.unsure",
+                                "detail": "the detector itself was unsure: " + ", ".join(
+                                    f"{k} x{n}" for k, n in sorted(unsure.items()))})
+        else:
+            reasons.append({"code": "vote.unverified",
+                            "detail": "one reading, no second reader"
+                                      + ("" if check else " and no checker")
+                                      + (", and the checker could not check this bar" if check else "")})
         if row["shared"]:
             reasons.append({"code": "asm.shared_notehead", "count": row["shared"],
                             "detail": "a note one voice had alone was given to both voices"})
@@ -181,13 +218,17 @@ def review(job_dir):
         "takes_not_used": takes_unused,
         "calibration": "none",
         "risk_meaning": "an order only: 0.1, 0.3 and 0.6 stand for one, two and three signs of "
-                        "doubt on one note, not for probabilities",
+                        "doubt of the reader on one note, 0.3 more for a finding of the detector; "
+                        "not probabilities",
+        "checked_by_detector": looked, "flagged_by_detector": flagged,
         "crops": crops,
         "passed_through_unchecked": bars["passed_through"],
         "not_read": NOT_READ,
-        "sentence": (f"{nbars} bars in {len(names)} part(s); all {unverified} part-bars are "
-                     "unverified (one reader, no checker yet); "
-                     f"{len(items) - unverified} other item(s) to look at; "
+        "sentence": (f"{nbars} bars in {len(names)} part(s); "
+                     + (f"the detector compared {looked} part-bars with the page and disagrees in "
+                        f"{flagged}; " if check else "")
+                     + f"{unverified} part-bars are unverified; one reader, no second one yet; "
+                     f"{sum(1 for i in items if i['risk'])} bars carry a sign of doubt; "
                      + ("lyrics are not read." if not bars["passed_through"].get("lyric")
                         else "lyrics are passed through unchecked.")),
     }
