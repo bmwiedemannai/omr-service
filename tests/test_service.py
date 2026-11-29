@@ -50,8 +50,12 @@ if size > 2000:                      # the test's "unreadable" page is a bigger 
     sys.exit("No staffs found")
 with open(os.environ["FAKE_READING"]) as f:
     reading = f.read()
-with open(os.path.splitext(page)[0] + ".musicxml", "w") as f:
+stem = os.path.splitext(page)[0]
+with open(stem + ".musicxml", "w") as f:
     f.write(reading)
+with open(stem + ".layout.json", "w") as f:
+    f.write('{"version": 1, "systems": [], "sections": [{"file": "%s.musicxml", "systems": []}]}'
+            % os.path.basename(stem))
 """
 FAKE_M2L = """
 import sys

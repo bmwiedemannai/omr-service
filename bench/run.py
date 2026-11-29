@@ -47,7 +47,7 @@ def engine_homr(root):
     py = os.environ.get("BENCH_PYTHON", os.path.join(root, "work", "venv", "bin", "python"))
     boot = f"import sys; sys.path.insert(0, {src!r}); from homr.main import main; main()"
 
-    def run(image, outdir):
+    def run(image, outdir, case):
         """Returns the MusicXML path. homr writes next to its input, so the page is
         copied into outdir first."""
         page = os.path.join(outdir, "page" + os.path.splitext(image)[1].lower())
@@ -59,7 +59,69 @@ def engine_homr(root):
     return f"homr@{git_version(src)}", run
 
 
-ENGINES = {"homr": engine_homr}
+def engine_pipeline(root):
+    """homr with its layout file, then the stages of omr-service that need no service:
+    ingest, assemble, review. What the service would return for a one-page job."""
+    src = os.environ.get("HOMR_SRC", os.path.join(root, "homr-omr-service"))
+    py = os.environ.get("BENCH_PYTHON", os.path.join(root, "work", "venv", "bin", "python"))
+    boot = f"import sys; sys.path.insert(0, {src!r}); from homr.main import main; main()"
+    omrpipe = [py, "-I", os.path.join(os.path.dirname(HERE), "bin", "omrpipe")]
+
+    def run(image, outdir, case):
+        os.makedirs(os.path.join(outdir, "page"), exist_ok=True)
+        with open(os.path.join(outdir, "engine.log"), "wb") as log:
+            def step(cmd):
+                subprocess.run(cmd, cwd=outdir, stdout=log, stderr=subprocess.STDOUT, check=True)
+            step(omrpipe + ["ingest", image, "page/p001-t1.png"])
+            step([py, "-I", "-c", boot, "--no-title", "--write-layout", "page/p001-t1.png"])
+            job = {"title": "", "layout": case.get("layout", "asis"), "part_names": [],
+                   "pages": [{"page": 1, "takes": [{
+                       "take": 1, "image": "page/p001-t1.png", "reading": "page/p001-t1.musicxml",
+                       "layout": "page/p001-t1.layout.json"}]}]}
+            with open(os.path.join(outdir, "job.json"), "w", encoding="utf-8") as f:
+                json.dump(job, f, indent=1, sort_keys=True)
+            shutil.rmtree(os.path.join(outdir, "out"), ignore_errors=True)
+            step(omrpipe + ["assemble", "--job", "."])
+            step(omrpipe + ["review", "--job", "."])
+        shutil.copyfile(os.path.join(outdir, "out", "score.musicxml"),
+                        os.path.join(outdir, "page.musicxml"))
+        return os.path.join(outdir, "page.musicxml")
+    here = git_version(os.path.dirname(HERE))
+    homr = git_version(src)
+    dirty = "+dirty" if "+dirty" in here + homr else ""
+    return f"pipeline@{here.replace('+dirty', '')}-homr@{homr.replace('+dirty', '')}{dirty}", run
+
+
+def review_summary(outdir, result):
+    """What the review list of a pipeline run says, and for a case with a truth how
+    well the bars that carry a risk match the bars that are wrong."""
+    path = os.path.join(outdir, "out", "review.json")
+    if not os.path.exists(path):
+        return None
+    with open(path, encoding="utf-8") as f:
+        review = json.load(f)
+    risky = [i for i in review["items"] if i.get("risk")]
+    other = [i for i in review["items"] if not i.get("risk")
+             and any(r["code"] != "vote.unverified" for r in i["reasons"])]
+    out = {"items": len(review["items"]), "with_risk": len(risky),
+           "top": [{"part": i.get("part"), "bar": i.get("bar"), "risk": i["risk"],
+                    "codes": sorted({r["code"] for r in i["reasons"]} - {"vote.unverified"})}
+                   for i in risky[:5]],
+           "other": [{"bar": i.get("bar"), "codes": sorted({r["code"] for r in i["reasons"]})}
+                     for i in other]}
+    truth = result.get("truth")
+    if truth and "differences" in truth and set(result["found"]["staves_per_part"]) == {1}:
+        wrong = {(d["staff"], d["bar"]) for d in truth["differences"] if d["bar"]}
+        flagged = {(int(i["part"][1:]), i["bar"]) for i in risky if i.get("part")}
+        total = sum(result["found"]["bars"])
+        out["wrong_bars"] = len(wrong)
+        out["wrong_bars_with_risk"] = len(wrong & flagged)
+        out["right_bars_with_risk"] = len(flagged - wrong)
+        out["right_bars"] = total - len(wrong)
+    return out
+
+
+ENGINES = {"homr": engine_homr, "pipeline": engine_pipeline}
 
 
 def check_expect(found, expect):
@@ -154,6 +216,18 @@ def markdown(engine, results):
         if "found" in r and r["found"]["unusual_barlines"]:
             lines += ["", f"## {r['name']}: barlines other than plain ones before the last bar", "",
                       f"- {r['found']['unusual_barlines']}"]
+        v = r.get("review")
+        if v:
+            lines += ["", f"## {r['name']}: the double-check list", "",
+                      f"- {v['items']} items, {v['with_risk']} bars with a sign of doubt"]
+            if "wrong_bars" in v:
+                lines.append(f"- of {v['wrong_bars']} wrong staff-bars {v['wrong_bars_with_risk']} "
+                             f"carry a sign; so do {v['right_bars_with_risk']} of "
+                             f"{v['right_bars']} right ones")
+            for i in v["top"]:
+                lines.append(f"- {i['part']} bar {i['bar']}: {i['risk']} {i['codes']}")
+            for i in v["other"]:
+                lines.append(f"- bar {i['bar']}: {i['codes']}")
     return "\n".join(lines) + "\n"
 
 
@@ -190,7 +264,7 @@ def main():
                 image = make_cases.resolve(root, c["images"][0])
                 if "make" in c:
                     image = make_cases.make_image(c, root)     # only if it is missing
-                xml = run(image, outdir)
+                xml = run(image, outdir, c)
             except (subprocess.CalledProcessError, OSError) as e:
                 r["error"] = type(e).__name__
                 results.append(r)
@@ -201,6 +275,9 @@ def main():
         r["expect"] = check_expect(r["found"], c.get("expect", {}))
         if "truth" in c:
             r["truth"] = compare_truth(c["truth"], root, xml)
+        summary = review_summary(outdir, r)
+        if summary:
+            r["review"] = summary
         results.append(r)
     # only a full run of a committed engine version replaces the recorded numbers:
     # "+dirty" names no version anyone could run again

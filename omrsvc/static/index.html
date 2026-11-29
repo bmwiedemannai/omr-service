@@ -156,11 +156,13 @@ async function render(j) {
     const r = await api("GET", `/v1/jobs/${j.id}/review.json`);
     const other = r.items.filter(i => !i.reasons.some(x => x.code === "vote.unverified"));
     const rows = r.items.slice(0, 400).map(i => `<tr><td>${esc(i.id)}</td><td>${esc(i.part_name || i.part || "")}</td><td>${i.bar ?? ""}</td><td>${i.page ?? ""}</td>
-      <td>${i.reasons.map(x => `<code>${esc(x.code)}</code> ${esc(x.detail || "")}`).join("<br>")}</td><td><code>${esc(i.winner || "")}</code></td></tr>`).join("");
+      <td>${i.reasons.map(x => `<code>${esc(x.code)}</code> ${x.note ? esc(x.note) + ": " : ""}${esc(x.detail || "")}`).join("<br>")}
+        ${i.crop ? `<br><img loading="lazy" src="/v1/jobs/${j.id}/${esc(i.crop)}" alt="the bar on the page" style="max-width:100%;margin-top:.3rem;border:1px solid var(--line)">` : ""}</td>
+      <td><code>${esc(i.winner || "")}</code></td></tr>`).join("");
     $("#review").innerHTML = `<p>${esc(r.summary.sentence)}</p>
       <p class="muted">Not read at all: ${esc(r.summary.not_read.join(", "))}.</p>
       <h2>To double-check (${r.items.length}${other.length ? `, ${other.length} beyond “unverified”` : ""})</h2>
-      <div class="wide"><table><tr><th>Id</th><th>Part</th><th>Bar</th><th>Page</th><th>Why</th><th>Reading (beat:pitch/quarters)</th></tr>${rows}</table></div>`;
+      <div class="wide"><table><tr><th>Id</th><th>Part</th><th>Bar</th><th>Page</th><th>Why, and the place on the page</th><th>Reading (beat:pitch/quarters)</th></tr>${rows}</table></div>`;
   }
 }
 boot();

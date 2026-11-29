@@ -77,6 +77,15 @@ def _position(note):
     return None, None
 
 
+def self_check(note):
+    """The reader's own signs of doubt for a note, from homr's `check:` comment:
+    {"head": "shared", "off": "2", "pp": "0.507", "pr": "0.998"}; empty if none."""
+    for child in note:
+        if child.tag is ET.Comment and (child.text or "").strip().startswith("check:"):
+            return dict(kv.split("=", 1) for kv in child.text.split()[1:] if "=" in kv)
+    return {}
+
+
 def _clef(clef):
     value = (clef.findtext("sign") or "?") + (clef.findtext("line") or "")
     shift = clef.findtext("clef-octave-change")

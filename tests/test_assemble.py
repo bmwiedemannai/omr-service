@@ -137,5 +137,97 @@ class Assemble(unittest.TestCase):
         self.assertEqual(r["items"][1]["reasons"][1]["code"], "asm.shared_notehead")
 
 
+def single(measures, clef="G", line=2, divisions=2, time=(2, 4)):
+    """A one-staff part as its own MusicXML file."""
+    head = (f"<attributes><divisions>{divisions}</divisions><key><fifths>1</fifths></key>"
+            f"<time><beats>{time[0]}</beats><beat-type>{time[1]}</beat-type></time>"
+            f"<clef><sign>{clef}</sign><line>{line}</line></clef></attributes>")
+    return "".join(f'<measure number="{i + 1}">{head if i == 0 else ""}{m}</measure>'
+                   for i, m in enumerate(measures))
+
+
+def parts(*bodies):
+    plist = "".join(f'<score-part id="P{i + 1}"><part-name>Voice</part-name></score-part>'
+                    for i in range(len(bodies)))
+    return ('<?xml version="1.0"?><score-partwise version="4.0"><part-list>' + plist
+            + "</part-list>" + "".join(f'<part id="P{i + 1}">{b}</part>' for i, b in enumerate(bodies))
+            + "</score-partwise>")
+
+
+class Sections(Assemble):
+    def sectioned_job(self, first, second, **options):
+        """One page that homr read in two sections with different staff counts."""
+        page_dir = os.path.join(self.tmp.name, "page")
+        for name, text in (("p001-t1.musicxml", first), ("p001-t1.2.musicxml", second)):
+            with open(os.path.join(page_dir, name), "w", encoding="utf-8") as f:
+                f.write(text)
+        with open(os.path.join(page_dir, "p001-t1.layout.json"), "w", encoding="utf-8") as f:
+            json.dump({"version": 1, "systems": [], "sections": [
+                {"file": "p001-t1.musicxml", "systems": []},
+                {"file": "p001-t1.2.musicxml", "systems": []}]}, f)
+        spec = {"title": "", "layout": "asis", "part_names": [], "pages": [{"page": 1, "takes": [
+            {"take": 1, "image": "page/p001-t1.png", "reading": "page/p001-t1.musicxml",
+             "layout": "page/p001-t1.layout.json", "sha256": "cd" * 32}]}]}
+        spec.update(options)
+        with open(os.path.join(self.tmp.name, "job.json"), "w", encoding="utf-8") as f:
+            json.dump(spec, f)
+        assemble.main(self.tmp.name)
+        review.review(self.tmp.name)
+        out = os.path.join(self.tmp.name, "out")
+        with open(os.path.join(out, "bars.json"), encoding="utf-8") as f:
+            bars = json.load(f)
+        with open(os.path.join(out, "review.json"), encoding="utf-8") as f:
+            return musicxml.read(os.path.join(out, "score.musicxml")), bars, json.load(f)
+
+    def test_sections_with_different_staff_counts_are_joined_and_flagged(self):
+        q = lambda step, octave, voice=1: note(step, octave, D, voice, 1)
+        three = parts(single([q("G", 4) + q("A", 4)]), single([q("E", 4) + q("E", 4)]),
+                      single([note("C", 3, 2 * D, 1, 1, rest=True)], clef="F", line=4))
+        score, bars, rev = self.sectioned_job(three, page([BAR1, BAR2]))
+        self.assertEqual((score.bars, score.staves), ([3, 3, 3], [1, 1, 1]))
+        # the two staffs of the second section became the outer parts; the middle one rests
+        self.assertEqual([n.midi for n in score.notes if n.part == 1 and n.bar > 0], [None, None])
+        self.assertEqual(sorted({n.midi for n in score.notes if n.part == 2 and n.bar == 1}), [53, 60, 62])
+        self.assertEqual([(f["code"], f["bar"]) for f in bars["flags"]], [("layout.staff_count_changes", 2)])
+        listed = {(i["part"], i["bar"]) for i in rev["items"] if i.get("part")}
+        self.assertNotIn(("P2", 2), listed)             # a part the page does not show
+        self.assertIn(("P2", 1), listed)
+        self.assertEqual(rev["items"][0]["reasons"][0]["code"], "layout.staff_count_changes")
+
+    def test_a_guessed_time_signature_gives_way_to_the_one_that_fits(self):
+        q = lambda step: note(step, 4, 2, 1, 1)
+        first = parts(single([q("G"), q("A") + q("B") + q("C") + q("D"), q("E") + q("F") + q("G") + q("A")],
+                             time=(3, 4)))
+        second = parts(single([q("G") + q("A") + q("B") + q("C")], time=(4, 4)),
+                       single([q("E") + q("E") + q("E") + q("E")], time=(4, 4)))
+        score, bars, _ = self.sectioned_job(first, second)
+        self.assertEqual([(a.bar, a.value) for a in score.attrs if a.kind == "time" and a.part == 0],
+                         [(0, "4/4")])
+        self.assertIn("attr.time_uncertain", [f["code"] for f in bars["flags"]])
+
+    def test_the_readers_own_doubts_order_the_list_and_name_the_note(self):
+        doubtful = note("A", 3, D, 1, 1, pos=(40, 60)).replace(
+            "</note>", "<!-- check: pr=0.99 pp=0.51 head=shared off=2 --></note>")
+        fine = note("F", 3, D, 1, 1, pos=(80, 60)).replace(
+            "</note>", "<!-- check: pr=0.99 pp=0.97 head=own off=0 --></note>")
+        one = parts(single([fine + fine, doubtful + fine], clef="F", line=4))
+        _, bars, rev = self.sectioned_job(one, one)
+        top = rev["items"][0]
+        self.assertEqual((top["part"], top["bar"], top["risk"], top["id"]), ("P1", 2, 0.6, "r0002"))
+        self.assertEqual([r["code"] for r in top["reasons"]],
+                         ["homr.head_shared", "homr.pitch_off_head", "homr.pitch_unsure", "vote.unverified"])
+        self.assertEqual((top["reasons"][0]["note"], top["reasons"][0]["x"]), ("A3", 40))
+        self.assertIsNone(rev["items"][-1]["risk"])
+
+    def test_a_closing_barline_before_a_new_key_is_reported_as_a_new_piece(self):
+        q = lambda step: note(step, 4, 2, 1, 1)
+        end = '<barline location="right"><bar-style>light-heavy</bar-style></barline>'
+        new_key = "<attributes><key><fifths>2</fifths></key></attributes>"
+        one = parts(single([q("G") + q("A") + end, new_key + q("D") + q("E")]))
+        _, _, rev = self.sectioned_job(one, parts(single([q("D") + q("E")])))
+        self.assertEqual([(i["bar"], i["reasons"][0]["code"]) for i in rev["items"]
+                          if i["reasons"][0]["code"].startswith("layout.")], [(2, "layout.new_piece")])
+
+
 if __name__ == "__main__":
     unittest.main()

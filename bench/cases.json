@@ -4,6 +4,7 @@
   {
    "name": "aennchen",
    "title": "Ännchen von Tharau: SATB on two staves, four verses",
+   "layout": "choir",
    "images": ["singakademie/lieder/photo/PXL_20261129_064254840.jpg"],
    "truth": {
     "file": "singakademie/lieder/aennchen.ly",

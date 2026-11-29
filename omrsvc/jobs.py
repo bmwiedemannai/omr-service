@@ -135,7 +135,7 @@ class Store:
         same page and take goes away."""
         with self.lock:
             for old in glob.glob(self.path(job_id, "in", f"p{page:03d}-t{take}.*")) + \
-                    glob.glob(self.path(job_id, "page", f"p{page:03d}-t{take}*")):
+                    glob.glob(self.path(job_id, "page", f"p{page:03d}-t{take}[._]*")):
                 os.remove(old)
             name = f"p{page:03d}-t{take}.{ext}"
             os.replace(tmp, self.path(job_id, "in", name))
@@ -328,8 +328,8 @@ class Pipeline:
         pages = self._files("page", "p[0-9][0-9][0-9]-t[0-9].png")
         if not pages:
             raise JobError("none of the uploads is an image the service can read")
-        bad = self.stage("read", "homr", ["--no-title", "--write-staff-positions", "{}"], pages,
-                         ["page/{stem}.musicxml"])
+        bad = self.stage("read", "homr", ["--no-title", "--write-layout", "{}"], pages,
+                         ["page/{stem}.musicxml", "page/{stem}.layout.json"])
         for item, err in sorted(bad.items()):
             m = TAKE.search(item)
             self.problems.append({"code": "engine.failed", "page": int(m[1]), "take": int(m[2]),
@@ -344,6 +344,7 @@ class Pipeline:
                      "image": f"page/{stem}.png"}
             if os.path.exists(os.path.join(self.dir, "page", stem + ".musicxml")):
                 entry["reading"] = f"page/{stem}.musicxml"
+                entry["layout"] = f"page/{stem}.layout.json"
             by_page.setdefault(page, []).append(entry)
         spec = {k: job["options"].get(k) for k in OPTION_KEYS}
         spec["pages"] = [{"page": p, "takes": by_page[p]} for p in sorted(by_page)]

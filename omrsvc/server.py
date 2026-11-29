@@ -186,6 +186,11 @@ class Handler(BaseHTTPRequestHandler):
                     raise Refused(409, "the job has no pages yet")
                 self.server.store.set_state(job["id"], "queued")
                 return self._send(202, {"id": job["id"], "state": "queued"})
+            if method == "GET" and re.fullmatch(r"review/r\d{4}\.png", rest):
+                p = self.server.store.path(job["id"], "out", rest)
+                if job["state"] in jobs.ACTIVE or not os.path.exists(p):
+                    raise Refused(404, "no such image")
+                return self._file(p, "image/png")
             if method == "GET" and rest in OUTPUTS:
                 p = self.server.store.path(job["id"], "out", rest)
                 if job["state"] in jobs.ACTIVE or not os.path.exists(p):

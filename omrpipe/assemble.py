@@ -27,6 +27,7 @@ import xml.etree.ElementTree as ET
 from fractions import Fraction
 
 from . import VERSION, musicxml
+from .layout import Layout
 
 NOTE_ORDER = ("grace cue chord pitch unpitched rest duration tie instrument footnote level "
               "voice type dot accidental time-modification stem notehead notehead-text staff "
@@ -310,10 +311,134 @@ def _rest_bar(length):
     return Bar(m)
 
 
+class Part:
+    def __init__(self, bars, name="", nstaves=1):
+        self.bars, self.name, self.nstaves, self.state = bars, name, nstaves, {}
+
+
+def _read_parts(root, div):
+    """The parts of one MusicXML file as Parts of Bars, in the common divisions."""
+    declared = [p.findtext("part-name") or "" for p in root.iter("score-part")]
+    out = []
+    for pi, part in enumerate(root.findall("part")):
+        rescale(part, div)
+        bars = [Bar(m) for m in part.findall("measure")]
+        while len(bars) > 1 and not any(e.note for e in bars[-1].evs):
+            bars.pop()             # an empty measure an engine leaves after a closing repeat sign
+        nstaves = max([int(x.text) for x in part.iter("staves")] + [1])
+        if nstaves == 1:
+            # no staff numbers in a one-staff part: a part with some notes numbered and
+            # some not is engraved on two staffs
+            bars = split_staves(bars, 1)[0]
+        out.append(Part(bars, declared[pi] if pi < len(declared) else "", nstaves))
+    return out
+
+
+def _flatten(parts):
+    """One part per staff."""
+    out = []
+    for part in parts:
+        if part.nstaves > 1:
+            out += [Part(bars) for bars in split_staves(part.bars, part.nstaves)]
+        else:
+            out.append(part)
+    return out
+
+
+def _slots(small, large):
+    """Where the parts of a system with fewer staffs go among the parts of the larger
+    one when nothing else is known: outer staffs stay outer (the top voice stays on
+    top, the bass at the bottom), the rest fill from the top."""
+    if small >= large:
+        return list(range(small))
+    return list(range(small - 1)) + [large - 1] if small > 1 else [0]
+
+
+def _bar_place(bar, lay):
+    """(system, staff, box) of a bar on the page from its note positions."""
+    pts = [p for p in (musicxml._position(e.el)[0] for e in bar.evs if e.note) if p]
+    if not pts:
+        return None, None, None
+    box = [min(x for x, _ in pts), min(y for _, y in pts), max(x for x, _ in pts), max(y for _, y in pts)]
+    if lay is None:
+        return None, None, box
+    votes = {}
+    for x, y in pts:
+        where = lay.locate(x, y)
+        if where:
+            votes[where] = votes.get(where, 0) + 1
+    if not votes:
+        return None, None, box
+    system, staff = max(sorted(votes), key=votes.get)
+    return system, staff, lay.bar_box(system, staff, box[0], box[2]) or box
+
+
+SIGNS = (("head", lambda v: v in ("shared", "none"), "homr.head_{}"),
+         ("off", lambda v: v not in ("0", "-0"), "homr.pitch_off_head"),
+         ("pp", lambda v: float(v) < 0.8, "homr.pitch_unsure"),
+         ("pr", lambda v: float(v) < 0.8, "homr.rhythm_unsure"))
+
+
+def _signals(bar):
+    """What the reader itself was unsure about in this bar: one entry per note that
+    carries at least one sign (see homr/self_check.py), with its place."""
+    out = []
+    for e in bar.evs:
+        if not e.note or e.midi is None:
+            continue
+        check = musicxml.self_check(e.el)
+        codes = [code.format(check[key]) for key, bad, code in SIGNS if key in check and bad(check[key])]
+        if codes:
+            pos = musicxml._position(e.el)[0]
+            out.append({"codes": codes, "note": musicxml.pitch_name(e.midi),
+                        "x": pos[0] if pos else None, "y": pos[1] if pos else None,
+                        "detail": " ".join(f"{k}={v}" for k, v in sorted(check.items()))})
+    return out
+
+
+def _time_of(bar):
+    for el in bar.lead:
+        if el.tag == "attributes" and el.find("time") is not None:
+            t = el.find("time")
+            return int(t.findtext("beats")), int(t.findtext("beat-type"))
+    return None
+
+
+def _reconcile_time(parts, div, flags):
+    """An engine that sees no time signature guesses one from a few bars. Where the
+    piece later shows another signature and the bars before it fit that one better,
+    the later one holds from the start."""
+    if not parts or not parts[0].bars:
+        return
+    changes = [(i, _time_of(b)) for i, b in enumerate(parts[0].bars) if _time_of(b)]
+    if len(changes) < 2 or changes[0][0] != 0:
+        return
+    (_, first), (at, second) = changes[0], changes[1]
+    length = lambda t: Fraction(4 * t[0], t[1]) * div
+    lens = [b.length for b in parts[0].bars[:at]]
+    if first == second or sum(n == length(second) for n in lens) <= sum(n == length(first) for n in lens):
+        return
+    for part in parts:
+        for i in (0, at):
+            for el in list(part.bars[i].lead) if i < len(part.bars) else []:
+                t = el.find("time") if el.tag == "attributes" else None
+                if t is None:
+                    continue
+                if i == 0:
+                    t.find("beats").text, t.find("beat-type").text = str(second[0]), str(second[1])
+                else:
+                    el.remove(t)
+                    if not len(el):
+                        part.bars[i].lead.remove(el)
+    flags.append({"code": "attr.time_uncertain", "bar": 1,
+                  "detail": f"read as {first[0]}/{first[1]} at the start and {second[0]}/{second[1]} "
+                            f"from bar {at + 1}; the first bars fit {second[0]}/{second[1]}, so that is used"})
+
+
 def assemble(job, base="."):
     """Returns (score root element, bars report dict)."""
     layout = job.get("layout", "asis")
-    flags, pages = [], []
+    flags, sources = [], []
     for page in job["pages"]:
         # the carrier: the first take of the page that has a reading
         take = path = None
@@ -325,59 +450,74 @@ def assemble(job, base="."):
             flags.append({"code": "engine.failed", "page": page["page"],
                           "detail": "no reading of this page; its bars are missing"})
             continue
-        pages.append((page["page"], take["take"], musicxml.load(path)))
-    if not pages:
+        lay = None
+        if take.get("layout") and os.path.exists(os.path.join(base, take["layout"])):
+            lay = Layout(os.path.join(base, take["layout"]))
+        files = [f for f in (lay.files() if lay else [path]) if os.path.exists(f)] or [path]
+        sources.append((page["page"], take["take"], lay, [musicxml.load(f) for f in files]))
+    if not sources:
         raise ValueError("no page could be read")
-    div = math.lcm(*{int(d.text) for _p, _t, root in pages for d in root.iter("divisions")} or {1})
-    header = pages[0][2]
-    parts, rows, names = [], [], []          # parts: list of lists of Bars
-    state = []
-    for page_no, take_no, root in pages:
-        page_parts = []
-        declared = [p.findtext("part-name") or "" for p in root.iter("score-part")]
-        for pi, part in enumerate(root.findall("part")):
-            rescale(part, div)
-            bars = [Bar(m) for m in part.findall("measure")]
-            nstaves = max([int(s.text) for s in part.iter("staves")] + [1])
-            if layout == "choir" and nstaves > 1:
-                for staff_bars in split_staves(bars, nstaves):
-                    page_parts.append((staff_bars, ""))
-            else:
-                page_parts.append((bars, declared[pi] if pi < len(declared) else ""))
-        if layout == "choir":
-            for bars, _name in page_parts:
-                changed, unclear = complete_voices(bars)
-                if unclear:
-                    flags.append({"code": "asm.voices_unclear", "page": page_no, "count": unclear,
-                                  "detail": "chords of three or more notes on a two-voice staff"})
-        if parts and len(page_parts) != len(parts):
-            flags.append({"code": "layout.part_count_changes", "page": page_no,
-                          "detail": f"{len(page_parts)} parts on this page, {len(parts)} before"})
-        nbars = max(len(b) for b, _n in page_parts)
-        done = len(parts[0]) if parts else 0
-        while len(parts) < len(page_parts):          # a part that appears only now
-            parts.append([_rest_bar(parts[0][i].length) for i in range(done)] if parts else [])
-            names.append(page_parts[len(parts) - 1][1])
-            state.append({})
-        for pi in range(len(parts)):
-            bars = page_parts[pi][0] if pi < len(page_parts) else []
-            if len(bars) != nbars:
-                flags.append({"code": "layout.barcount_mismatch", "page": page_no, "part": pi + 1,
-                              "detail": f"{len(bars)} bars, another part has {nbars}"})
-                ref = page_parts[0][0]
-                bars = bars + [_rest_bar(ref[i].length if i < len(ref) else div * 4)
-                               for i in range(len(bars), nbars)]
-            for i, bar in enumerate(bars):
-                if i == 0 and done and not any(el.tag == "print" for el in bar.lead):
-                    bar.lead.insert(0, ET.Element("print", {"new-page": "yes"}))
-                _drop_repeated(bar, state[pi])
-                rows.append({"part": pi + 1, "bar": done + i + 1, "page": page_no,
-                             "take": take_no, "bbox": bar.bbox(),
-                             "notes": sum(1 for e in bar.evs if e.note and e.midi is not None),
-                             "shared": bar.shared})
-                parts[pi].append(bar)
+    roots = [r for _p, _t, _l, rs in sources for r in rs]
+    div = math.lcm(*{int(d.text) for root in roots for d in root.iter("divisions")} or {1})
+    parts, rows = [], []
+    for page_no, take_no, lay, page_roots in sources:
+        for section, root in enumerate(page_roots, 1):
+            block = _read_parts(root, div)
+            if layout == "choir":
+                block = _flatten(block)
+                for part in block:
+                    _changed, unclear = complete_voices(part.bars)
+                    if unclear:
+                        flags.append({"code": "asm.voices_unclear", "page": page_no, "count": unclear,
+                                      "detail": "chords of three or more notes on a two-voice staff"})
+            if parts and len(block) != len(parts):
+                # a different number of parts: compare staff by staff
+                block, parts = _flatten(block), _flatten(parts)
+            done = len(parts[0].bars) if parts else 0
+            slots = list(range(len(block)))
+            if not parts:
+                parts = [Part([], p.name, p.nstaves) for p in block]
+            elif len(block) != len(parts):
+                small, large = sorted((len(block), len(parts)))
+                where = "section" if len(page_roots) > 1 else "page"
+                flags.append({
+                    "code": "layout.staff_count_changes", "page": page_no, "bar": done + 1,
+                    "detail": f"{len(block)} staffs from here ({where} {section if where == 'section' else page_no}), "
+                              f"{len(parts)} before; the outer staffs were kept as the outer parts, "
+                              "which staff continues which part is a guess"})
+                if len(block) > len(parts):
+                    grown = [None] * large
+                    for old, slot in zip(parts, _slots(small, large)):
+                        grown[slot] = old
+                    ref = parts[0].bars
+                    parts = [p or Part([_rest_bar(ref[i].length) for i in range(done)]) for p in grown]
+                else:
+                    slots = _slots(small, large)
+            nbars = max(len(p.bars) for p in block)
+            ref = max(block, key=lambda p: len(p.bars)).bars
+            given = dict(zip(slots, block))
+            for pi, part in enumerate(parts):
+                bars = list(given[pi].bars) if pi in given else []
+                if pi in given and len(bars) != nbars:
+                    flags.append({"code": "layout.barcount_mismatch", "page": page_no, "part": pi + 1,
+                                  "detail": f"{len(bars)} bars where another part has {nbars}; "
+                                            "filled with rests at the end"})
+                bars += [_rest_bar(ref[i].length) for i in range(len(bars), nbars)]
+                for i, bar in enumerate(bars):
+                    if i == 0 and done and section == 1 and not any(el.tag == "print" for el in bar.lead):
+                        bar.lead.insert(0, ET.Element("print", {"new-page": "yes"}))
+                    _drop_repeated(bar, part.state)
+                    system, staff, box = _bar_place(bar, lay)
+                    rows.append({"part": pi + 1, "bar": done + i + 1, "page": page_no,
+                                 "take": take_no, "system": system, "staff": staff, "bbox": box,
+                                 "notes": sum(1 for e in bar.evs if e.note and e.midi is not None),
+                                 "shared": bar.shared, "signals": _signals(bar),
+                                 "shown": pi in given})
+                    part.bars.append(bar)
+    _reconcile_time(parts, div, flags)
+    header = roots[0]
     wanted = job.get("part_names") or []
-    names = [wanted[i] if i < len(wanted) else names[i] for i in range(len(parts))]
+    names = [wanted[i] if i < len(wanted) else part.name for i, part in enumerate(parts)]
     root = ET.Element("score-partwise", {"version": "4.0"})
     if job.get("title"):
         ET.SubElement(ET.SubElement(root, "work"), "work-title").text = job["title"]
@@ -388,7 +528,8 @@ def assemble(job, base="."):
     if header.find("defaults") is not None:
         root.append(header.find("defaults"))
     plist = ET.SubElement(root, "part-list")
-    group = layout == "choir" and len(parts) > 1
+    group = len(parts) > 1 and all(p.nstaves == 1 for p in parts) and \
+        (layout == "choir" or any(f["code"] == "layout.staff_count_changes" for f in flags))
     if group:
         g = ET.SubElement(plist, "part-group", {"type": "start", "number": "1"})
         ET.SubElement(g, "group-symbol").text = "bracket"
@@ -397,10 +538,10 @@ def assemble(job, base="."):
         ET.SubElement(ET.SubElement(plist, "score-part", {"id": f"P{i + 1}"}), "part-name").text = name
     if group:
         ET.SubElement(plist, "part-group", {"type": "stop", "number": "1"})
-    for i, bars in enumerate(parts):
-        part = ET.SubElement(root, "part", {"id": f"P{i + 1}"})
-        for k, bar in enumerate(bars):
-            part.append(bar.element(k + 1))
+    for i, part in enumerate(parts):
+        el = ET.SubElement(root, "part", {"id": f"P{i + 1}"})
+        for k, bar in enumerate(part.bars):
+            el.append(bar.element(k + 1))
     rows.sort(key=lambda r: (r["part"], r["bar"]))
     passed = {tag: sum(1 for el in root.iter(tag) if el.get("type", "start") == "start")
               for tag in ("slur", "tuplet", "ending", "wedge")}
@@ -408,7 +549,7 @@ def assemble(job, base="."):
                    for tag in ("dynamics", "articulations", "fermata", "repeat", "lyric", "words")})
     report = {"parts": names, "bars": rows, "flags": flags, "divisions": div, "layout": layout,
               "passed_through": {k: v for k, v in sorted(passed.items()) if v},
-              "pages": [{"page": p, "take": t} for p, t, _r in pages]}
+              "pages": [{"page": p, "take": t} for p, t, _l, _r in sources]}
     return root, report
 
 

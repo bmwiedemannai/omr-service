@@ -20,6 +20,8 @@ from collections import defaultdict
 
 from . import VERSION, musicxml
 
+CLOSING = ("light-heavy", "heavy-heavy", "heavy")
+SIGN_RISK = {1: 0.1, 2: 0.3, 3: 0.6}
 NOT_READ = ["lyrics", "chord symbols", "tablature", "percussion notation", "handwriting"]
 RESULT_FILES = ["score.musicxml", "score.ly", "score.pdf", "review.json", "provenance.json"]
 
@@ -67,6 +69,42 @@ def normalize_pdf(path):
     return True
 
 
+def _crops(job_dir, job, items, margin=24):
+    """Cut the place of every item that has more to say than "unverified" out of its
+    page image: out/review/<id>.png. Returns the number written (0 without Pillow)."""
+    try:
+        from PIL import Image
+    except ImportError:
+        return 0
+    images = {(p["page"], t["take"]): t["image"] for p in job["pages"] for t in p.get("takes", [])}
+    out = os.path.join(job_dir, "out", "review")
+    opened, n = {}, 0
+    for item in items:
+        if not item.get("bbox") or all(r["code"] == "vote.unverified" for r in item["reasons"]):
+            continue
+        key = (item.get("page"), item.get("take"))
+        path = os.path.join(job_dir, images.get(key, ""))
+        if key not in images or not os.path.exists(path):
+            continue
+        if key not in opened:
+            opened[key] = Image.open(path)
+        im = opened[key]
+        x0, y0, x1, y1 = item["bbox"]
+        box = (max(0, x0 - margin), max(0, y0 - margin), min(im.width, x1 + margin),
+               min(im.height, y1 + margin))
+        if box[2] <= box[0] or box[3] <= box[1]:
+            continue
+        os.makedirs(out, exist_ok=True)
+        crop = im.crop(box)
+        crop.info.clear()
+        crop.save(os.path.join(out, item["id"] + ".png"), format="PNG", compress_level=6)
+        item["crop"] = f"review/{item['id']}.png"
+        n += 1
+    for im in opened.values():
+        im.close()
+    return n
+
+
 def review(job_dir):
     job = _load(os.path.join(job_dir, "job.json"))
     out = os.path.join(job_dir, "out")
@@ -95,21 +133,44 @@ def review(job_dir):
                           "reasons": [{"code": "attr.barline_unusual",
                                        "detail": f"{a.value} barline before the end of the piece"}]})
     takes_unused = sum(max(0, len(p.get("takes", [])) - 1) for p in job["pages"])
+    # a closing barline followed by a new key or time: most likely the next piece
+    changes = {a.bar for a in score.attrs if a.kind in ("key", "time") and a.bar > 0}
+    for a in score.attrs:
+        if a.kind == "barline" and a.value in CLOSING and a.bar + 1 in changes \
+                and ("new", a.bar + 1) not in seen:
+            seen.add(("new", a.bar + 1))
+            row = next((r for r in bars["bars"] if r["bar"] == a.bar + 2), {})
+            items.append({"kind": "bar", "bar": a.bar + 2, "page": row.get("page"), "risk": None,
+                          "reasons": [{"code": "layout.new_piece",
+                                       "detail": "a closing barline, then a new key or time: "
+                                                 "a new piece seems to start here"}]})
     for row in bars["bars"]:
+        if not row.get("shown", True):
+            continue                  # a part the page does not show: nothing to check
         notes = sorted(readings.get((row["part"] - 1, row["bar"] - 1), []),
                        key=lambda n: (n.onset, -(n.midi or 0)))
-        reasons = [{"code": "vote.unverified",
-                    "detail": "one reading, no second reader and no checker yet"}]
+        reasons, risk = [], None
+        for sig in row.get("signals", []):
+            for code in sig["codes"]:
+                reasons.append({"code": code, "note": sig["note"], "x": sig["x"], "y": sig["y"],
+                                "detail": sig["detail"]})
+            # an order, not a probability: more signs on one note come first
+            risk = max(risk or 0, SIGN_RISK.get(len(sig["codes"]), SIGN_RISK[3]))
+        reasons.append({"code": "vote.unverified",
+                        "detail": "one reading, no second reader and no checker yet"})
         if row["shared"]:
             reasons.append({"code": "asm.shared_notehead", "count": row["shared"],
                             "detail": "a note one voice had alone was given to both voices"})
         items.append({"kind": "bar", "part": f"P{row['part']}",
                       "part_name": names[row["part"] - 1], "bar": row["bar"],
                       "page": row["page"], "take": row["take"], "bbox": row["bbox"],
-                      "risk": None, "reasons": reasons,
+                      "risk": risk, "reasons": reasons,
                       "winner": " ".join(musicxml.fmt(n.onset, n.midi, n.dur) for n in notes)})
     for i, item in enumerate(items):
         item["id"] = f"r{i + 1:04d}"
+    # what needs a look first comes first; the ids keep the order of the score
+    items.sort(key=lambda i: (-(i["risk"] or 0), i["id"]))
+    crops = _crops(job_dir, job, items)
     nbars = max((r["bar"] for r in bars["bars"]), default=0)
     unverified = sum(1 for i in items if any(r["code"] == "vote.unverified" for r in i["reasons"]))
     summary = {
@@ -118,6 +179,9 @@ def review(job_dir):
         "pages_read": len(bars["pages"]), "pages": len(job["pages"]),
         "takes_not_used": takes_unused,
         "calibration": "none",
+        "risk_meaning": "an order only: 0.1, 0.3 and 0.6 stand for one, two and three signs of "
+                        "doubt on one note, not for probabilities",
+        "crops": crops,
         "passed_through_unchecked": bars["passed_through"],
         "not_read": NOT_READ,
         "sentence": (f"{nbars} bars in {len(names)} part(s); all {unverified} part-bars are "
@@ -149,7 +213,9 @@ def pack(job_dir):
     stamp = time.gmtime(max(epoch, 315532800))[:6]          # zip cannot go before 1980
     tmp = os.path.join(out, "result.zip.tmp")
     with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
-        for name in RESULT_FILES:
+        crops = sorted("review/" + f for f in os.listdir(os.path.join(out, "review"))) \
+            if os.path.isdir(os.path.join(out, "review")) else []
+        for name in RESULT_FILES + crops:
             path = os.path.join(out, name)
             if not os.path.exists(path):
                 continue
