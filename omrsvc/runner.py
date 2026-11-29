@@ -137,7 +137,7 @@ def _run_farm(cfg, jobdir, stage, cancel, progress):
     if os.path.exists(os.path.join(jobdir, report)):
         start = os.path.getsize(os.path.join(jobdir, report))
     task = [f"creates={c}" for c in stage.creates] + [f"log=log/{stage.name}-{{name}}.log"]
-    task += [stage.engine] + stage.args
+    task += [cfg.engine(stage.engine).farm_name] + stage.args
     cmd = cfg.music_farm + ["map", "--quiet", "--items", items, "--report", report,
                             "-t", shlex.join(task)]
     with open(os.path.join(jobdir, "log", f"{stage.name}.farm.log"), "ab") as out:

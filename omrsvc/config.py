@@ -17,6 +17,8 @@ class Engine:
         self.local = [os.path.expanduser(w) for w in shlex.split(sec.get("local", ""))]
         self.version = [os.path.expanduser(w) for w in shlex.split(sec.get("version", ""))]
         self.timeout = float(sec.get("timeout", "1800"))
+        # the engine's name on the farm, where it differs (homr -> homr-svc)
+        self.farm_name = sec.get("farm_name", name)
         if self.run == "local" and not self.local:
             raise ValueError(f"[engine {name}] needs a 'local' command")
 

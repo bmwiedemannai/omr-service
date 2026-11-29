@@ -34,6 +34,9 @@ run = local
 local = ~/git/music/work/venv/bin/python -I ~/git/music/omr-service/bin/omrpipe
 version = git -C ~/git/music/omr-service rev-parse --short=10 HEAD
 
+# on the farm this project's homr branch is the engine homr-svc (dist/farm/homr-svc.conf):
+#   run = farm
+#   farm_name = homr-svc
 [engine homr]
 run = local
 local = ~/git/music/work/venv/bin/python -I -c "import os, sys; sys.path.insert(0, os.path.expanduser('~/git/music/homr-omr-service')); from homr.main import main; main()"
