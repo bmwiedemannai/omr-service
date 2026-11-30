@@ -289,7 +289,9 @@ marked.
   marked, 5 wrong left (the model before: 45, 33, 13). A job without `omrpipe reader`
   gets 45, 38, 13: the checker's signs weigh less than before, so run the reader.
 - A job of a work says its source (`risk_source` in job.json, written by `omrpipe work
-  job`) and gets that source's base rate; any other job gets the median, and the summary
+  job` as the work's `"work": {"name": ...}` and the source, e.g. `gloria-d/ricordi`;
+  without a name the directory of work.json is used, so a copy elsewhere needs the name)
+  and gets that source's base rate; any other job gets the median, and the summary
   of the list says "assumed". The order of the bars does not depend on the base rate, the
   numbers and with them the marks do. Thirty checked bars are too few to set it (the
   count of wrong bars among them is 0 to 5 by chance); a source with a truth or a second

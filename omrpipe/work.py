@@ -109,6 +109,19 @@ def _dump(obj, path):
         f.write("\n")
 
 
+def risk_source(work, source):
+    """The source's name in the risk model ("gloria-d/ricordi"): the source's own
+    "risk_source", else the work's "name" (work.json "work": {"name": ...}) and the
+    source, else the directory of work.json and the source. A copy of a work.json in
+    another directory keeps its name only with "name" (a re-run of 30 Nov 2026 in
+    "viv-pre" got "viv-pre/ricordi", unknown to the model, and with it the assumed base)."""
+    src = work.get("sources", {}).get(source, {})
+    if src.get("risk_source"):
+        return src["risk_source"]
+    name = work.get("work", {}).get("name") or os.path.basename(work["_dir"])
+    return f"{name}/{source}"
+
+
 def job_dir(work, source, mvt):
     return os.path.join(work["_dir"], "work", source, f"m{int(mvt):02d}")
 
@@ -199,7 +212,7 @@ def write_job(work, source, mvt):
            "part_names": [p.get("name") or p["id"] for p in work["parts"]],
            "part_clefs": [p.get("clef") for p in work["parts"]],
            "split_pieces": False, "staves": staves, "page_bars": bars,
-           "risk_source": f"{os.path.basename(work['_dir'])}/{source}",
+           "risk_source": risk_source(work, source),
            **({"key": movement["key"]} if "key" in movement else {}),   # for omrpipe reader
            **{k: src[k] for k in ("reader_model", "detector") if src.get(k)},
            "pages": entries, "problems": []}, os.path.join(job, "job.json"))

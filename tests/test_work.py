@@ -56,6 +56,14 @@ class Work(unittest.TestCase):
                          ("Gloria Gloria in excelsis", ["Oboe", "Soprano", "Tenore"], [[1, 2], [1, 2]]))
         self.assertEqual(job["part_clefs"], ["G2", "G2", "G2-8"])
 
+    def test_the_risk_source_is_the_works_name_not_its_directory(self):
+        dirname = os.path.basename(self.tmp.name)
+        self.assertEqual(work.risk_source(self.work, "scan"), f"{dirname}/scan")
+        self.work["work"]["name"] = "gloria-d"
+        self.assertEqual(work.risk_source(self.work, "scan"), "gloria-d/scan")
+        self.work["sources"]["scan"]["risk_source"] = "gloria-d/ricordi"
+        self.assertEqual(work.risk_source(self.work, "scan"), "gloria-d/ricordi")
+
     def test_the_reader_is_given_clefs_where_the_systems_of_a_page_are_alike(self):
         self.work["movements"][0].update({"key": 2, "time": "3/4"})
         prefix = work.page_prefix(self.work, "scan", 1)
