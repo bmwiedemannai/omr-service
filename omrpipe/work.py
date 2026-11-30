@@ -4,6 +4,7 @@ usage: omrpipe work pages    WORK.json SOURCE MOVEMENT   the PDF pages -> JOB/in
        omrpipe work propose  WORK.json SOURCE MOVEMENT   what the reader found on every page
        omrpipe work job      WORK.json SOURCE MOVEMENT   write JOB/job.json for assemble
        omrpipe work prefix   WORK.json SOURCE MOVEMENT   JOB/page/pNNN-t1.prefix.json for the reader
+       omrpipe work read     WORK.json SOURCE MOVEMENT   homr-svc on the farm over JOB/page, with them
        omrpipe work bars     WORK.json SOURCE MOVEMENT   JOB/out/score.musicxml -> JOB/out/work-bars.json
        omrpipe work truth    WORK.json MOVEMENT SOURCE SOURCE [--also SOURCE] [--out FILE]
        omrpipe work lytruth  WORK.json MOVEMENT [--out FILE]  truth from a LilyPond file
@@ -41,10 +42,12 @@ the reader, `omrpipe assemble`, the checker, `omrpipe review`. `job` turns the
 manifest into the job options "staves", "page_bars" and "part_names", in job page
 numbers (1 = the first page of the movement).
 
-`prefix` writes, per page, what the reader may take as given at the start of every staff
-(homr --prefix FILE): the clef of each part of a system and the movement's key and
-time. Where the systems of a page are not all alike (or the page is not described),
-only key and time, which every staff shares.
+`prefix` writes, per page, the clef of each part of a system as homr --prefix FILE
+takes it, replace-only ("put_in": false): homr keeps what it reads unless it reads
+another clef than the manifest's, and never forces a key or a time (forcing the key
+made homr drop accidentals on BWV 248). Pages whose systems are not all alike get no
+file. `read` runs homr-svc over the job's pages on the farm with those files (as the
+service reads an upload; MUSIC_FARM names the client command).
 
 `propose` prints, per page, the systems the reader found (staffs, bars by the
 barlines, clefs read; the part names where `omrpipe text` was run on the page) next to
@@ -76,6 +79,7 @@ import glob
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -196,30 +200,60 @@ def write_job(work, source, mvt):
 
 
 def page_prefix(work, source, mvt):
-    """{job page: prefix} for homr --prefix, see the module doc."""
-    movement = next((x for x in work.get("movements", []) if x["nr"] == int(mvt)), {})
-    common = {k: movement[k] for k in ("key", "time") if movement.get(k) is not None}
+    """{job page: prefix} for homr --prefix, see the module doc: the clef of every part of
+    a system, replace-only ("put_in": false), where the systems of a page are alike."""
     first, last = _mvt(work, source, mvt)["pages"]
     staves, _bars = _page_spec(work, source, mvt)
     out = {}
     for page in range(1, last - first + 2):
         systems = [s for s in staves.get(str(page), []) if s != "skip"]
-        prefix = dict(common)
         if systems and all(s == systems[0] for s in systems):
-            prefix["parts"] = [
-                dict(common, **({"clef": work["parts"][i]["clef"]}
-                                if i is not None and work["parts"][i].get("clef") else {}))
-                for i in systems[0]
-            ]
-        out[page] = prefix
+            parts = [{"clef": work["parts"][i]["clef"]} if i is not None and work["parts"][i].get("clef")
+                     else {} for i in systems[0]]
+            if any(parts):
+                out[page] = {"put_in": False, "parts": parts}
     return out
 
 
 def write_prefix(work, source, mvt):
     job = job_dir(work, source, mvt)
     os.makedirs(os.path.join(job, "page"), exist_ok=True)
+    for old in glob.glob(os.path.join(job, "page", "p[0-9][0-9][0-9]-t1.prefix.json")):
+        os.remove(old)
     for page, prefix in page_prefix(work, source, mvt).items():
         _dump(prefix, os.path.join(job, "page", f"p{page:03d}-t1.prefix.json"))
+    return 0
+
+
+HOMR_OPTIONS = ["--no-title", "--write-layout", "--octave-clefs", "--repair-tuplets",
+                "--output-barline-checks", "--gpu", "no"]       # as the service reads a page
+
+
+def read(work, source, mvt, engine="homr-svc"):
+    """Read the job's page images on the farm (music-farm map, engine homr-svc) as the
+    service does, each page with its --prefix file where `prefix` wrote one."""
+    job = job_dir(work, source, mvt)
+    write_prefix(work, source, mvt)
+    farm = shlex.split(os.environ.get("MUSIC_FARM", "music-farm"))
+    pages = sorted(os.path.relpath(p, job) for p in glob.glob(os.path.join(job, "page", "p[0-9][0-9][0-9]-t1.png")))
+    groups = {True: [], False: []}
+    for p in pages:
+        groups[os.path.exists(os.path.join(job, p[:-4] + ".prefix.json"))].append(p)
+    rc = 0
+    for with_prefix, items in groups.items():
+        if not items:
+            continue
+        name = "read-prefix" if with_prefix else "read"
+        with open(os.path.join(job, "farm", f"{name}.items"), "w", encoding="utf-8") as f:
+            f.write("".join(i + "\n" for i in items))
+        task = ["creates=page/{stem}.musicxml", "creates=page/{stem}.layout.json",
+                "log=log/read-{name}.log", engine] + HOMR_OPTIONS
+        if with_prefix:
+            task += ["--prefix", "page/{stem}.prefix.json"]
+        rc |= subprocess.run(farm + ["map", "--quiet", "--items", f"farm/{name}.items", "--report",
+                                     f"farm/{name}.jsonl", "-t", shlex.join(task + ["{}"])],
+                             cwd=job).returncode
+    return rc
     return 0
 
 
@@ -526,6 +560,8 @@ def main(a):
         return write_job(work, source, mvt)
     if a.action == "prefix":
         return write_prefix(work, source, mvt)
+    if a.action == "read":
+        return read(work, source, mvt)
     if a.action == "bars":
         return bars(work, source, mvt)
     if a.action == "score":

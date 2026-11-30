@@ -59,22 +59,49 @@ class Work(unittest.TestCase):
     def test_the_reader_is_given_clefs_where_the_systems_of_a_page_are_alike(self):
         self.work["movements"][0].update({"key": 2, "time": "3/4"})
         prefix = work.page_prefix(self.work, "scan", 1)
-        both = {"key": 2, "time": "3/4"}
-        self.assertEqual(prefix[1], dict(both, parts=[dict(both, clef="G2"), both, dict(both, clef="G2"),
-                                                       dict(both, clef="G2-8")]))
-        self.assertEqual(prefix[2]["parts"], [dict(both, clef="G2"), dict(both, clef="G2-8")])
-        self.assertEqual(prefix[3]["parts"][0], dict(both, clef="G2"))   # "skip" is no system
+        self.assertEqual(prefix[1], {"put_in": False, "parts": [{"clef": "G2"}, {}, {"clef": "G2"},
+                                                                {"clef": "G2-8"}]})
+        self.assertEqual(prefix[2]["parts"], [{"clef": "G2"}, {"clef": "G2-8"}])
+        self.assertEqual(prefix[3]["parts"][0], {"clef": "G2"})   # "skip" is no system
         work.write_prefix(self.work, "scan", 1)
         with open(os.path.join(work.job_dir(self.work, "scan", 1), "page", "p002-t1.prefix.json"),
                   encoding="utf-8") as f:
             self.assertEqual(json.load(f), prefix[2])
 
-    def test_without_a_description_of_the_page_only_key_and_time_are_given(self):
+    def test_no_prefix_without_a_description_of_the_page_and_never_a_key(self):
         self.work["movements"][0].update({"key": -1})
         self.work["sources"]["scan"]["movements"]["1"]["page_staves"]["5"] = [["S", "T"], ["Ob", "S", "T"]]
-        prefix = work.page_prefix(self.work, "a", 1)
-        self.assertEqual(prefix, {1: {"key": -1}})
-        self.assertEqual(work.page_prefix(self.work, "scan", 1)[2], {"key": -1})
+        self.assertEqual(work.page_prefix(self.work, "a", 1), {})
+        prefix = work.page_prefix(self.work, "scan", 1)
+        self.assertNotIn(2, prefix)
+        self.assertNotIn("key", json.dumps(prefix))
+
+    def test_read_gives_homr_the_prefix_of_pages_that_have_one(self):
+        job = work.job_dir(self.work, "scan", 1)
+        for d in ("page", "farm", "log"):
+            os.makedirs(os.path.join(job, d), exist_ok=True)
+        for n in (1, 2, 3):
+            open(os.path.join(job, "page", f"p{n:03d}-t1.png"), "wb").close()
+        self.work["sources"]["scan"]["movements"]["1"]["page_staves"]["5"] = [["S", "T"], ["Ob", "S", "T"]]
+        log = os.path.join(self.tmp.name, "calls")
+        fake = os.path.join(self.tmp.name, "farm.sh")
+        with open(fake, "w", encoding="utf-8") as f:
+            f.write(f'#!/bin/sh\necho "$@" >> {log}\n')
+        os.chmod(fake, 0o755)
+        os.environ["MUSIC_FARM"] = fake
+        try:
+            self.assertEqual(work.read(self.work, "scan", 1), 0)
+        finally:
+            del os.environ["MUSIC_FARM"]
+        with open(log, encoding="utf-8") as f:
+            calls = f.read().splitlines()
+        self.assertEqual(len(calls), 2)
+        self.assertIn("--prefix 'page/{stem}.prefix.json'", calls[0])
+        self.assertNotIn("--prefix", calls[1])
+        with open(os.path.join(job, "farm", "read-prefix.items"), encoding="utf-8") as f:
+            self.assertEqual(f.read().split(), ["page/p001-t1.png", "page/p003-t1.png"])
+        with open(os.path.join(job, "farm", "read.items"), encoding="utf-8") as f:
+            self.assertEqual(f.read().split(), ["page/p002-t1.png"])
 
     def test_a_placeholder_of_a_page_not_used_is_no_reading_for_the_truth(self):
         placeholder = dict(bar(1, []), marks=["layout.page_not_read"], risk=0.9)
