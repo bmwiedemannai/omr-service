@@ -26,6 +26,7 @@ PIECE = re.compile(r"piece-\d+\.(musicxml|ly|pdf)")
 QUIET = ("vote.unverified", "vote.single_reading", "e11.unsure", "vote.two_readers_agree")     # no crop for these alone
 SIGN_RISK = {1: 0.1, 2: 0.3, 3: 0.6}    # without a risk model: an order by the number of signs
 DISAGREE = 0.5                         # two readers or takes differ and the model has no weight for it
+CLEF_RISK = 0.5                        # the clef read is not the clef the manifest gives the part
 MARK_RISK = risk_model.MARK_RISK       # from this risk on a bar is marked for review
 BARLINE_SURE = 0.55                    # below it a double barline or repeat is doubted (the bench has
                                        # one wrong one at 0.48 and right ones from 0.63)
@@ -185,6 +186,28 @@ def review(job_dir):
         items.append({"kind": "part", "part": f"P{part + 1}", "part_name": names[part], "bar": bar + 1,
                       "page": row.get("page"), "risk": 0.3,
                       "reasons": [{"code": "attr.clef_uncertain", "detail": why}]})
+    # the clef read against the one the work's manifest gives the part (job option
+    # "part_clefs", written by `omrpipe work job`): a wrong clef moves every note of the
+    # staff, and no other sign sees it
+    told_clefs = job.get("part_clefs") or []
+    clefs_read = defaultdict(list)              # part -> [(bar, clef)] in bar order
+    for a in score.attrs:
+        if a.kind == "clef" and a.staff == 1:
+            clefs_read[a.part].append((a.bar, a.value))
+
+    def clef_differs(part, bar):
+        told = told_clefs[part] if part < len(told_clefs) else None
+        read = None
+        for at, value in clefs_read.get(part, []):
+            if at > bar:
+                break
+            read = value
+        if not told or not read:
+            return None
+        plain = (lambda c: re.sub(r"[+-]\d+$", "", c))
+        if plain(read) == plain(told):        # the octave of a clef is attr.clef_uncertain's
+            return None
+        return read, told
     n_takes = sum(len(p.get("takes", [])) for p in job["pages"])
     apart = sum(1 for f in bars["flags"] if f["code"] == "vote.takes_disagree" and "bar" not in f)
     check = (_load(os.path.join(out, "check.json")) or {}).get("bars", {})
@@ -286,6 +309,13 @@ def review(job_dir):
                     risk = max(risk, DISAGREE)
             else:
                 risk = None
+        wrong_clef = clef_differs(row["part"] - 1, row["bar"] - 1) if notes else None
+        if wrong_clef:
+            reasons.append({"code": "attr.clef_differs",
+                            "detail": f"the clef read here is {wrong_clef[0]}, the work's manifest "
+                                      f"gives this part {wrong_clef[1]}: every note of the staff "
+                                      "may be read on the wrong lines"})
+            risk = max(risk or 0, CLEF_RISK)
         if second and second["agrees"]:
             confirmed += 1
             if not reasons:

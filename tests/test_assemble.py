@@ -117,6 +117,27 @@ class Assemble(unittest.TestCase):
         self.assertEqual(score.bars, [1, 1])
         self.assertEqual([(f["code"], f["page"]) for f in bars["flags"]], [("engine.failed", 2)])
 
+    def test_a_clef_other_than_the_manifest_gives_the_part_marks_its_bars(self):
+        # choir layout: the upper staff (G2) is told "C1", the lower (F4) is told right
+        self.job([page([BAR1, BAR2])], part_names=["S", "B"], part_clefs=["C1", "F4"])
+        review.review(self.tmp.name)
+        with open(os.path.join(self.tmp.name, "out", "review.json"), encoding="utf-8") as f:
+            items = [i for i in json.load(f)["items"] if i["kind"] == "bar"]
+        marked = {(i["part"], i["bar"]): i["risk"] for i in items
+                  if any(r["code"] == "attr.clef_differs" for r in i["reasons"])}
+        self.assertEqual(sorted(marked), [("P1", 1), ("P1", 2)])
+        self.assertTrue(all(r >= review.CLEF_RISK for r in marked.values()))
+        detail = next(r["detail"] for i in items for r in i["reasons"] if r["code"] == "attr.clef_differs")
+        self.assertIn("G2", detail)
+        self.assertIn("C1", detail)
+
+    def test_a_tenor_clef_told_with_its_octave_is_no_clef_difference(self):
+        self.job([page([BAR1, BAR2])], part_names=["T", "B"], part_clefs=["G2-8", None])
+        review.review(self.tmp.name)
+        with open(os.path.join(self.tmp.name, "out", "review.json"), encoding="utf-8") as f:
+            codes = {r["code"] for i in json.load(f)["items"] for r in i["reasons"]}
+        self.assertNotIn("attr.clef_differs", codes)
+
     def test_review_lists_every_bar_and_normalises_the_pdf_id(self):
         self.job([page([BAR1, BAR2])])
         pdf = os.path.join(self.tmp.name, "out", "score.pdf")

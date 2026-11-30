@@ -54,6 +54,7 @@ class Work(unittest.TestCase):
             job = json.load(f)
         self.assertEqual((job["title"], job["part_names"], job["staves"]["2"]),
                          ("Gloria Gloria in excelsis", ["Oboe", "Soprano", "Tenore"], [[1, 2], [1, 2]]))
+        self.assertEqual(job["part_clefs"], ["G2", "G2", "G2-8"])
 
     def test_the_reader_is_given_clefs_where_the_systems_of_a_page_are_alike(self):
         self.work["movements"][0].update({"key": 2, "time": "3/4"})

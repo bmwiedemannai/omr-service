@@ -187,6 +187,7 @@ def write_job(work, source, mvt):
     title = " ".join(x for x in (work.get("work", {}).get("title"), movement.get("title")) if x)
     _dump({"title": title, "layout": "asis", "language": src.get("language", "none"),
            "part_names": [p.get("name") or p["id"] for p in work["parts"]],
+           "part_clefs": [p.get("clef") for p in work["parts"]],
            "split_pieces": False, "staves": staves, "page_bars": bars,
            "risk_source": f"{os.path.basename(work['_dir'])}/{source}",
            **({"key": movement["key"]} if "key" in movement else {}),   # for omrpipe reader
