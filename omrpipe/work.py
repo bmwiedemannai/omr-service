@@ -3,6 +3,7 @@
 usage: omrpipe work pages    WORK.json SOURCE MOVEMENT   the PDF pages -> JOB/in/pNNN-t1.png
        omrpipe work propose  WORK.json SOURCE MOVEMENT   what the reader found on every page
        omrpipe work job      WORK.json SOURCE MOVEMENT   write JOB/job.json for assemble
+       omrpipe work prefix   WORK.json SOURCE MOVEMENT   JOB/page/pNNN-t1.prefix.json for the reader
        omrpipe work bars     WORK.json SOURCE MOVEMENT   JOB/out/score.musicxml -> JOB/out/work-bars.json
        omrpipe work truth    WORK.json MOVEMENT SOURCE SOURCE [--also SOURCE] [--out FILE]
        omrpipe work lytruth  WORK.json MOVEMENT [--out FILE]  truth from a LilyPond file
@@ -39,6 +40,11 @@ JOB is <dir of WORK.json>/work/SOURCE/mNN, a job directory as the service makes 
 the reader, `omrpipe assemble`, the checker, `omrpipe review`. `job` turns the
 manifest into the job options "staves", "page_bars" and "part_names", in job page
 numbers (1 = the first page of the movement).
+
+`prefix` writes, per page, what the reader may take as given at the start of every staff
+(homr --prefix FILE): the clef of each part of a system and the movement's key and
+time. Where the systems of a page are not all alike (or the page is not described),
+only key and time, which every staff shares.
 
 `propose` prints, per page, the systems the reader found (staffs, bars by the
 barlines, clefs read; the part names where `omrpipe text` was run on the page) next to
@@ -185,6 +191,34 @@ def write_job(work, source, mvt):
            "risk_source": f"{os.path.basename(work['_dir'])}/{source}",
            **({"key": movement["key"]} if "key" in movement else {}),   # for omrpipe reader
            "pages": entries, "problems": []}, os.path.join(job, "job.json"))
+    return 0
+
+
+def page_prefix(work, source, mvt):
+    """{job page: prefix} for homr --prefix, see the module doc."""
+    movement = next((x for x in work.get("movements", []) if x["nr"] == int(mvt)), {})
+    common = {k: movement[k] for k in ("key", "time") if movement.get(k) is not None}
+    first, last = _mvt(work, source, mvt)["pages"]
+    staves, _bars = _page_spec(work, source, mvt)
+    out = {}
+    for page in range(1, last - first + 2):
+        systems = [s for s in staves.get(str(page), []) if s != "skip"]
+        prefix = dict(common)
+        if systems and all(s == systems[0] for s in systems):
+            prefix["parts"] = [
+                dict(common, **({"clef": work["parts"][i]["clef"]}
+                                if i is not None and work["parts"][i].get("clef") else {}))
+                for i in systems[0]
+            ]
+        out[page] = prefix
+    return out
+
+
+def write_prefix(work, source, mvt):
+    job = job_dir(work, source, mvt)
+    os.makedirs(os.path.join(job, "page"), exist_ok=True)
+    for page, prefix in page_prefix(work, source, mvt).items():
+        _dump(prefix, os.path.join(job, "page", f"p{page:03d}-t1.prefix.json"))
     return 0
 
 
@@ -489,6 +523,8 @@ def main(a):
         return propose(work, source, mvt)
     if a.action == "job":
         return write_job(work, source, mvt)
+    if a.action == "prefix":
+        return write_prefix(work, source, mvt)
     if a.action == "bars":
         return bars(work, source, mvt)
     if a.action == "score":

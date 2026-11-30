@@ -12,7 +12,7 @@
                                                  --staves names the LilyPond variables per
                                                  staff (top to bottom), upper voice first
   omrpipe work ACTION WORK.json NAME NAME ...    a whole work from a manifest: pages, propose,
-                                                 job, bars, truth, lytruth, score, rows (see
+                                                 job, prefix, bars, truth, lytruth, score, rows (see
                                                  omrpipe/work.py)
   omrpipe lynotes FILE.ly                        the notes of a LilyPond file bar by bar, read
                                                  by LilyPond itself
@@ -63,8 +63,8 @@ def main(argv=None):
     p.add_argument("--staves", required=True,
                    help='LilyPond variables per staff, e.g. "SVoice,AVoice;TVoice,BVoice"')
     p = sub.add_parser("work", help="a whole work from a manifest (see omrpipe/work.py)")
-    p.add_argument("action", choices=("pages", "propose", "job", "bars", "truth", "lytruth", "score",
-                                     "rows"))
+    p.add_argument("action", choices=("pages", "propose", "job", "prefix", "bars", "truth", "lytruth",
+                                     "score", "rows"))
     p.add_argument("manifest")
     p.add_argument("names", nargs="+", help="SOURCE MOVEMENT; for truth: MOVEMENT SOURCE SOURCE; "
                                           "for lytruth: MOVEMENT")

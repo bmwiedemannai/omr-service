@@ -55,6 +55,26 @@ class Work(unittest.TestCase):
         self.assertEqual((job["title"], job["part_names"], job["staves"]["2"]),
                          ("Gloria Gloria in excelsis", ["Oboe", "Soprano", "Tenore"], [[1, 2], [1, 2]]))
 
+    def test_the_reader_is_given_clefs_where_the_systems_of_a_page_are_alike(self):
+        self.work["movements"][0].update({"key": 2, "time": "3/4"})
+        prefix = work.page_prefix(self.work, "scan", 1)
+        both = {"key": 2, "time": "3/4"}
+        self.assertEqual(prefix[1], dict(both, parts=[dict(both, clef="G2"), both, dict(both, clef="G2"),
+                                                       dict(both, clef="G2-8")]))
+        self.assertEqual(prefix[2]["parts"], [dict(both, clef="G2"), dict(both, clef="G2-8")])
+        self.assertEqual(prefix[3]["parts"][0], dict(both, clef="G2"))   # "skip" is no system
+        work.write_prefix(self.work, "scan", 1)
+        with open(os.path.join(work.job_dir(self.work, "scan", 1), "page", "p002-t1.prefix.json"),
+                  encoding="utf-8") as f:
+            self.assertEqual(json.load(f), prefix[2])
+
+    def test_without_a_description_of_the_page_only_key_and_time_are_given(self):
+        self.work["movements"][0].update({"key": -1})
+        self.work["sources"]["scan"]["movements"]["1"]["page_staves"]["5"] = [["S", "T"], ["Ob", "S", "T"]]
+        prefix = work.page_prefix(self.work, "a", 1)
+        self.assertEqual(prefix, {1: {"key": -1}})
+        self.assertEqual(work.page_prefix(self.work, "scan", 1)[2], {"key": -1})
+
     def test_a_placeholder_of_a_page_not_used_is_no_reading_for_the_truth(self):
         placeholder = dict(bar(1, []), marks=["layout.page_not_read"], risk=0.9)
         self.bars("a", {"S": [bar(1, []), bar(2, []), bar(3, [])]})
