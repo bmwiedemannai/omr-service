@@ -297,9 +297,23 @@ marked.
 - The map reader (`omrpipe reader --job DIR`, after assemble; partitur's
   `e11c_jobread.py`, detector v5 + reader, about 25 core-s per page on 4 threads, most of
   it the detector) writes `out/reader.json`: per bar whether it reads the same notes.
+  It is a stage of every job: the service's stage "reader" (engine `e11-reader`, local
+  or on the farm, music-farm `engines/e11-reader.conf`) and `omrpipe work run`, which
+  runs assemble, the checker, the reader and review on a job of a work with the
+  engines of the service's configuration. Bars homr read as rests only get its word
+  too (the manifest lists them apart, under "empty"; the checker does not read them);
+  where the reading has rests only and the reader notes that fill the bar, the bar is
+  marked (`reader.notes_in_empty`, risk 0.5: on 7 Ricordi movements 2 of 3 such bars
+  were wrong, both unmarked before).
+  A work manifest may name the models per source (`reader_model`, `detector`, e.g. the
+  photo detector `synth/model/unet_det_N_v6photo.pt`).
   review shows a disagreement as `reader.differs`; the risk model takes `reader.agrees`,
-  `reader.differs`, `reader.fill_bad` as signs once a model with weights for them is
-  fitted (the shipped one has none: marks do not change). For a source without a fitted
+  `reader.differs`, `reader.fill_bad` as signs. Staffs: the staffs the reader's finder
+  sees on a page are matched with homr's layout; one homr has nothing for and no bar
+  of the reading lies on is the page item `layout.staff_missing` (risk 0.9, with a crop:
+  its bars are missing from the score); a homr staff the finder does not see is
+  `layout.staff_extra`, listed below the marking threshold, since the finder misses
+  staffs of rests only. For a source without a fitted
   base rate review estimates it from the bars where the reader disagrees and its own bar
   fills the metre (`risk.reader_base`; not when more than 10 % of its bars do not fill
   it, where the estimate was measured to be far off). A job of a work carries the

@@ -66,6 +66,24 @@ class Reader(unittest.TestCase):
             self.assertEqual(got[(2, 1)]["fill_ok"], False)
             self.assertEqual(risk.load_reader(os.path.join(d, "nothing")), {})
 
+    def test_the_reader_task_names_the_jobs_key_models_and_the_files_to_upload(self):
+        from omrpipe import reader
+        with tempfile.TemporaryDirectory() as d:
+            for sub in ("out", "page"):
+                os.makedirs(os.path.join(d, sub))
+            with open(os.path.join(d, "job.json"), "w") as f:
+                json.dump({"key": -1, "detector": "synth/model/photo.pt"}, f)
+            with open(os.path.join(d, "out", "manifest.json"), "w") as f:
+                json.dump({"version": 1, "pages": [{"image": "../page/p001-t1.png", "bars": []}],
+                           "empty": [{"image": "../page/p002-t1.png", "bars": []}]}, f)
+            for name in ("p001-t1.png", "p001-t1.layout.json", "p002-t1.png"):
+                open(os.path.join(d, "page", name), "w").close()
+            self.assertEqual(reader.task_args(d, 4), [
+                "--manifest", "out/manifest.json", "--out", "out/reader.json", "--threads", "4",
+                "--det", "synth/model/photo.pt", "--key", "-1",
+                "page/p001-t1.layout.json", "page/p001-t1.png", "page/p002-t1.png"])
+            self.assertIn("--model", reader.task_args(d, 2, model="m.pt"))
+
     def test_base_rate_from_where_the_reader_disagrees(self):
         agree, differ = {"agrees": True, "fill_ok": True}, {"agrees": False, "fill_ok": True}
         scored = [(0.0, differ)] * 10 + [(0.0, agree)] * 90

@@ -51,7 +51,8 @@ def main(argv=None):
         p.add_argument("--job", required=True, help="the job directory")
     p = sub.add_parser("reader", help="the map reader's word on every bar (see omrpipe/reader.py)")
     p.add_argument("--job", required=True, help="the job directory")
-    p.add_argument("--model", help="reader model (default: the script's)")
+    p.add_argument("--model", help="reader model (default: the job's, else the script's)")
+    p.add_argument("--det", help="detector model (default: the job's, else the script's)")
     p.add_argument("--threads", type=int, default=4)
     p.add_argument("--cache", help="directory for the detector's class maps")
     p.add_argument("--key", type=int, help="key signature in fifths (default: the job's, else the reading's)")
@@ -63,7 +64,7 @@ def main(argv=None):
     p.add_argument("--staves", required=True,
                    help='LilyPond variables per staff, e.g. "SVoice,AVoice;TVoice,BVoice"')
     p = sub.add_parser("work", help="a whole work from a manifest (see omrpipe/work.py)")
-    p.add_argument("action", choices=("pages", "propose", "job", "prefix", "read", "bars", "truth", "lytruth",
+    p.add_argument("action", choices=("pages", "propose", "job", "prefix", "read", "run", "bars", "truth", "lytruth",
                                      "score", "rows"))
     p.add_argument("manifest")
     p.add_argument("names", nargs="+", help="SOURCE MOVEMENT; for truth: MOVEMENT SOURCE SOURCE; "
@@ -93,7 +94,7 @@ def main(argv=None):
         return getattr(review, a.cmd)(a.job)
     if a.cmd == "reader":
         from . import reader
-        return reader.main(a.job, a.model, a.threads, a.cache, a.key)
+        return reader.main(a.job, a.model, a.threads, a.cache, a.key, a.det)
     if a.cmd == "work":
         from . import work
         return work.main(a)

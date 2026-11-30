@@ -5,6 +5,7 @@ usage: omrpipe work pages    WORK.json SOURCE MOVEMENT   the PDF pages -> JOB/in
        omrpipe work job      WORK.json SOURCE MOVEMENT   write JOB/job.json for assemble
        omrpipe work prefix   WORK.json SOURCE MOVEMENT   JOB/page/pNNN-t1.prefix.json for the reader
        omrpipe work read     WORK.json SOURCE MOVEMENT   homr-svc on the farm over JOB/page, with them
+       omrpipe work run      WORK.json SOURCE MOVEMENT   job, assemble, checker, map reader, review, bars
        omrpipe work bars     WORK.json SOURCE MOVEMENT   JOB/out/score.musicxml -> JOB/out/work-bars.json
        omrpipe work truth    WORK.json MOVEMENT SOURCE SOURCE [--also SOURCE] [--out FILE]
        omrpipe work lytruth  WORK.json MOVEMENT [--out FILE]  truth from a LilyPond file
@@ -24,6 +25,9 @@ reader gets wrong most easily on a full score: which staff is which part.
        "dpi": 300, "language": "none",
        "files": ["a.jpg", "b.jpg"],              instead of "file": page images (photos);
                                                  "pages" then counts in this list
+       "reader_model": "synth/e11c/...reader.pt",  the map reader's models for this
+       "detector": "synth/model/unet_det_N_v6photo.pt",  source (default reader v3,
+                                                 detector v5; relative to E11C_WORK)
        "movements": {"1": {
            "pages": [1, 14],                     first and last PDF page
            "staves": ["Tr", "Ob", null, "S"],    the staffs of a system, top to bottom;
@@ -83,8 +87,10 @@ import shlex
 import shutil
 import subprocess
 import sys
+import threading
 
 from . import musicxml
+from . import reader as map_reader
 
 from .risk import MARK_RISK      # a bar counts as marked for review from this risk on
 NOT_READ = {"layout.page_not_read", "layout.bar_misplaced"}     # placeholders, not readings
@@ -195,6 +201,7 @@ def write_job(work, source, mvt):
            "split_pieces": False, "staves": staves, "page_bars": bars,
            "risk_source": f"{os.path.basename(work['_dir'])}/{source}",
            **({"key": movement["key"]} if "key" in movement else {}),   # for omrpipe reader
+           **{k: src[k] for k in ("reader_model", "detector") if src.get(k)},
            "pages": entries, "problems": []}, os.path.join(job, "job.json"))
     return 0
 
@@ -255,6 +262,44 @@ def read(work, source, mvt, engine="homr-svc"):
                              cwd=job).returncode
     return rc
     return 0
+
+
+def run(work, source, mvt, config=None):
+    """job.json, then every stage after the reading as the service runs it, with the
+    engines of the service's configuration (local or on the farm): assemble, the
+    checker, the map reader, review; then the bars of the movement (`bars`). The page
+    readings must be there (`read`). A stage that fails is reported and the rest runs,
+    as in the service: without the checker or the reader a bar gets fewer signs."""
+    from omrsvc import config as svc_config, runner
+    path = config or os.path.expanduser(os.environ.get(
+        "OMR_SERVICE_CONF", "~/.config/omr-service/omr-service.conf"))
+    cfg = svc_config.Config(path, need_users=False)
+    write_job(work, source, mvt)
+    job = job_dir(work, source, mvt)
+    for d in ("log", "farm"):
+        os.makedirs(os.path.join(job, d), exist_ok=True)
+    shutil.rmtree(os.path.join(job, "out"), ignore_errors=True)
+    os.makedirs(os.path.join(job, "out"))
+    cancel = threading.Event()
+
+    def stage(name, engine, args, items, creates):
+        if engine not in cfg.engines:
+            print(f"{job}: no engine {engine}, {name} skipped", file=sys.stderr)
+            return {}
+        errors = runner.run_stage(cfg, job, runner.Stage(name, engine, args, items, creates), cancel)
+        for item, err in sorted(errors.items()):
+            print(f"{job}: {name} {item}: {err}", file=sys.stderr)
+        return errors
+    if stage("assemble", "omrpipe", ["assemble", "--job", "{dir}"], ["job.json"],
+             ["out/score.musicxml"]):
+        return 1
+    stage("check", "e11-check", ["--threads", cfg.threads, "--manifest", "{}", "--out", "out/check.json"],
+          ["out/manifest.json"], ["out/check.json"])
+    stage("reader", "e11-reader", map_reader.task_args(job, cfg.threads), ["out/manifest.json"],
+          ["out/reader.json"])
+    if stage("review", "omrpipe", ["review", "--job", "{dir}"], ["job.json"], ["out/review.json"]):
+        return 1
+    return bars(work, source, mvt)
 
 
 def propose(work, source, mvt):
@@ -562,6 +607,8 @@ def main(a):
         return write_prefix(work, source, mvt)
     if a.action == "read":
         return read(work, source, mvt)
+    if a.action == "run":
+        return run(work, source, mvt)
     if a.action == "bars":
         return bars(work, source, mvt)
     if a.action == "score":

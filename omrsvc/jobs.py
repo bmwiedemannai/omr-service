@@ -22,9 +22,12 @@ import sqlite3
 import threading
 import time
 
+from omrpipe import reader as map_reader
+
 from . import runner
 
-STAGES = ["pdf", "ingest", "read", "text", "second", "assemble", "check", "engrave", "review"]
+STAGES = ["pdf", "ingest", "read", "text", "second", "assemble", "check", "reader", "engrave",
+          "review"]
 ACTIVE = ("queued", "running")
 OPTION_KEYS = ("title", "layout", "part_names", "joins", "split_pieces", "language", "fixes")
 LAYOUTS = ("asis", "choir")
@@ -440,6 +443,18 @@ class Pipeline:
                 self._write_json("job.json", spec)
         else:
             self.store.set_stage(self.id, "check", "skipped")
+        # ---- reader: the map reader's word on every bar, and the staffs homr did not read
+        if "e11-reader" in self.cfg.engines:
+            err = self.stage("reader", "e11-reader", map_reader.task_args(self.dir, self.cfg.threads),
+                             ["out/manifest.json"], ["out/reader.json"])
+            if err:
+                spec["problems"] = self.problems = self.problems + [{
+                    "code": "engine.failed",
+                    "detail": "the map reader failed (" + "; ".join(sorted(err.values()))
+                              + "); no bar has its word"}]
+                self._write_json("job.json", spec)
+        else:
+            self.store.set_stage(self.id, "reader", "skipped")
         # the whole score and, where the pages hold several pieces, each piece
         scores = ["out/score.musicxml"] + self._files("out", "piece-[0-9]*.musicxml")
         err = self.stage("musicxml2ly", "musicxml2ly",

@@ -131,6 +131,45 @@ class Assemble(unittest.TestCase):
         self.assertIn("G2", detail)
         self.assertIn("C1", detail)
 
+    def test_a_bar_of_rests_goes_to_the_manifest_apart_for_the_map_reader(self):
+        rests = (note("C", 5, 2 * D, 1, 1, rest=True, pos=(40, 12)) + back(2 * D)
+                 + note("E", 3, D, 5, 2, pos=(40, 95)) + note("E", 3, D, 5, 2))
+        self.job([page([BAR1, rests])], layout="asis")
+        with open(os.path.join(self.tmp.name, "out", "manifest.json"), encoding="utf-8") as f:
+            man = json.load(f)
+        ids = [b["id"] for p in man["pages"] for b in p["bars"]]
+        # the checker's list: every staff-bar with a note; the upper staff of bar 2 is rests only
+        self.assertEqual(ids, ["P1/s1/b1", "P1/s2/b1", "P1/s2/b2"])
+        self.assertEqual([(p["image"], [b["id"] for b in p["bars"]]) for p in man["empty"]],
+                         [("../page/p001-t1.png", ["P1/s1/b2"])])
+        self.assertEqual(man["empty"][0]["bars"][0]["notes"][0]["x"], 40)
+
+    def test_a_bar_of_rests_where_the_map_reader_reads_notes_is_marked(self):
+        rests = (note("C", 5, 2 * D, 1, 1, rest=True, pos=(40, 12)) + back(2 * D)
+                 + note("E", 3, 2 * D, 5, 2, rest=True, pos=(40, 95)))
+        self.job([page([BAR1, rests])], layout="asis")
+        with open(os.path.join(self.tmp.name, "out", "reader.json"), "w", encoding="utf-8") as f:
+            json.dump({"version": 1, "pages": [], "bars": {
+                "P1/s1/b2": {"agrees": False, "fill_ok": True, "conf": 0.9, "reading": "0:72/2"}}}, f)
+        review.review(self.tmp.name)
+        with open(os.path.join(self.tmp.name, "out", "review.json"), encoding="utf-8") as f:
+            item = next(i for i in json.load(f)["items"] if i["kind"] == "bar" and i["bar"] == 2)
+        self.assertIn("reader.notes_in_empty", [r["code"] for r in item["reasons"]])
+        self.assertGreaterEqual(item["risk"], review.DISAGREE)
+
+    def test_staffs_only_the_map_reader_sees_are_page_items(self):
+        self.job([page([BAR1, BAR2])])
+        with open(os.path.join(self.tmp.name, "out", "reader.json"), "w", encoding="utf-8") as f:
+            json.dump({"version": 1, "bars": {}, "pages": [
+                {"image": "../page/p001-t1.png", "missing": [[0, 200, 900, 260]],
+                 "extra": [[0, 400, 900, 460]]}]}, f)
+        review.review(self.tmp.name)
+        with open(os.path.join(self.tmp.name, "out", "review.json"), encoding="utf-8") as f:
+            items = [i for i in json.load(f)["items"] if i["kind"] == "page"]
+        got = sorted((i["reasons"][0]["code"], i["page"], i["take"], i["bbox"], i["risk"]) for i in items)
+        self.assertEqual(got, [("layout.staff_extra", 1, 1, [0, 400, 900, 460], review.STAFF_EXTRA),
+                               ("layout.staff_missing", 1, 1, [0, 200, 900, 260], review.STAFF_MISSING)])
+
     def test_a_tenor_clef_told_with_its_octave_is_no_clef_difference(self):
         self.job([page([BAR1, BAR2])], part_names=["T", "B"], part_clefs=["G2-8", None])
         review.review(self.tmp.name)

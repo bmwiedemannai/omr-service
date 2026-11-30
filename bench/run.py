@@ -66,7 +66,8 @@ HOMR_OPTIONS = ["--write-layout", "--octave-clefs", "--repair-tuplets", "--outpu
 
 def engine_pipeline(root):
     """homr with its layout file, then the stages of omr-service that need no service:
-    ingest, assemble, review. What the service would return for a one-page job."""
+    ingest, assemble, the checker, the map reader, review. What the service would return
+    for a one-page job."""
     src = os.environ.get("HOMR_SRC", os.path.join(root, "homr-omr-service"))
     py = os.environ.get("BENCH_PYTHON", os.path.join(root, "work", "venv", "bin", "python"))
     boot = f"import sys; sys.path.insert(0, {src!r}); from homr.main import main; main()"
@@ -79,6 +80,10 @@ def engine_pipeline(root):
         if os.path.exists(binary) and os.path.isdir(java) and os.environ.get("BENCH_SECOND", "1") == "1" else None
     e11 = os.environ.get("E11_CHECK", os.path.join(
         root, "partitur-omr-service", "BWV248", "gemeinfrei", "scripts", "e11_homr_check.py"))
+    # the map reader (omrpipe reader: partitur's e11c_jobread.py, OMRPIPE_READER overrides)
+    reader_script = os.environ.get("OMRPIPE_READER", os.path.join(
+        root, "partitur", "BWV248", "gemeinfrei", "scripts", "e11c_jobread.py"))
+    reader = os.path.exists(reader_script) and os.environ.get("BENCH_READER", "1") == "1"
 
     def run(image, outdir, case):
         os.makedirs(os.path.join(outdir, "page"), exist_ok=True)
@@ -117,6 +122,8 @@ def engine_pipeline(root):
             if os.path.exists(e11):
                 step([py, "-I", e11, "--threads", THREADS, "--manifest", "out/manifest.json",
                       "--out", "out/check.json"])
+            if reader:
+                step(omrpipe + ["reader", "--job", ".", "--threads", THREADS])
             step(omrpipe + ["review", "--job", "."])
         shutil.copyfile(os.path.join(outdir, "out", "score.musicxml"),
                         os.path.join(outdir, "page.musicxml"))
@@ -124,10 +131,12 @@ def engine_pipeline(root):
     here = git_version(os.path.dirname(HERE))
     homr = git_version(src)
     checker = git_version(os.path.dirname(e11)) if os.path.exists(e11) else "none"
-    dirty = "+dirty" if "+dirty" in here + homr + checker else ""
+    rdr = git_version(os.path.dirname(reader_script)) if reader else ""
+    dirty = "+dirty" if "+dirty" in here + homr + checker + rdr else ""
     clean = lambda v: v.replace("+dirty", "")
     aud = ("-aud@" + clean(git_version(os.path.join(root, "audiveris")))) if audiveris else ""
-    return f"pipeline@{clean(here)}-homr@{clean(homr)}-e11@{clean(checker)}{aud}{dirty}", run
+    rdr = f"-rdr@{clean(rdr)}" if reader else ""
+    return f"pipeline@{clean(here)}-homr@{clean(homr)}-e11@{clean(checker)}{aud}{rdr}{dirty}", run
 
 
 def lyrics_summary(case, root, xml):

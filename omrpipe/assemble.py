@@ -470,11 +470,18 @@ def _manifest(parts, rows, job, div):
             if place not in images:
                 continue
             for staff, entry in sorted(staffs.items()):
-                if any(not n["rest"] for n in entry["notes"]):
-                    pages.setdefault(images[place], []).append(
-                        {"id": f"P{pi + 1}/s{staff}/b{k + 1}", **entry})
-    return {"version": 1, "pages": [{"image": os.path.join("..", image), "bars": bars}
-                                    for image, bars in sorted(pages.items())]}
+                # a bar of rests only goes to "empty": the checker has nothing to look at
+                # there, the map reader does (it may read notes homr did not)
+                which = 0 if any(not n["rest"] for n in entry["notes"]) else 1
+                pages.setdefault(images[place], ([], []))[which].append(
+                    {"id": f"P{pi + 1}/s{staff}/b{k + 1}", **entry})
+    out = {"version": 1, "pages": [{"image": os.path.join("..", image), "bars": bars}
+                                   for image, (bars, _empty) in sorted(pages.items()) if bars]}
+    empty = [{"image": os.path.join("..", image), "bars": bars}
+             for image, (_bars, bars) in sorted(pages.items()) if bars]
+    if empty:
+        out["empty"] = empty
+    return out
 
 
 def _time_of(bar):

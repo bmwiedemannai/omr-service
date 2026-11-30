@@ -58,6 +58,16 @@ run = local
 local = ~/git/music/work/venv/bin/python -I ~/git/music/partitur-omr-service/BWV248/gemeinfrei/scripts/e11_homr_check.py
 version = git -C ~/git/music/partitur-omr-service rev-parse --short=10 HEAD
 
+# optional: the map reader's word on every bar and the staffs homr did not read
+# (omrpipe/reader.py); the risk model counts on it, without it more right bars are
+# marked. On the farm (music-farm engines/e11-reader.conf):
+#   run = farm
+[engine e11-reader]
+run = local
+local = ~/git/music/work/venv/bin/python -I ~/git/music/partitur/BWV248/gemeinfrei/scripts/e11c_jobread.py
+version = git -C ~/git/music/partitur rev-parse --short=10 HEAD
+timeout = 7200
+
 [engine musicxml2ly]
 run = local
 local = musicxml2ly

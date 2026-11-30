@@ -25,6 +25,9 @@ from . import risk as risk_model
 PIECE = re.compile(r"piece-\d+\.(musicxml|ly|pdf)")
 QUIET = ("vote.unverified", "vote.single_reading", "e11.unsure", "vote.two_readers_agree")     # no crop for these alone
 SIGN_RISK = {1: 0.1, 2: 0.3, 3: 0.6}    # without a risk model: an order by the number of signs
+STAFF_MISSING = 0.9                    # a staff only the map reader's finder sees
+STAFF_EXTRA = 0.05                     # a staff of the reading the finder does not see: listed,
+                                       # not marked (the finder misses staffs of rests only)
 DISAGREE = 0.5                         # two readers or takes differ and the model has no weight for it
 CLEF_RISK = 0.5                        # the clef read is not the clef the manifest gives the part
 MARK_RISK = risk_model.MARK_RISK       # from this risk on a bar is marked for review
@@ -217,6 +220,25 @@ def review(job_dir):
         if m:
             by_bar[(int(m[1]), int(m[2]))].append(value)
     reader = risk_model.load_reader(out)        # (part, bar) -> the map reader's word
+    # the staffs the map reader's finder saw on a page and homr did not read, and the
+    # other way round (out/reader.json "pages"): a part of a page nobody looked at
+    taken = {t["image"]: (p["page"], t["take"]) for p in job["pages"] for t in p.get("takes", [])}
+    for pg in (_load(os.path.join(out, "reader.json")) or {}).get("pages", []):
+        place = taken.get(os.path.normpath(os.path.join("out", pg["image"])).replace(os.sep, "/"))
+        if place is None:
+            continue
+        for box in pg.get("missing", []):
+            items.append({"kind": "page", "page": place[0], "take": place[1], "bbox": box,
+                          "risk": STAFF_MISSING, "reasons": [{
+                              "code": "layout.staff_missing",
+                              "detail": "the map reader sees a staff here that the reading has "
+                                        "nothing for: its bars are missing from the score"}]})
+        for box in pg.get("extra", []):
+            items.append({"kind": "page", "page": place[0], "take": place[1], "bbox": box,
+                          "risk": STAFF_EXTRA, "reasons": [{
+                              "code": "layout.staff_extra",
+                              "detail": "the reading has a staff here that the map reader does "
+                                        "not see: perhaps no staff, or one it could not find"}]})
     estimate = None
     if model and reader and not model["sources"].get(source):
         # no truth for this source: its base rate from where the map reader disagrees
@@ -309,6 +331,15 @@ def review(job_dir):
                     risk = max(risk, DISAGREE)
             else:
                 risk = None
+        mine = row.get("reader")
+        if mine and not mine["agrees"] and mine["fill_ok"] and mine["reading"] != "R" \
+                and not sounding[(row["part"] - 1, row["bar"] - 1)]:
+            # the reading has rests only, the map reader notes that fill the bar: a bar the
+            # model was not fitted for (on 7 Ricordi movements 2 of 3 such bars were wrong)
+            reasons.append({"code": "reader.notes_in_empty",
+                            "detail": "the reading has only rests here, the map reader notes "
+                                      "that fill the bar"})
+            risk = max(risk or 0, DISAGREE)
         wrong_clef = clef_differs(row["part"] - 1, row["bar"] - 1) if notes else None
         if wrong_clef:
             reasons.append({"code": "attr.clef_differs",
