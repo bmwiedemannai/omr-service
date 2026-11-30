@@ -297,8 +297,12 @@ marked.
   count of wrong bars among them is 0 to 5 by chance); a source with a truth or a second
   source is needed.
 - The map reader (`omrpipe reader --job DIR`, after assemble; partitur's
-  `e11c_jobread.py`, detector v5 + reader, about 25 core-s per page on 4 threads, most of
-  it the detector) writes `out/reader.json`: per bar whether it reads the same notes.
+  `e11c_jobread.py`, detector v7old + reader, about 25 core-s per page on 4 threads, most
+  of it the detector) writes `out/reader.json`: per bar whether it reads the same notes.
+  Detector v7old (v5 + phone + old-print crops) instead of v5 since 30 Nov 2026: on the
+  Ricordi scan (7 movements, 81 wrong choir bars) 66 wrong marked, 69 right marked, 15
+  left (v5: 64, 145, 17); bench 53 / 37 / 5 (v5: 53 / 38 / 5); BWV held-out a tie. Phone
+  photos name `unet_det_N_v6photo.pt` as `detector` in their work manifest.
   It is a stage of every job: the service's stage "reader" (engine `e11-reader`, local
   or on the farm, music-farm `engines/e11-reader.conf`) and `omrpipe work run`, which
   runs assemble, the checker, the reader and review on a job of a work with the
