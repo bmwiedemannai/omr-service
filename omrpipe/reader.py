@@ -11,7 +11,8 @@ and its confidence; per page the staffs its finder saw that homr has none for
 ("missing") and the other way round ("extra"). review and `work rows` read it
 (risk.load_reader); a bar the reader has no word on gets no reader sign.
 
-The reader takes its own clef and the key of the job (job.json "key", written by
+The reader takes the clef of each part by the work manifest (job.json "part_clefs",
+written by `omrpipe work job`), else its own clef, and the key of the job (job.json "key", written by
 `omrpipe work job` from the work manifest) or --key, else the reading's key. Measured on
 BWV 248 held-out pages (bga, sibley) with the movement's key: 110 of 116 bars homr has
 wrong are marked by disagreement, 74 of 1,145 right ones; with the reading's key 69 of
@@ -37,6 +38,15 @@ SCRIPT = os.path.normpath(os.path.join(HERE, "..", "..", "partitur", "BWV248", "
                                        "scripts", "e11c_jobread.py"))
 
 
+def part_clefs(spec):
+    """"P1=G2,P5=C1,...": the clef of every part by the work manifest (job.json
+    "part_clefs", in the order of the parts, P1 first), for the reader's --part-clefs.
+    The reader reads old C clefs badly, as homr does; on the Requiem (30 Nov 2026) its
+    own clef made it disagree with homr in 91 % of the choir bars, the manifest's in 73 %.
+    Empty for a job without manifest clefs: the reader then takes its own."""
+    return ",".join(f"P{i + 1}={c}" for i, c in enumerate(spec.get("part_clefs") or []) if c)
+
+
 def task_args(job_dir, threads, model=None, det=None, key=None):
     """The arguments of e11c_jobread.py for a job, relative to the job directory: the
     manifest, the output, the job's key and models, and the page images and layout files
@@ -56,6 +66,9 @@ def task_args(job_dir, threads, model=None, det=None, key=None):
         args += ["--det", det]
     if key is not None:
         args += ["--key", str(key)]
+    clefs = part_clefs(spec)
+    if clefs:
+        args += ["--part-clefs", clefs]
     files = []
     try:
         with open(os.path.join(job_dir, "out", "manifest.json"), encoding="utf-8") as f:

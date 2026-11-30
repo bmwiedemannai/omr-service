@@ -83,6 +83,11 @@ class Reader(unittest.TestCase):
                 "--det", "synth/model/photo.pt", "--key", "-1",
                 "page/p001-t1.layout.json", "page/p001-t1.png", "page/p002-t1.png"])
             self.assertIn("--model", reader.task_args(d, 2, model="m.pt"))
+            # the manifest's clefs, part by part, when the job has them
+            with open(os.path.join(d, "job.json"), "w") as f:
+                json.dump({"part_clefs": ["G2", None, "C1"]}, f)
+            args = reader.task_args(d, 4)
+            self.assertEqual(args[args.index("--part-clefs") + 1], "P1=G2,P3=C1")
 
     def test_base_rate_from_where_the_reader_disagrees(self):
         agree, differ = {"agrees": True, "fill_ok": True}, {"agrees": False, "fill_ok": True}
