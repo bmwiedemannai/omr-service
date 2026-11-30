@@ -176,6 +176,7 @@ Recorded:
 | File | What |
 |---|---|
 | [pipeline@d5333199c3](bench/results/pipeline@d5333199c3-homr@c6c0e7d367-e11@250308c61a-aud@2ada0dad54.md) | Everything the service does to one page (homr with all its options, text, Audiveris, assemble, the checker, review) on all 26 cases. Of 56 wrong staff-bars 53 carry a sign of doubt, and so do 78 of 370 right ones; of the 295 bars without a sign 3 are wrong. Its last section says how often a bar with each risk level and each reason is wrong. |
+| [pipeline@12e81fd79f](bench/results/pipeline@12e81fd79f-homr@e87541662b-e11@250308c61a-aud@2ada0dad54.md) | The same with homr in fp32 on the CPU (`--gpu no`) and the risk model of 0ee8da2. Noteheads right as before in 23 of 26 cases; the synthetic duet page (two cases) loses 5 of 43, synth-piano-photo gains 3 of 90. Of 58 wrong staff-bars 45 have a risk of 0.1 or more, and so do 33 of 368 right ones (the fp16 run reviewed with the same model: 46 of 56 and 32 of 370). |
 | [pipeline@38e620987d](bench/results/pipeline@38e620987d-homr@2ea28773f2-e11@250308c61a.md) | The state after milestone 2: homr with layout, assemble, the checker and review on 23 cases. |
 | [homr@47a7dbf7df](bench/results/homr@47a7dbf7df.md) | The local homr branch on all 23 cases. Ännchen: 236 of 236 printed noteheads plus one phantom, 240 of 241 voice-line notes. |
 | [homr@5949126502](bench/results/homr@5949126502.md) | The branch before the element-order change; same notes. |
