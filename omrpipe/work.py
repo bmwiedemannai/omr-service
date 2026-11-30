@@ -183,6 +183,7 @@ def write_job(work, source, mvt):
            "part_names": [p.get("name") or p["id"] for p in work["parts"]],
            "split_pieces": False, "staves": staves, "page_bars": bars,
            "risk_source": f"{os.path.basename(work['_dir'])}/{source}",
+           **({"key": movement["key"]} if "key" in movement else {}),   # for omrpipe reader
            "pages": entries, "problems": []}, os.path.join(job, "job.json"))
     return 0
 
@@ -440,6 +441,9 @@ def rows(work, source, mvt, truth_path=None, parts=None):
             sounding.setdefault((n.part, n.bar), []).append(n)
     with open(os.path.join(out, "bars.json"), encoding="utf-8") as f:
         bar_rows = {(r["part"], r["bar"]): r for r in json.load(f)["bars"]}
+    for key, value in risk.load_reader(out).items():      # the map reader, where it ran
+        if key in bar_rows:
+            bar_rows[key] = dict(bar_rows[key], reader=value)
     check_path = os.path.join(out, "check.json")
     verdicts = {}
     if os.path.exists(check_path):

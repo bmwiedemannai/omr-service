@@ -55,6 +55,31 @@ def load(path=None):
     return _cache[path]
 
 
+def load_reader(out_dir):
+    """The map reader's word per bar of the score (out/reader.json, written by
+    `omrpipe reader`): {(part, bar): {"agrees", "fill_ok", "conf", "reading"}}, 1-based
+    like the rows of bars.json. A part with several staffs agrees only where every
+    staff the reader read agrees. {} when the reader did not run."""
+    path = os.path.join(out_dir, "reader.json")
+    if not os.path.exists(path):
+        return {}
+    with open(path, encoding="utf-8") as f:
+        data = json.load(f)
+    out = {}
+    for key, value in sorted(data.get("bars", {}).items()):
+        part, _staff, bar = key.split("/")
+        k = (int(part[1:]), int(bar[1:]))
+        mine = out.get(k)
+        if mine is None:
+            out[k] = dict(value)
+        else:
+            mine["agrees"] = mine["agrees"] and value["agrees"]
+            mine["fill_ok"] = mine["fill_ok"] and value["fill_ok"]
+            mine["conf"] = min(mine["conf"], value["conf"])
+            mine["reading"] += " | " + value["reading"]
+    return out
+
+
 def bar_fill(score):
     """{(part, bar): True} for the bars in which a voice does not fill the metre.
     Not said of the first and the last bar of a part (upbeat and its complement) and
@@ -93,7 +118,9 @@ def features(notes, verdicts, fill_bad, row=None):
     notes: the reading's notes of the bar that sound (musicxml.Note with .check);
     verdicts: the checker's entries for the bar (check.json), [] if none;
     fill_bad: bar_fill says so; row: the bar's entry in bars.json (second reader,
-    takes, what assemble did to the bar).
+    takes, what assemble did to the bar, and "reader": {"agrees", "fill_ok", "conf"}
+    from the map reader where it ran; without it the reader signs are absent, not
+    "agrees").
     Not seen at all: a bar read as empty that has notes on the page (the checker does
     not look for heads where the reading has none)."""
     f = {}
@@ -127,6 +154,11 @@ def features(notes, verdicts, fill_bad, row=None):
         f["layout.disputed"] = 1.0
     if row.get("shared"):
         f["asm.shared"] = 1.0
+    reader = row.get("reader")         # the map reader (E11c) on the same staff, if it ran
+    if reader:
+        f["reader.agrees" if reader.get("agrees") else "reader.differs"] = 1.0
+        if reader.get("fill_ok") is False:   # its own reading does not fill the metre
+            f["reader.fill_bad"] = 1.0
     for v in verdicts:
         for flag in v.get("flags", []):
             f["det." + flag] = 1.0
@@ -141,22 +173,61 @@ def informed(notes, verdicts, row=None):
     bar is unverified, not safe."""
     row = row or {}
     return any(n.check for n in notes) or any(v.get("checked") for v in verdicts) \
-        or bool((row.get("second") or {}).get("used")) or bool(row.get("takes"))
+        or bool((row.get("second") or {}).get("used")) or bool(row.get("takes")) \
+        or bool(row.get("reader"))
 
 
 def logit(feats, model):
     return sum(model["weights"].get(k, 0.0) * v for k, v in feats.items())
 
 
-def base(model, source=None):
+def base(model, source=None, estimate=None):
+    """The intercept of a source: fitted where the source has a truth, else the estimate
+    from the map reader (reader_base) where there is one, else the median of the fitted
+    sources."""
     known = model["sources"].get(source) if source else None
-    return (known["base"], "fitted on this source") if known else \
-        (model["default_base"], "assumed (median of the sources with a truth)")
+    if known:
+        return known["base"], "fitted on this source"
+    if estimate is not None:
+        return estimate, "estimated from where the map reader disagrees"
+    return model["default_base"], "assumed (median of the sources with a truth)"
 
 
-def risk(feats, model, source=None):
-    z = logit(feats, model) + base(model, source)[0]
+def risk(feats, model, source=None, estimate=None):
+    z = logit(feats, model) + base(model, source, estimate)[0]
     return round(1 / (1 + math.exp(-max(-30.0, min(30.0, z)))), 4)
+
+
+READER_GUARD = 0.10      # the reader's own bar-length errors above this: no estimate
+READER_MIN_BARS = 50
+
+
+def reader_base(scored, guard=READER_GUARD, min_bars=READER_MIN_BARS):
+    """The base rate of a source without a truth, from the map reader: scored is
+    [(logit without intercept, reader entry or None)] for the source's bars with notes.
+    The share of wrong bars is taken to be the share of bars where the reader differs
+    from the reading and its own bar fills the metre (a disagreement where it does not
+    is mostly the reader's error). Measured 30 Nov 2026 with each source's truth: within
+    about a point on the BWV 248 editions and the Ricordi vocal score, but 3x too high on
+    phone photos and half too low on a hand-copied score, where the reader's own
+    bar-length errors are 30 and 60 % (BWV 1-5 %). So no estimate when more than `guard`
+    of the reader's bars do not fill the metre, or with fewer than `min_bars` bars.
+    Returns the intercept that makes the model's expected number of wrong bars equal
+    to that share, or None."""
+    mine = [(z, x) for z, x in scored if x]
+    if len(mine) < min_bars:
+        return None
+    if sum(1 for _z, x in mine if x.get("fill_ok") is False) > guard * len(mine):
+        return None
+    target = sum(1 for _z, x in mine if not x["agrees"] and x.get("fill_ok") is not False)
+    lo, hi = -30.0, 30.0
+    for _ in range(100):
+        mid = (lo + hi) / 2
+        if sum(1 / (1 + math.exp(-max(-30.0, min(30.0, z + mid)))) for z, _x in mine) > target:
+            hi = mid
+        else:
+            lo = mid
+    return round((lo + hi) / 2, 4)
 
 
 def _solve(a, b):

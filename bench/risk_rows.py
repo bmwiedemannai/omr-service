@@ -49,6 +49,9 @@ def main():
                 sounding.setdefault((n.part, n.bar), []).append(n)
         with open(os.path.join(job, "bars.json"), encoding="utf-8") as f:
             bar_rows = {(r["part"], r["bar"]): r for r in json.load(f)["bars"]}
+        for key, value in risk.load_reader(job).items():      # the map reader, where it ran
+            if key in bar_rows:
+                bar_rows[key] = dict(bar_rows[key], reader=value)
         verdicts = {}
         if os.path.exists(os.path.join(job, "check.json")):
             with open(os.path.join(job, "check.json"), encoding="utf-8") as f:

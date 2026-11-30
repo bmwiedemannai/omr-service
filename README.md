@@ -290,6 +290,17 @@ marked.
   numbers and with them the marks do. Thirty checked bars are too few to set it (the
   count of wrong bars among them is 0 to 5 by chance); a source with a truth or a second
   source is needed.
+- The map reader (`omrpipe reader --job DIR`, after assemble; partitur's
+  `e11c_jobread.py`, detector v5 + reader, about 25 core-s per page on 4 threads, most of
+  it the detector) writes `out/reader.json`: per bar whether it reads the same notes.
+  review shows a disagreement as `reader.differs`; the risk model takes `reader.agrees`,
+  `reader.differs`, `reader.fill_bad` as signs once a model with weights for them is
+  fitted (the shipped one has none: marks do not change). For a source without a fitted
+  base rate review estimates it from the bars where the reader disagrees and its own bar
+  fills the metre (`risk.reader_base`; not when more than 10 % of its bars do not fill
+  it, where the estimate was measured to be far off). A job of a work carries the
+  movement's key for the reader (job.json `key`): with the reading's key the reader
+  copies a misread key signature.
 - On the bench (cases the model was fitted on): 46 of 56 wrong staff-bars marked and 32
   of 370 right ones (before: 53 and 78 with "any sign"); in the order of the list the
   same or more wrong bars come first (found with 10 % / 21 % of the right bars marked:

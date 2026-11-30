@@ -3,6 +3,7 @@
   omrpipe ingest IN OUT.png                      uploaded image -> upright PNG without metadata
   omrpipe text PAGE.png [--lang deu]             lyrics, title and part names -> PAGE.text.json
   omrpipe assemble --job DIR                     page readings -> out/score.musicxml, out/bars.json
+  omrpipe reader --job DIR [--model PATH]        the map reader's word per bar -> out/reader.json
   omrpipe review --job DIR                       out/review.json, out/provenance.json
   omrpipe pack --job DIR                         out/result.zip (byte-stable)
   omrpipe describe FILE.musicxml                 what an engine found (parts, bars, key, ...)
@@ -48,6 +49,12 @@ def main(argv=None):
                        ("pack", "write the result archive")):
         p = sub.add_parser(name, help=text)
         p.add_argument("--job", required=True, help="the job directory")
+    p = sub.add_parser("reader", help="the map reader's word on every bar (see omrpipe/reader.py)")
+    p.add_argument("--job", required=True, help="the job directory")
+    p.add_argument("--model", help="reader model (default: the script's)")
+    p.add_argument("--threads", type=int, default=4)
+    p.add_argument("--cache", help="directory for the detector's class maps")
+    p.add_argument("--key", type=int, help="key signature in fifths (default: the job's, else the reading's)")
     p = sub.add_parser("describe", help="what an engine found in a MusicXML file")
     p.add_argument("file")
     p = sub.add_parser("compare", help="compare a reading with a hand-made LilyPond file")
@@ -84,6 +91,9 @@ def main(argv=None):
     if a.cmd in ("review", "pack"):
         from . import review
         return getattr(review, a.cmd)(a.job)
+    if a.cmd == "reader":
+        from . import reader
+        return reader.main(a.job, a.model, a.threads, a.cache, a.key)
     if a.cmd == "work":
         from . import work
         return work.main(a)

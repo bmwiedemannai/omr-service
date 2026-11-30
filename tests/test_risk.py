@@ -42,6 +42,45 @@ class Features(unittest.TestCase):
         self.assertFalse(risk.informed([note(1, 4)], [{"checked": False}]))
 
 
+    def test_the_map_reader_agrees_differs_or_is_absent(self):
+        n = [note(1, 4)]
+        self.assertEqual(risk.features(n, [], False, {"reader": {"agrees": True, "fill_ok": True}}),
+                         {"reader.agrees": 1.0})
+        self.assertEqual(risk.features(n, [], False, {"reader": {"agrees": False, "fill_ok": False}}),
+                         {"reader.differs": 1.0, "reader.fill_bad": 1.0})
+        self.assertEqual(risk.features(n, [], False, {}), {})
+        self.assertTrue(risk.informed(n, [], {"reader": {"agrees": True}}))
+
+
+class Reader(unittest.TestCase):
+    def test_every_staff_of_a_part_must_agree(self):
+        with tempfile.TemporaryDirectory() as d:
+            with open(os.path.join(d, "reader.json"), "w") as f:
+                json.dump({"version": 1, "bars": {
+                    "P1/s1/b2": {"agrees": True, "fill_ok": True, "conf": 0.9, "reading": "0:60/4"},
+                    "P1/s2/b2": {"agrees": False, "fill_ok": True, "conf": 0.7, "reading": "0:48/4"},
+                    "P2/s1/b1": {"agrees": True, "fill_ok": False, "conf": 0.8, "reading": "R"}}}, f)
+            got = risk.load_reader(d)
+            self.assertEqual(got[(1, 2)], {"agrees": False, "fill_ok": True, "conf": 0.7,
+                                           "reading": "0:60/4 | 0:48/4"})
+            self.assertEqual(got[(2, 1)]["fill_ok"], False)
+            self.assertEqual(risk.load_reader(os.path.join(d, "nothing")), {})
+
+    def test_base_rate_from_where_the_reader_disagrees(self):
+        agree, differ = {"agrees": True, "fill_ok": True}, {"agrees": False, "fill_ok": True}
+        scored = [(0.0, differ)] * 10 + [(0.0, agree)] * 90
+        b = risk.reader_base(scored)
+        self.assertAlmostEqual(1 / (1 + 2.718281828 ** -b), 0.1, places=3)
+        # the reader's own bars do not fill the metre too often: no estimate
+        bad = {"agrees": False, "fill_ok": False}
+        self.assertIsNone(risk.reader_base([(0.0, bad)] * 11 + [(0.0, agree)] * 89))
+        self.assertIsNone(risk.reader_base([(0.0, agree)] * 10))      # too few bars
+        model = {"weights": {}, "default_base": -3.0, "sources": {"known": {"base": -2.0}}}
+        self.assertEqual(risk.base(model, "known", -1.0)[0], -2.0)    # a fitted base wins
+        self.assertEqual(risk.base(model, "new", -1.0)[0], -1.0)
+        self.assertEqual(risk.base(model, "new")[0], -3.0)
+
+
 class BarFill(unittest.TestCase):
     def test_a_voice_that_does_not_fill_the_metre(self):
         notes = [note(0, 1), note(1, 3), note(2, 4), note(3, 2), note(3, 2, chord=True),

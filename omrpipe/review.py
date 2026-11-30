@@ -193,11 +193,29 @@ def review(job_dir):
         m = re.fullmatch(r"P(\d+)/s\d+/b(\d+)", key)
         if m:
             by_bar[(int(m[1]), int(m[2]))].append(value)
+    reader = risk_model.load_reader(out)        # (part, bar) -> the map reader's word
+    estimate = None
+    if model and reader and not model["sources"].get(source):
+        # no truth for this source: its base rate from where the map reader disagrees
+        scored = []
+        for row in bars["bars"]:
+            key = (row["part"] - 1, row["bar"] - 1)
+            mine = reader.get((row["part"], row["bar"]))
+            if not row.get("shown", True) or row.get("fixed") or not sounding[key] or not mine:
+                continue
+            row = dict(row, reader=mine)
+            verdicts = by_bar.get((row["part"], row["bar"]), [])
+            if risk_model.informed(sounding[key], verdicts, row):
+                feats = risk_model.features(sounding[key], verdicts, fill.get(key, False), row)
+                scored.append((risk_model.logit(feats, model), mine))
+        estimate = risk_model.reader_base(scored)
     looked = flagged = confirmed = fixed = 0
     several = len({r.get("piece", 1) for r in bars["bars"]}) > 1
     for row in bars["bars"]:
         if not row.get("shown", True):
             continue                  # a part the page does not show: nothing to check
+        if (row["part"], row["bar"]) in reader:
+            row = dict(row, reader=reader[(row["part"], row["bar"])])
         if row.get("fixed"):
             fixed += 1
             continue                  # written out by hand: nothing left to doubt
@@ -246,6 +264,11 @@ def review(job_dir):
             found = True
             reasons.append({"code": "vote.engines_disagree",
                             "detail": "the second reader has: " + (second["reading"] or "nothing")})
+        if row.get("reader") and not row["reader"]["agrees"]:
+            reasons.append({"code": "reader.differs",
+                            "detail": "the map reader has: " + row["reader"]["reading"]
+                                      + ("" if row["reader"]["fill_ok"] else
+                                         " (its own bar does not fill the metre)")})
         if found:
             risk = round(min(0.9, (risk or 0) + 0.3), 4)
         if model:
@@ -254,7 +277,7 @@ def review(job_dir):
             key = (row["part"] - 1, row["bar"] - 1)
             if risk_model.informed(sounding[key], verdicts, row):
                 feats = risk_model.features(sounding[key], verdicts, fill.get(key, False), row)
-                risk = risk_model.risk(feats, model, source)
+                risk = risk_model.risk(feats, model, source, estimate)
                 if "bar.fill" in feats:
                     reasons.append({"code": "bar.length",
                                     "detail": "the notes and rests of a voice do not add up to the metre"})
@@ -353,9 +376,9 @@ def review(job_dir):
         **({"calibration": "pooled",
             "risk_meaning": "the probability that the bar is wrong: the weights of the signs are "
                             f"fitted over {len(model['sources'])} sources that have a truth, the "
-                            "base rate of this source is " + risk_model.base(model, source)[1]
+                            "base rate of this source is " + risk_model.base(model, source, estimate)[1]
                             + f"; bars from {MARK_RISK} on are marked; null = nothing to judge by",
-            "risk_base": round(1 / (1 + math.exp(-risk_model.base(model, source)[0])), 4),
+            "risk_base": round(1 / (1 + math.exp(-risk_model.base(model, source, estimate)[0])), 4),
             "marked": sum(1 for i in items if i["kind"] == "bar" and (i["risk"] or 0) >= MARK_RISK)}
            if model else
            {"calibration": "none",
@@ -397,6 +420,8 @@ def review(job_dir):
            "options": {k: job.get(k) for k in ("title", "layout", "part_names", "joins", "fixes",
                                                 "language", "split_pieces")}
            | ({"risk_source": source} if source else {}),
+           **({"reader": {k: v for k, v in (_load(os.path.join(out, "reader.json")) or {}).items()
+                          if k in ("model", "model_sha256")}} if reader else {}),
            "inputs": inputs}, os.path.join(out, "provenance.json"))
     return 0
 
