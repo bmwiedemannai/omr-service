@@ -36,8 +36,10 @@ class JobError(Exception):
 
 
 # what this project's homr branch is asked for: the layout file and ink mask, clefs with
-# an 8 below them, tuplets fitted to their bar, and how sure it was of unusual barlines
-HOMR_OPTIONS = ["--write-layout", "--octave-clefs", "--repair-tuplets", "--output-barline-checks"]
+# an 8 below them, tuplets fitted to their bar, and how sure it was of unusual barlines;
+# the fp32 models on the CPU, as on the farm ("--gpu auto" would take the fp16 ones)
+HOMR_OPTIONS = ["--write-layout", "--octave-clefs", "--repair-tuplets", "--output-barline-checks",
+                "--gpu", "no"]
 
 
 class Store:

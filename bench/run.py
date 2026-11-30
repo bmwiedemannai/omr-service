@@ -54,13 +54,14 @@ def engine_homr(root):
         page = os.path.join(outdir, "page" + os.path.splitext(image)[1].lower())
         shutil.copyfile(image, page)
         with open(os.path.join(outdir, "engine.log"), "wb") as log:
-            subprocess.run([py, "-I", "-c", boot, "--no-title", "--write-staff-positions", page],
+            subprocess.run([py, "-I", "-c", boot, "--no-title", "--write-staff-positions", "--gpu", "no", page],
                            cwd=outdir, stdout=log, stderr=subprocess.STDOUT, check=True)
         return os.path.join(outdir, "page.musicxml")
     return f"homr@{git_version(src)}", run
 
 
-HOMR_OPTIONS = ["--write-layout", "--octave-clefs", "--repair-tuplets", "--output-barline-checks"]   # as omrsvc/jobs.py
+HOMR_OPTIONS = ["--write-layout", "--octave-clefs", "--repair-tuplets", "--output-barline-checks",
+                "--gpu", "no"]   # as omrsvc/jobs.py
 
 
 def engine_pipeline(root):
