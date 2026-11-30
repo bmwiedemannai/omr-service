@@ -275,15 +275,19 @@ detector reads another rhythm" is wrong in 0 % of the bars of a born-digital sco
 of an engraved vocal score and 55 % of a hand-copied one. Bars from risk 0.1 on are
 marked.
 
-- Fitted on 18,927 bars of 14 sources with a truth: six BWV 248 editions (partitur,
-  `scripts/risk_rows.py`), four sources of Vivaldi's Gloria (`omrpipe work rows`) and four
-  groups of bench cases (`bench/risk_rows.py`). Fit again with `omrpipe risk fit ROWS...`,
-  look at it with `omrpipe risk show`.
+- Fitted (30 Nov 2026) on 15 sources with a truth: six BWV 248 editions (partitur,
+  `scripts/risk_rows.py`), four sources of Vivaldi's Gloria (`omrpipe work rows`), four
+  groups of bench cases (`bench/risk_rows.py`) and phone photos of a songbook (68 checked
+  bars plus the bars the map reader covers). It knows the map reader's verdict
+  (`reader.agrees`, `reader.differs`, `reader.fill_bad`, from `omrpipe reader`).
+  Fit again with `omrpipe risk fit ROWS...`, look at it with `omrpipe risk show`.
 - How well it carries over (`omrpipe risk test ROWS...`, every source left out in turn):
-  with 10 % of the right bars marked, 44-58 % of the wrong bars are found on the larger
-  sources (BGA 46, NBA 45, Sibley 58, Ricordi 44, bench/synth 54), 27 % on the hand-copied
-  score. Half of the wrong bars carry no sign that tells them from right ones; a better
-  fit does not change that, a second independent reader would.
+  with 10 % of the right bars marked, 892 of 1,853 wrong bars are found (48.1 %, mean
+  AUC 0.860; without the reader's signs 45.4 %, 0.816); Sibley 84 % (53 % without),
+  Ricordi 62 %, the hand-copied score 39 %.
+- Bench (58 wrong, 368 right staff-bars): with reader results 53 wrong marked, 38 right
+  marked, 5 wrong left (the model before: 45, 33, 13). A job without `omrpipe reader`
+  gets 45, 38, 13: the checker's signs weigh less than before, so run the reader.
 - A job of a work says its source (`risk_source` in job.json, written by `omrpipe work
   job`) and gets that source's base rate; any other job gets the median, and the summary
   of the list says "assumed". The order of the bars does not depend on the base rate, the

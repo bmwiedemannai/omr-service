@@ -144,7 +144,13 @@ class Shipped(unittest.TestCase):
         self.assertGreaterEqual(len(model["sources"]), 5)
         calm = risk.risk({"homr.pp": 0.01, "homr.pr": 0.1}, model)
         self.assertLess(calm, risk.MARK_RISK)
-        self.assertGreater(risk.risk({"det.missing_acc": 1.0}, model), risk.MARK_RISK)
+        # a missing accidental raises the risk; with the map reader disagreeing it is marked
+        self.assertGreater(risk.risk({"det.missing_acc": 1.0}, model), calm)
+        self.assertGreater(risk.risk({"det.missing_acc": 1.0, "reader.differs": 1.0}, model),
+                           risk.MARK_RISK)
+        # the reader agreeing lowers it
+        self.assertLess(risk.risk({"det.missing_acc": 1.0, "reader.agrees": 1.0}, model),
+                        risk.risk({"det.missing_acc": 1.0}, model))
 
 
 if __name__ == "__main__":
