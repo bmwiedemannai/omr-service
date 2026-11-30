@@ -189,6 +189,8 @@ Tools:
 bin/omrpipe describe FILE.musicxml       # parts, bars, key, clefs, unusual barlines
 bin/omrpipe compare TRUTH.ly FILE.musicxml --staves "SVar,AVar;TVar,BVar"
 bin/omrpipe work propose WORK.json SOURCE MOVEMENT   # a whole work from a manifest
+bin/omrpipe lynotes FILE.ly              # the notes of a LilyPond file bar by bar, by LilyPond
+bin/omrpipe ingest IN OUT.png --turn auto            # a photo that lies on its side
 ```
 
 `omrpipe work` runs a movement of a larger work (a full score of many pages, several
@@ -197,6 +199,17 @@ source, the staffs of every system: `pages`, `propose`, `job`, `bars`, `truth`,
 `score` (`omrpipe/work.py` has the format). First use: Vivaldi's Gloria,
 `../partitur/vivaldi/gloria-d/` (README there: movement 1, choir, two born-digital
 editions as the truth, two scans scored against it).
+
+A source can also be a pile of phone photos (`"files"` in place of `"file"`), a part
+a staff that two voices share (`"voices": 2`), and the truth of a movement a
+LilyPond file made by hand (`work lytruth`; `omrpipe/lynotes.py` lets LilyPond
+itself say what the notes of the file are, so chords, tuplets, pickups and repeats
+are covered). Systems of other pieces on the same photo are skipped (`"skip"`); a
+system cut out of the middle of a reading keeps the clef, key, time and divisions
+that were in force there. `omrpipe ingest --turn auto` turns a page upright by reading
+its text in all four directions (a phone held flat over a book records "upright" for
+a page on its side) and writes what it found next to the image (`.turn.json`); the
+service does not use it yet.
 
 ## Tests
 

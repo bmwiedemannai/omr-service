@@ -533,6 +533,48 @@ class ToldStaves(Assemble):
         self.assertEqual([n.midi for n in score.notes if n.part == 1], [67, 69])
         self.assertEqual(bars["flags"], [])
 
+    def test_a_song_below_another_in_one_file_is_cut_out_with_its_clef_key_and_divisions(self):
+        # two songs on a photo, read into one file: a system each, three bars in all,
+        # and the barlines of the layout do not say where the second system starts
+        q = self.q
+        new = ('<print new-system="yes"/><attributes><key><fifths>-1</fifths></key>'
+               "<time><beats>3</beats><beat-type>4</beat-type></time></attributes>")
+        both = parts(single([q("D", 5) + q("D", 5), q("D", 5) + q("D", 5),
+                             new + q("G", 4) + q("A", 4) + q("B", 4)], divisions=D),
+                     single([q("D", 3) + q("D", 3), q("D", 3) + q("D", 3),
+                             new + q("C", 3) + q("D", 3) + q("E", 3)], clef="F", line=4))
+        score, bars, rev = self.told_job([(both, [0, 1])], [2, 2], staves={"1": ["skip", [1, 2]]})
+        self.assertEqual((score.bars, bars["flags"]), ([1, 1, 1], []))
+        mine = [n for n in score.notes if n.part == 1]
+        self.assertEqual([(n.midi, n.onset, n.dur) for n in mine],
+                         [(67, F(0), F(1)), (69, F(1), F(1)), (71, F(2), F(1))])
+        first = {(a.part, a.kind): a.value for a in score.attrs if a.bar == 0}
+        self.assertEqual((first[(1, "clef")], first[(2, "clef")], first[(1, "key")], first[(1, "time")]),
+                         ("G2", "F4", "-1", "3/4"))
+
+    def test_a_one_staff_system_in_a_file_of_two_staff_systems_is_the_part_that_has_its_notes(self):
+        # a solo line above a choir setting; the reader wrote both systems into one file
+        q = self.q
+        rest = note("C", 4, 2 * D, 1, 1, rest=True)
+        new = '<print new-system="yes"/>'
+        both = parts(single([q("G", 4) + q("A", 4), new + q("B", 4) + q("B", 4)]),
+                     single([rest, new + q("C", 3) + q("D", 3)], clef="F", line=4))
+        score, bars, rev = self.told_job([(both, [0, 1])], [1, 2], staves={"1": [[0], [1, 2]]})
+        self.assertEqual((score.bars, bars["flags"]), ([2, 2, 2], []))
+        self.assertEqual([[n.midi for n in score.notes if n.part == p] for p in range(3)],
+                         [[67, 69, None], [None, 71, 71], [None, 48, 50]])
+        # the piano alone before the voice comes in: the lower part of the file
+        piano = parts(single([rest, new + q("B", 4) + q("B", 4)]),
+                      single([q("C", 3) + q("D", 3), new + q("E", 3) + q("E", 3)], clef="F", line=4))
+        score, bars, rev = self.told_job([(piano, [0, 1])], [1, 2], staves={"1": [[2], [1, 2]]})
+        self.assertEqual([[n.midi for n in score.notes if n.part == p] for p in range(3)],
+                         [[None, None], [None, 71, 71], [48, 50, 52, 52]])
+        # with notes on the lower staff of the one-staff system the page cannot be as told
+        odd = parts(single([q("G", 4) + q("A", 4), new + q("B", 4) + q("B", 4)]),
+                    single([q("E", 3) + q("E", 3), new + q("C", 3) + q("D", 3)], clef="F", line=4))
+        score, bars, rev = self.told_job([(odd, [0, 1])], [1, 2], staves={"1": [[0], [1, 2]]})
+        self.assertEqual(bars["flags"][0]["code"], "layout.staves_not_as_told")
+
 
 if __name__ == "__main__":
     unittest.main()

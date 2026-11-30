@@ -5,6 +5,7 @@ usage: omrpipe work pages    WORK.json SOURCE MOVEMENT   the PDF pages -> JOB/in
        omrpipe work job      WORK.json SOURCE MOVEMENT   write JOB/job.json for assemble
        omrpipe work bars     WORK.json SOURCE MOVEMENT   JOB/out/score.musicxml -> JOB/out/work-bars.json
        omrpipe work truth    WORK.json MOVEMENT SOURCE SOURCE [--also SOURCE] [--out FILE]
+       omrpipe work lytruth  WORK.json MOVEMENT [--out FILE]  truth from a LilyPond file
        omrpipe work score    WORK.json SOURCE MOVEMENT [--truth FILE]
 
 The manifest (WORK.json, next to the PDFs) says what no reader can know and what a
@@ -12,11 +13,15 @@ reader gets wrong most easily on a full score: which staff is which part.
 
   {"version": 1,
    "work": {"composer": "...", "title": "...", "catalogue": "..."},
-   "parts": [{"id": "S", "name": "Soprano", "clef": "G2"}, ...],      score order
-   "movements": [{"nr": 1, "title": "...", "key": 2, "time": "4/4", "bars": 72}, ...],
+   "parts": [{"id": "S", "name": "Soprano", "clef": "G2"}, ...],      score order;
+                                                 "voices": 2: two voices share the staff
+   "movements": [{"nr": 1, "title": "...", "key": 2, "time": "4/4", "bars": 72,
+                  "ly": {"file": "x.ly", "staves": ["S", "A"]}}, ...],   see lytruth below
    "sources": {"NAME": {
        "file": "x.pdf", "kind": "scan" | "born-digital", "what": "full score, ...",
        "dpi": 300, "language": "none",
+       "files": ["a.jpg", "b.jpg"],              instead of "file": page images (photos);
+                                                 "pages" then counts in this list
        "movements": {"1": {
            "pages": [1, 14],                     first and last PDF page
            "staves": ["Tr", "Ob", null, "S"],    the staffs of a system, top to bottom;
@@ -40,6 +45,16 @@ barlines, clefs read; the part names where `omrpipe text` was run on the page) n
 what the manifest says, so that a manifest is written by confirming this listing
 against the page and not by counting staffs.
 
+A source of page images ("files") is a pile of photos: `pages` puts the movement's
+photos into JOB/in/ as they are, and `omrpipe ingest --turn auto` makes them upright.
+A part of the manifest is a printed staff; where two voices share a staff (a choir
+on two staffs) the part holds both, and a bar is all its noteheads.
+
+`lytruth` takes the truth of a movement from a LilyPond file somebody made by hand
+(movement "ly": the file, and the part of each of its staffs top to bottom; default:
+the parts in order). The file is read by LilyPond itself (omrpipe/lynotes.py). Such a
+truth is as good as the hand that made it.
+
 `bars` writes the score part by part and bar by bar as sets of noteheads
 ("onset:pitch/duration"; a note tied to the one before counts like any other, so a
 tie over a system break, which no reader of one page can see, does not make a bar
@@ -55,6 +70,7 @@ import glob
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 
@@ -122,6 +138,13 @@ def pages(work, source, mvt):
     job = job_dir(work, source, mvt)
     for d in ("in", "page", "log", "farm", "out"):
         os.makedirs(os.path.join(job, d), exist_ok=True)
+    if "files" in src:                   # page images: as they are, like an upload
+        for old in glob.glob(os.path.join(job, "in", "p[0-9][0-9][0-9]-t1.*")):
+            os.remove(old)
+        for n, name in enumerate(src["files"][first - 1:last], 1):
+            shutil.copyfile(os.path.join(work["_dir"], name), os.path.join(
+                job, "in", f"p{n:03d}-t1{os.path.splitext(name)[1].lower()}"))
+        return 0
     done = sorted(glob.glob(os.path.join(job, "in", "p[0-9][0-9][0-9]-t1.png")))
     if len(done) == last - first + 1:
         return 0
@@ -149,6 +172,10 @@ def write_job(work, source, mvt):
             if src.get("language", "none") != "none" and \
                     os.path.exists(os.path.join(job, "page", stem + ".text.json")):
                 take["text"] = f"page/{stem}.text.json"
+            second = sorted(glob.glob(os.path.join(job, "aud", stem + "*.mxl")))
+            if second:                   # a second reader was run on the page (as the service does)
+                take["second"] = [os.path.relpath(x, job) for x in second]
+                take["second_engine"] = src.get("second_engine", "Audiveris")
         entries.append({"page": int(stem[1:4]), "takes": [take]})
     movement = next((x for x in work.get("movements", []) if x["nr"] == int(mvt)), {})
     title = " ".join(x for x in (work.get("work", {}).get("title"), movement.get("title")) if x)
@@ -233,6 +260,8 @@ def bars(work, source, mvt):
             notes = by.get((pi, b), [])
             tokens = sorted(musicxml.fmt(n.onset, n.midi + shift, n.dur) for n in notes
                             if n.midi is not None and not n.grace)
+            if part.get("voices", 1) > 1:        # one notehead with two stems is one notehead
+                tokens = sorted(set(tokens))
             entries.append({"bar": b + 1, "notes": tokens,
                             "page": rows.get((pi + 1, b + 1), {}).get("page"),
                             "shown": rows.get((pi + 1, b + 1), {}).get("shown", True),
@@ -308,6 +337,30 @@ def truth(work, mvt, a, b, out=None, parts=None, also=None):
         for r in rows:
             kinds[r["source"]] = kinds.get(r["source"], 0) + 1
     print(f"{path}: " + ", ".join(f"{k} {n}" for k, n in sorted(kinds.items())))
+    return 0
+
+
+def lytruth(work, mvt, out=None):
+    """The truth of a movement from its LilyPond file: truth/mNN.json like `truth`."""
+    from . import lynotes
+    movement = next((x for x in work.get("movements", []) if x["nr"] == int(mvt)), {})
+    spec = movement.get("ly")
+    if not spec:
+        raise SystemExit(f"the manifest names no LilyPond file (\"ly\") for movement {mvt}")
+    ids = [p["id"] for p in work["parts"]]
+    read = lynotes.staves(os.path.join(work["_dir"], spec["file"]))
+    names = spec.get("staves") or ids[:len(read["staves"])]
+    if len(names) != len(read["staves"]) or any(n is not None and n not in ids for n in names):
+        raise SystemExit(f"movement {mvt}: {spec['file']} has {len(read['staves'])} staffs "
+                         f"({[s['id'] for s in read['staves']]}), the manifest names {names}")
+    result = {"sources": [spec["file"]], "movement": int(mvt), "open": [], "variants": {},
+              "parts": {name: [{"bar": i + 1, "notes": notes, "source": "ly"}
+                               for i, notes in enumerate(staff["bars"])]
+                        for name, staff in zip(names, read["staves"]) if name is not None}}
+    path = out or os.path.join(work["_dir"], "truth", f"m{int(mvt):02d}.json")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    _dump(result, path)
+    print(f"{path}: {read['bars']} bars, parts {', '.join(result['parts'])}")
     return 0
 
 
@@ -423,6 +476,8 @@ def main(a):
     part_list = a.parts.split(",") if getattr(a, "parts", None) else None
     if a.action == "truth":
         return truth(work, a.names[0], a.names[1], a.names[2], a.out, part_list, a.also)
+    if a.action == "lytruth":
+        return lytruth(work, a.names[0], a.out)
     source, mvt = a.names[0], a.names[1]
     if a.action == "pages":
         return pages(work, source, mvt)

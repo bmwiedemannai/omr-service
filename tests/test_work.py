@@ -93,6 +93,122 @@ class Work(unittest.TestCase):
         self.assertEqual(score["bars_with_notes"]["bars"], 3)
         self.assertEqual([(w["part"], w["bar"], w["marked"]) for w in score["wrong"]], [("S", 3, True)])
 
+    def test_a_source_of_photos_puts_its_images_into_the_job_as_they_are(self):
+        for name in ("a.jpg", "b.jpg", "c.JPG"):
+            with open(os.path.join(self.tmp.name, name), "wb") as f:
+                f.write(name.encode())
+        self.work["sources"]["photos"] = {"files": ["a.jpg", "b.jpg", "c.JPG"], "kind": "photo",
+                                          "movements": {"1": {"pages": [2, 3]}}}
+        work.pages(self.work, "photos", 1)
+        into = os.path.join(work.job_dir(self.work, "photos", 1), "in")
+        self.assertEqual(sorted(os.listdir(into)), ["p001-t1.jpg", "p002-t1.jpg"])
+        with open(os.path.join(into, "p002-t1.jpg"), "rb") as f:
+            self.assertEqual(f.read(), b"c.JPG")
+
+    def test_two_voices_on_a_staff_count_a_shared_notehead_once(self):
+        from omrpipe import musicxml
+        self.work["parts"][1]["voices"] = 2
+        note = ("<note><pitch><step>E</step><octave>4</octave></pitch><duration>2</duration>"
+                "<voice>{}</voice><type>half</type></note>")
+        part = ('<part id="P{}"><measure number="1"><attributes><divisions>1</divisions></attributes>'
+                + note.format(1) + "<backup><duration>2</duration></backup>" + note.format(2)
+                + "</measure></part>")
+        out = os.path.join(work.job_dir(self.work, "scan", 1), "out")
+        os.makedirs(out)
+        with open(os.path.join(out, "score.musicxml"), "w", encoding="utf-8") as f:
+            f.write('<?xml version="1.0"?><score-partwise version="4.0"><part-list>'
+                    + "".join(f'<score-part id="P{i}"><part-name>x</part-name></score-part>'
+                              for i in (1, 2, 3))
+                    + "</part-list>" + "".join(part.format(i) for i in (1, 2, 3)) + "</score-partwise>")
+        with open(os.path.join(out, "bars.json"), "w", encoding="utf-8") as f:
+            json.dump({"bars": []}, f)
+        work.bars(self.work, "scan", 1)
+        with open(os.path.join(out, "work-bars.json"), encoding="utf-8") as f:
+            got = json.load(f)
+        self.assertEqual(got["Ob"][0]["notes"], ["0:E4/2", "0:E4/2"])     # one voice a staff: twice read
+        self.assertEqual(got["S"][0]["notes"], ["0:E4/2"])
+
+
+@unittest.skipUnless(__import__("shutil").which("lilypond"), "needs lilypond")
+class LilyPondTruth(unittest.TestCase):
+    SONG = r"""\version "2.24.0"
+up = \absolute { \key f \major \time 3/4 \partial 4 c'4 | f'2 <a' c''>4 | \tuplet 3/2 { g'8 a' g' } f'2 ~ | f'2. }
+low = \absolute { \key f \major \time 3/4 \partial 4 r4 | f'2 f'4 | e'4 c'2 ~ | c'2. }
+bass = \relative c { \clef bass \key f \major \time 3/4 \partial 4 c4 | f2 \grace g8 f4 | c2. | f2. }
+\score { << \new Staff = "upper" << \new Voice = "s" { \voiceOne \up } \new Voice = "a" { \voiceTwo \low } >>
+            \new Lyrics \lyricsto "s" { la la }
+            \new Staff = "lower" { \bass } >> \layout {} }
+"""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.ly = os.path.join(self.tmp.name, "song.ly")
+        with open(self.ly, "w", encoding="utf-8") as f:
+            f.write(self.SONG)
+
+    def test_lilypond_itself_says_what_the_notes_of_a_file_are(self):
+        from omrpipe import lynotes
+        got = lynotes.staves(self.ly)
+        self.assertEqual((got["bars"], [s["id"] for s in got["staves"]], got["staves"][0]["voices"]),
+                         (4, ["upper", "lower"], ["s", "a"]))
+        up, low = got["staves"][0]["bars"], got["staves"][1]["bars"]
+        self.assertEqual(up[0], ["0:C4/1"])                               # the pickup is a bar
+        self.assertEqual(up[1], ["0:F4/2", "2:A4/1", "2:C5/1", "2:F4/1"])  # the shared f' once
+        self.assertEqual(up[2][:3], ["0.333333:A4/0.333333", "0.666667:G4/0.333333", "0:E4/1"])
+        self.assertEqual(up[3], ["0:C4/3", "0:F4/3"])                     # tied notes count
+        self.assertEqual(low[1], ["0:F3/2", "2:F3/1"])                    # no grace note
+
+    def test_the_truth_of_a_movement_comes_from_its_lilypond_file(self):
+        path = os.path.join(self.tmp.name, "work.json")
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump({"version": 1, "parts": [{"id": "solo"}, {"id": "upper", "voices": 2}, {"id": "lower"}],
+                       "movements": [{"nr": 7, "ly": {"file": "song.ly", "staves": ["upper", "lower"]}}],
+                       "sources": {}}, f)
+        with contextlib.redirect_stdout(io.StringIO()):
+            work.lytruth(work.load(path), 7)
+        with open(os.path.join(self.tmp.name, "truth", "m07.json"), encoding="utf-8") as f:
+            truth = json.load(f)
+        self.assertEqual(sorted(truth["parts"]), ["lower", "upper"])
+        self.assertEqual(truth["parts"]["lower"][2], {"bar": 3, "notes": ["0:C3/3"], "source": "ly"})
+
+
+class Turn(unittest.TestCase):
+    """ingest --turn: a page that lies on its side is turned by what can be read on it."""
+
+    def test_a_given_turn_is_made_and_recorded(self):
+        from PIL import Image
+        from omrpipe import ingest
+        with tempfile.TemporaryDirectory() as tmp:
+            src, dst = os.path.join(tmp, "a.png"), os.path.join(tmp, "b.png")
+            Image.new("L", (40, 20), 255).save(src)
+            self.assertEqual(ingest.main(src, dst, turn="90"), 0)
+            with Image.open(dst) as im:
+                self.assertEqual(im.size, (20, 40))
+            with open(os.path.join(tmp, "b.turn.json"), encoding="utf-8") as f:
+                self.assertEqual(json.load(f), {"asked": "90", "sure": True, "turn": 90})
+            with contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(ingest.main(src, dst, turn="45"), 2)
+
+    @unittest.skipUnless(__import__("shutil").which("tesseract"), "needs tesseract")
+    def test_a_page_on_its_side_is_turned_upright_and_a_blank_one_is_left(self):
+        from PIL import Image, ImageDraw, ImageFont
+        from omrpipe import ingest
+        try:
+            font = ImageFont.truetype("DejaVuSans.ttf", 40)
+        except OSError:
+            self.skipTest("needs the DejaVu Sans font")
+        page = Image.new("L", (1200, 800), 255)
+        draw = ImageDraw.Draw(page)
+        for i, line in enumerate(("Praise the Lord with joyful hearts", "Sing a new song every morning",
+                                  "Remain here with me and watch", "The kingdom of God is near")):
+            draw.text((60, 80 + 150 * i), line, fill=0, font=font)
+        found = ingest.find_turn(page.rotate(-90, expand=True))
+        self.assertEqual((found["turn"], found["sure"]), (90, True))
+        self.assertGreater(found["letters"]["90"], 2 * found["letters"]["270"])
+        blank = ingest.find_turn(Image.new("L", (300, 200), 255))
+        self.assertEqual((blank["turn"], blank["sure"]), (0, False))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -301,9 +301,14 @@ def complete_voices(bars):
     return changed, unclear
 
 
+def _no_comment(xml):
+    return re.sub(rb"<!--.*?-->|\s+", b"", xml)
+
+
 def _drop_repeated(bar, state):
     """Remove from the head of a bar the attributes that only repeat the current
     state (a later page starts with clef, key and time again)."""
+    carried = getattr(bar, "carried", ())
     for el in list(bar.lead):
         if el.tag != "attributes":
             continue
@@ -311,7 +316,10 @@ def _drop_repeated(bar, state):
             key = (child.tag, child.get("number"))
             sig = ET.tostring(child)
             if child.tag in ("divisions", "staves", "part-symbol", "key", "time", "clef"):
-                if state.get(key) == sig:
+                # what _carry_state put there is the same also where only the reader's
+                # comment on it (how sure it was of a clef) differs
+                if state.get(key) == sig or (key in state and any(child is c for c in carried)
+                                             and _no_comment(state[key]) == _no_comment(sig)):
                     el.remove(child)
                 else:
                     state[key] = sig
@@ -859,6 +867,43 @@ def _spec_ok(spec, nparts):
     return True
 
 
+def _carry_state(part, lo, bar):
+    """A system cut out of the middle of a file: its first bar gets the divisions,
+    clef, key and time that were in force there and that it does not set itself. The
+    bars above it may not be in the score (another piece on the page, in another key
+    and time) or not in this part (a staff that joins at a later system). What only
+    repeats the state of the part is dropped again by _drop_repeated."""
+    order = ("divisions", "key", "time", "staves", "part-symbol", "clef")
+    own = {(c.tag, c.get("number")) for el in bar.lead if el.tag == "attributes" for c in el}
+    missing = [copy.deepcopy(c) for key, c in sorted(
+        _state_before(part, lo).items(), key=lambda kv: (order.index(kv[0][0]), kv[0][1] or ""))
+        if key not in own]
+    if not missing:
+        return
+    first = next((el for el in bar.lead if el.tag == "attributes"), None)
+    if first is None:
+        first = ET.Element("attributes")
+        bar.lead.insert(sum(1 for el in bar.lead if el.tag == "print"), first)
+    first[:] = sorted(missing + list(first), key=lambda c: order.index(c.tag)
+                      if c.tag in order else len(order))
+    bar.carried = getattr(bar, "carried", []) + missing
+
+
+def _marked_systems(block, n):
+    """Bars per system after the system breaks a file marks itself (<print
+    new-system>), or None where its parts differ in length or it marks another number
+    of systems than n."""
+    total = len(block[0].bars)
+    if any(len(part.bars) != total for part in block):
+        return None
+    starts = sorted({0} | {b for part in block for b, bar in enumerate(part.bars)
+                           if any(el.tag == "print" and el.get("new-system") == "yes"
+                                  for el in bar.lead)})
+    if len(starts) != n:
+        return None
+    return [hi - lo for lo, hi in zip(starts, starts[1:] + [total])]
+
+
 def _by_staves(sections, lay, spec, lead=False, trail=False):
     """The sections of a page regrouped after the job's "staves" for that page (a list
     of systems, each the part of every staff top to bottom, None for a staff that is
@@ -874,9 +919,9 @@ def _by_staves(sections, lay, spec, lead=False, trail=False):
     for i, sec in enumerate(lay.sections):
         for si in sec["systems"]:
             n = len(lay.systems[si]["staffs"])
-            if n != len(blocks[i]):
+            if n > len(blocks[i]):
                 return None
-            flat.append((i, n))
+            flat.append((i, n))         # n smaller: a one-staff system in a file of two-staff ones
 
     def runs_from(k):
         runs = []
@@ -903,19 +948,39 @@ def _by_staves(sections, lay, spec, lead=False, trail=False):
         if len(members) == 1:
             whole.setdefault(flat[members[0]][0], []).append(t)
     whole = {i: ts for i, ts in whole.items()
-             if len(ts) == systems_of[i] and all(spec[t] == spec[ts[0]] for t in ts)}
+             if len(ts) == systems_of[i] and all(spec[t] == spec[ts[0]] for t in ts)
+             and all(n == len(blocks[i]) for j, n in flat if j == i)}
 
     def cut(k):
         """The staffs of one system out of a file that holds several, by the barlines."""
         i = flat[k][0]
         mine = [j for j in range(len(flat)) if flat[j][0] == i]
         if len(mine) == 1:
-            return blocks[i]
+            return blocks[i] if flat[k][1] == len(blocks[i]) else None
         counts = [lay.bars_in(lay.sections[i]["systems"][n]) for n in range(len(mine))]
         if any(len(part.bars) != sum(counts) for part in blocks[i]):
-            return None
+            counts = _marked_systems(blocks[i], len(mine))     # a barline too many or too few
+            if counts is None:
+                return None
         lo = sum(counts[:mine.index(k)])
-        return [Part(part.bars[lo:lo + counts[mine.index(k)]]) for part in blocks[i]]
+        hi, n = lo + counts[mine.index(k)], flat[k][1]
+        # a system of fewer staffs than the file has parts (a solo line above a choir
+        # setting, the piano alone in a vocal score): it is the n neighbouring parts
+        # that have its notes; all others must be empty there
+        sounding = [any(e.note and e.midi is not None for bar in part.bars[lo:hi] for e in bar.evs)
+                    for part in blocks[i]]
+        first = [a for a in range(len(sounding) - n + 1)
+                 if not any(sounding[:a]) and not any(sounding[a + n:])]
+        if not first:
+            return None
+        top = max(first, key=lambda a: (sum(sounding[a:a + n]), -a))
+        cut_parts = []
+        for part in blocks[i][top:top + n]:
+            bars = part.bars[lo:hi]
+            if lo and bars:
+                _carry_state(part, lo, bars[0])
+            cut_parts.append(Part(bars))
+        return cut_parts
     groups, done = [], set()
     for members, t in runs:
         i = flat[members[0]][0]

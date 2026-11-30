@@ -11,7 +11,10 @@
                                                  --staves names the LilyPond variables per
                                                  staff (top to bottom), upper voice first
   omrpipe work ACTION WORK.json NAME NAME ...    a whole work from a manifest: pages, propose,
-                                                 job, bars, truth, score, rows (see omrpipe/work.py)
+                                                 job, bars, truth, lytruth, score, rows (see
+                                                 omrpipe/work.py)
+  omrpipe lynotes FILE.ly                        the notes of a LilyPond file bar by bar, read
+                                                 by LilyPond itself
 """
 import argparse
 import json
@@ -33,6 +36,9 @@ def main(argv=None):
     p.add_argument("src")
     p.add_argument("dst")
     p.add_argument("--max-pixels", type=int, default=None)
+    p.add_argument("--turn", help="auto, or degrees counterclockwise (0, 90, 180, 270); "
+                                  "default: only what EXIF says")
+    p.add_argument("--turn-lang", default="eng", help="Tesseract language(s) for --turn auto")
     p = sub.add_parser("text", help="read the text around the staffs of a page")
     p.add_argument("png")
     p.add_argument("--lang", default="deu")
@@ -50,13 +56,17 @@ def main(argv=None):
     p.add_argument("--staves", required=True,
                    help='LilyPond variables per staff, e.g. "SVoice,AVoice;TVoice,BVoice"')
     p = sub.add_parser("work", help="a whole work from a manifest (see omrpipe/work.py)")
-    p.add_argument("action", choices=("pages", "propose", "job", "bars", "truth", "score", "rows"))
+    p.add_argument("action", choices=("pages", "propose", "job", "bars", "truth", "lytruth", "score",
+                                     "rows"))
     p.add_argument("manifest")
-    p.add_argument("names", nargs="+", help="SOURCE MOVEMENT; for truth: MOVEMENT SOURCE SOURCE")
+    p.add_argument("names", nargs="+", help="SOURCE MOVEMENT; for truth: MOVEMENT SOURCE SOURCE; "
+                                          "for lytruth: MOVEMENT")
     p.add_argument("--truth", help="truth file (default: truth/mNN.json next to the manifest)")
     p.add_argument("--out", help="truth: the file to write")
     p.add_argument("--also", help="truth: a third source that settles a bar the two differ in")
     p.add_argument("--parts", help="only these parts, e.g. S,A,T,B")
+    p = sub.add_parser("lynotes", help="the notes of a LilyPond file bar by bar")
+    p.add_argument("file")
     p = sub.add_parser("risk", help="the risk model of the review list (see omrpipe/risk.py)")
     p.add_argument("action", choices=("fit", "test", "show"))
     p.add_argument("files", nargs="*", help="rows files; for show: a model file")
@@ -64,7 +74,7 @@ def main(argv=None):
     a = ap.parse_args(argv)
     if a.cmd == "ingest":
         from . import ingest
-        return ingest.main(a.src, a.dst, a.max_pixels or ingest.MAX_PIXELS)
+        return ingest.main(a.src, a.dst, a.max_pixels or ingest.MAX_PIXELS, a.turn, a.turn_lang)
     if a.cmd == "text":
         from . import text
         return text.main(a.png, a.lang, a.ink_mask)
@@ -77,6 +87,9 @@ def main(argv=None):
     if a.cmd == "work":
         from . import work
         return work.main(a)
+    if a.cmd == "lynotes":
+        from . import lynotes
+        return lynotes.main(a.file)
     if a.cmd == "risk":
         from . import risk
         return risk.main(a)
