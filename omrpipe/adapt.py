@@ -56,7 +56,7 @@ task; measured 1 Dec 2026 on 16 Zen 2 threads (bmw1): the label pass (a detector
 every page, a free and a constrained reading of every staff) 401 s wall / 1.5 core-hours
 for Ricordi (41 pages) and 1,824 s / 6.9 core-hours for the Requiem (127 pages, 9 staffs
 a page); training 927 s / 2.9 core-hours; reading every movement again 145 s / 0.5
-core-hours (maps cached); the style 7 s. adapt/run/cost.json has what each run took (it
+core-hours for Ricordi, 3,564 s / 15 core-hours for the Requiem (maps cached); the style 7 s. adapt/run/cost.json has what each run took (it
 is the one file with times; everything else is the same bytes on a rerun: two runs on
 bmw1 gave the same model, readings, reviews and work-bars). Without a truth nothing here
 is calibrated: the marks are the risk model's, the adaptation only changes the reader's
