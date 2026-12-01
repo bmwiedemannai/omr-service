@@ -218,6 +218,8 @@ class Takes(Assemble):
 
     def test_the_take_the_reader_doubts_less_wins_a_bar_and_the_bar_is_listed(self):
         sure = "<!-- check: pr=0.99 pp=0.99 head=own off=0 -->"
+        # a source whose bars are often wrong (bench photos): homr's doubt alone marks a bar
+        # there; with the default base (risk model of 1 Dec 2026) it would need the reader
         unsure = "<!-- check: pr=0.99 pp=0.40 head=shared off=2 -->"
         q = lambda step, check: note(step, 4, 2, 1, 1, pos=(10, 10)).replace("</note>", check + "</note>")
         first = parts(single([q("G", sure) + q("A", sure), q("B", unsure) + q("C", sure)]))
@@ -337,7 +339,7 @@ class Takes(Assemble):
             with open(os.path.join(self.tmp.name, "page/p001-t1.musicxml"), "w", encoding="utf-8") as f:
                 f.write(text)
             with open(os.path.join(self.tmp.name, "job.json"), "w", encoding="utf-8") as f:
-                json.dump({"title": "", "layout": "asis", "part_names": [], "pages": [{"page": 1, "takes": [
+                json.dump({"title": "", "layout": "asis", "risk_source": "bench/synth", "part_names": [], "pages": [{"page": 1, "takes": [
                     {"take": 1, "image": "page/p001-t1.png", "reading": "page/p001-t1.musicxml"}]}]}, f)
             assemble.main(self.tmp.name)
             review.review(self.tmp.name)

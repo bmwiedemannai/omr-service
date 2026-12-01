@@ -282,12 +282,16 @@ marked.
   (`reader.agrees`, `reader.differs`, `reader.fill_bad`, from `omrpipe reader`).
   Fit again with `omrpipe risk fit ROWS...`, look at it with `omrpipe risk show`.
 - How well it carries over (`omrpipe risk test ROWS...`, every source left out in turn):
-  with 10 % of the right bars marked, 892 of 1,853 wrong bars are found (48.1 %, mean
-  AUC 0.860; without the reader's signs 45.4 %, 0.816); Sibley 84 % (53 % without),
-  Ricordi 62 %, the hand-copied score 39 %.
-- Bench (58 wrong, 368 right staff-bars): with reader results 53 wrong marked, 38 right
-  marked, 5 wrong left (the model before: 45, 33, 13). A job without `omrpipe reader`
-  gets 45, 38, 13: the checker's signs weigh less than before, so run the reader.
+  with 10 % of the right bars marked, 905 of 1,853 wrong bars are found (48.8 %, mean
+  AUC 0.878; refit of 1 Dec 2026 on reader v4 / detector v9gen2 signs; the v3-era fit
+  48.1 %, 0.860; without the reader's signs 45.4 %, 0.816); Sibley 89 %, Ricordi 84 %,
+  the hand-copied score 39 %.
+- Bench (58 wrong, 368 right staff-bars): with reader v4 results 53 wrong marked, 40
+  right marked, 5 wrong left (the v3-era weights with v4: 51, 34, 7). A job without
+  `omrpipe reader` gets 44, 22, 14, so run the reader. At 0.1 with the estimated base:
+  Ricordi (7 movements) 70 / 82 / 11 of 81 wrong, BWV held-out 113 / 51 / 3 of 116.
+  The default base for a source the model does not know is 0.71 % (was 1.43 %): there
+  homr's doubt alone rarely marks a bar; the reader's disagreement does.
 - A job of a work says its source (`risk_source` in job.json, written by `omrpipe work
   job` as the work's `"work": {"name": ...}` and the source, e.g. `gloria-d/ricordi`;
   without a name the directory of work.json is used, so a copy elsewhere needs the name)

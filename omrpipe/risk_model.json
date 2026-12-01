@@ -1,121 +1,121 @@
 {
- "default_base": -4.2312,
+ "default_base": -4.9366,
  "l2": 1.0,
  "sources": {
   "bench/aennchen": {
    "bars": 48,
-   "base": -5.2612,
+   "base": -6.5285,
    "wrong": 1
   },
   "bench/bwv248-nba-score": {
    "bars": 120,
-   "base": -4.2312,
+   "base": -4.9366,
    "wrong": 5
   },
   "bench/bwv66": {
    "bars": 160,
-   "base": -10.0135,
+   "base": -10.3421,
    "wrong": 0
   },
   "bench/synth": {
    "bars": 58,
-   "base": -1.6847,
+   "base": -1.9693,
    "wrong": 28
   },
   "bwv248/bga": {
    "bars": 7589,
-   "base": -2.6431,
+   "base": -2.7349,
    "wrong": 673
   },
   "bwv248/bga2": {
    "bars": 803,
-   "base": -1.8585,
+   "base": -3.1386,
    "wrong": 86
   },
   "bwv248/nba": {
    "bars": 7735,
-   "base": -2.9254,
+   "base": -2.9877,
    "wrong": 489
   },
   "bwv248/prod": {
    "bars": 204,
-   "base": -5.0499,
+   "base": -5.078,
    "wrong": 6
   },
   "bwv248/rosler": {
    "bars": 592,
-   "base": -4.5857,
+   "base": -5.2575,
    "wrong": 1
   },
   "bwv248/sibley": {
    "bars": 674,
-   "base": -2.8699,
+   "base": -4.0051,
    "wrong": 38
   },
   "gloria-d/kantorei": {
    "bars": 228,
-   "base": -6.1579,
+   "base": -7.3441,
    "wrong": 1
   },
   "gloria-d/ly": {
    "bars": 288,
-   "base": -10.5111,
+   "base": -11.3953,
    "wrong": 0
   },
   "gloria-d/ricordi": {
    "bars": 1312,
-   "base": -3.9784,
+   "base": -4.7886,
    "wrong": 72
   },
   "gloria-d/westermann": {
    "bars": 843,
-   "base": -2.4474,
+   "base": -3.8959,
    "wrong": 427
   },
   "taize/photos": {
-   "bars": 379,
-   "base": -5.0488,
+   "bars": 375,
+   "base": -5.8508,
    "wrong": 31
   }
  },
  "version": 1,
  "weights": {
-  "asm.shared": -0.459,
-  "bar.empty": -0.164,
-  "bar.fill": 0.7627,
-  "det.carried_acc": 0.2193,
-  "det.missed_note": 0.1805,
-  "det.missing_acc": 2.0087,
-  "det.phantom_note": 1.011,
-  "det.pitch_clef": 3.279,
-  "det.pitch_odd": 0.9437,
-  "det.pitch_step": -0.5781,
-  "det.rhythm": 0.9869,
-  "det.tie": 0.6811,
-  "det.unread_acc": 1.2605,
-  "det.why.acc_amb": -0.2042,
-  "det.why.beam_amb": 0.2356,
-  "det.why.dot_amb": 0.304,
-  "det.why.dur_unread": 1.5226,
-  "det.why.flag_amb": 0.2647,
-  "det.why.head_lowconf": 0.0282,
-  "det.why.head_merged": 0.196,
-  "det.why.hollow_amb": -0.2125,
-  "det.why.ledger_missing": 2.3246,
-  "det.why.pos_amb": 0.2301,
-  "det.why.stem_virtual": 0.5519,
-  "det.why.tie_amb": 0.1292,
-  "homr.head": 0.8619,
-  "homr.off": 0.0069,
-  "homr.pp": 0.9017,
-  "homr.pp_n": 0.4469,
-  "homr.pr": 2.6291,
-  "layout.disputed": 1.1114,
-  "reader.agrees": -2.2772,
-  "reader.differs": 1.3948,
-  "reader.fill_bad": -0.6362,
-  "second.agrees": -1.0482,
-  "second.differs": -0.0089,
-  "takes.differ": 0.389
+  "asm.shared": -0.548,
+  "bar.empty": 1.0893,
+  "bar.fill": 0.6282,
+  "det.carried_acc": 0.2638,
+  "det.missed_note": 0.1689,
+  "det.missing_acc": 1.9032,
+  "det.phantom_note": 0.9976,
+  "det.pitch_clef": 3.3,
+  "det.pitch_odd": 1.0381,
+  "det.pitch_step": -0.5882,
+  "det.rhythm": 0.9943,
+  "det.tie": 0.7755,
+  "det.unread_acc": 1.2846,
+  "det.why.acc_amb": -0.198,
+  "det.why.beam_amb": 0.1886,
+  "det.why.dot_amb": 0.3154,
+  "det.why.dur_unread": 1.4252,
+  "det.why.flag_amb": 0.1736,
+  "det.why.head_lowconf": 0.0261,
+  "det.why.head_merged": 0.2064,
+  "det.why.hollow_amb": -0.0191,
+  "det.why.ledger_missing": 2.4861,
+  "det.why.pos_amb": 0.2646,
+  "det.why.stem_virtual": 0.5375,
+  "det.why.tie_amb": 0.4157,
+  "homr.head": 0.8896,
+  "homr.off": 0.0867,
+  "homr.pp": 0.7775,
+  "homr.pp_n": 0.2769,
+  "homr.pr": 2.8145,
+  "layout.disputed": 0.6972,
+  "reader.agrees": -1.7924,
+  "reader.differs": 2.714,
+  "reader.fill_bad": -0.5963,
+  "second.agrees": -0.8651,
+  "second.differs": -0.0099,
+  "takes.differ": 1.2241
  }
 }
