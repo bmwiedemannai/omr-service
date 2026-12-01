@@ -297,12 +297,16 @@ marked.
   count of wrong bars among them is 0 to 5 by chance); a source with a truth or a second
   source is needed.
 - The map reader (`omrpipe reader --job DIR`, after assemble; partitur's
-  `e11c_jobread.py`, detector v7old + reader, about 25 core-s per page on 4 threads, most
+  `e11c_jobread.py`, detector v9gen2 + reader, about 25 core-s per page on 4 threads, most
   of it the detector) writes `out/reader.json`: per bar whether it reads the same notes.
   Detector v7old (v5 + phone + old-print crops) instead of v5 since 30 Nov 2026: on the
   Ricordi scan (7 movements, 81 wrong choir bars) 66 wrong marked, 69 right marked, 15
-  left (v5: 64, 145, 17); bench 53 / 37 / 5 (v5: 53 / 38 / 5); BWV held-out a tie. Phone
-  photos name `unet_det_N_v6photo.pt` as `detector` in their work manifest.
+  left (v5: 64, 145, 17); bench 53 / 37 / 5 (v5: 53 / 38 / 5); BWV held-out a tie.
+  Since 1 Dec 2026 one general detector, v9gen2 (every training crop its own style:
+  modern, old-print, Requiem-like hollow heads, phone), for scans and photos alike: bench
+  53 / 37 / 5 unchanged, Ricordi m. 1/2/12 reader right 591/676 (v7old 588/666), Requiem
+  hollow heads found 119 of 160 (v7old 33), Taizé photos within noise of v6photo. A
+  manifest `detector` still overrides it.
   It is a stage of every job: the service's stage "reader" (engine `e11-reader`, local
   or on the farm, music-farm `engines/e11-reader.conf`) and `omrpipe work run`, which
   runs assemble, the checker, the reader and review on a job of a work with the
