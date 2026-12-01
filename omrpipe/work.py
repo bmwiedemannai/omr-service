@@ -31,7 +31,7 @@ reader gets wrong most easily on a full score: which staff is which part.
        "files": ["a.jpg", "b.jpg"],              instead of "file": page images (photos);
                                                  "pages" then counts in this list
        "reader_model": "synth/e11c/...reader.pt",  the map reader's models for this
-       "detector": "synth/model/unet_det_N_v6photo.pt",  source (default reader v3,
+       "detector": "synth/model/unet_det_N_v6photo.pt",  source (default reader v4,
                                                  detector v9gen2; relative to E11C_WORK)
        "movements": {"1": {
            "pages": [1, 14],                     first and last PDF page

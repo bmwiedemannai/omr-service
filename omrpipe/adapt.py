@@ -20,7 +20,7 @@ ones named:
    (music-farm, CPU, THREADS threads; local where the service configuration says so),
    on the source directory work/SOURCE: labels from the chosen bars (detector maps of
    every page, constrained decoding of every staff), STEPS steps from the job's reader
-   (default reader v3), then the reader again on every movement with the adapted model
+   (default reader v4), then the reader again on every movement with the adapted model
    and the job's own reader arguments, and the style of the print (e11c_adapt_style.py:
    staff space, line/stem/beam thickness, head sizes, hollow-head slit and outlines,
    ink). Deterministic: one process, fixed threads, seeded batches, servers of one CPU

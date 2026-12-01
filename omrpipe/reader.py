@@ -20,7 +20,7 @@ wrong are marked by disagreement, 74 of 1,145 right ones; with the reading's key
 
 Models: job.json "reader_model" and "detector" (written by `omrpipe work job` from the
 source of the work manifest, e.g. the photo detector for phone photos), paths absolute
-or relative to the models' work directory (E11C_WORK); default the script's (reader v3,
+or relative to the models' work directory (E11C_WORK); default the script's (reader v4,
 detector v9gen2, one general detector for scans and photos). --model / --det override them.
 
 The service runs the same command as its stage "reader" (engine e11-reader, local or on

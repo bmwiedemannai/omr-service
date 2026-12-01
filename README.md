@@ -307,6 +307,10 @@ marked.
   53 / 37 / 5 unchanged, Ricordi m. 1/2/12 reader right 591/676 (v7old 588/666), Requiem
   hollow heads found 119 of 160 (v7old 33), Taizé photos within noise of v6photo. A
   manifest `detector` still overrides it.
+  Reader v4 by default since 1 Dec 2026 (v3 fine-tuned on v9gen2 maps with real BWV,
+  Gloria and Requiem bars): BWV held-out reader right 1172/1260 (v3 1162/1261), Taizé
+  photos 256/355 (v3 214), Requiem bars filling the metre 56.7 % (v3 51.4 %); bench
+  51 / 34 / 7 (v3 53 / 37 / 5: one synthetic photo bar, counted in two cases).
   It is a stage of every job: the service's stage "reader" (engine `e11-reader`, local
   or on the farm, music-farm `engines/e11-reader.conf`) and `omrpipe work run`, which
   runs assemble, the checker, the reader and review on a job of a work with the
@@ -336,7 +340,7 @@ marked.
   least 100, at most 300 trained on), then partitur's `e11c_adapt.py plan` as one task
   of the engine `e11-adapt` (music-farm `engines/e11-adapt.conf`, 16 threads; the
   service configuration needs an `[engine e11-adapt]` section, without one the step is
-  skipped and says so): labels, 300 steps from reader v3, the reader again on every
+  skipped and says so): labels, 300 steps from reader v4, the reader again on every
   movement, the print's style (`adapt/run/style.json`). Each movement then gets the
   adapted word in `out/reader.json` (`out/reader.base.json` keeps the word before),
   review and `work bars` again; `adapt/adapt.json` has the gold counts, the guard, the
