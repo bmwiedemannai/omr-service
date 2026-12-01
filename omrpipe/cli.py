@@ -12,7 +12,7 @@
                                                  --staves names the LilyPond variables per
                                                  staff (top to bottom), upper voice first
   omrpipe work ACTION WORK.json NAME NAME ...    a whole work from a manifest: pages, propose,
-                                                 job, prefix, read, bars, truth, lytruth, score, rows (see
+                                                 job, prefix, read, run, adapt, bars, truth, lytruth, score, rows (see
                                                  omrpipe/work.py)
   omrpipe lynotes FILE.ly                        the notes of a LilyPond file bar by bar, read
                                                  by LilyPond itself
@@ -64,8 +64,8 @@ def main(argv=None):
     p.add_argument("--staves", required=True,
                    help='LilyPond variables per staff, e.g. "SVoice,AVoice;TVoice,BVoice"')
     p = sub.add_parser("work", help="a whole work from a manifest (see omrpipe/work.py)")
-    p.add_argument("action", choices=("pages", "propose", "job", "prefix", "read", "run", "bars", "truth", "lytruth",
-                                     "score", "rows"))
+    p.add_argument("action", choices=("pages", "propose", "job", "prefix", "read", "run", "adapt", "bars",
+                                     "truth", "lytruth", "score", "rows"))
     p.add_argument("manifest")
     p.add_argument("names", nargs="+", help="SOURCE MOVEMENT; for truth: MOVEMENT SOURCE SOURCE; "
                                           "for lytruth: MOVEMENT")
@@ -73,6 +73,8 @@ def main(argv=None):
     p.add_argument("--out", help="truth: the file to write")
     p.add_argument("--also", help="truth: a third source that settles a bar the two differ in")
     p.add_argument("--parts", help="only these parts, e.g. S,A,T,B")
+    p.add_argument("--no-adapt", action="store_true",
+                   help="run: no per-document adaptation of the map reader afterwards")
     p = sub.add_parser("lynotes", help="the notes of a LilyPond file bar by bar")
     p.add_argument("file")
     p = sub.add_parser("risk", help="the risk model of the review list (see omrpipe/risk.py)")

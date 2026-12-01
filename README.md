@@ -325,6 +325,32 @@ marked.
   it, where the estimate was measured to be far off). A job of a work carries the
   movement's key for the reader (job.json `key`): with the reading's key the reader
   copies a misread key signature.
+- Per-document adaptation (E15, `omrpipe work adapt WORK.json SOURCE`, and at the end
+  of `omrpipe work run WORK.json SOURCE MOVEMENT... | all` unless `--no-adapt`; see
+  `omrpipe/adapt.py`): gold bars chosen without a truth (homr and the map reader agree,
+  no checker flag but `e11.unsure`, no `attr.clef_differs`, notes fill the metre; at
+  least 100, at most 300 trained on), then partitur's `e11c_adapt.py plan` as one task
+  of the engine `e11-adapt` (music-farm `engines/e11-adapt.conf`, 16 threads; the
+  service configuration needs an `[engine e11-adapt]` section, without one the step is
+  skipped and says so): labels, 300 steps from reader v3, the reader again on every
+  movement, the print's style (`adapt/run/style.json`). Each movement then gets the
+  adapted word in `out/reader.json` (`out/reader.base.json` keeps the word before),
+  review and `work bars` again; `adapt/adapt.json` has the gold counts, the guard, the
+  marked share before and after and the newly agreed bars. The guard rejects the
+  adapted reader for the source when it turns checker-flagged disagreements into
+  agreement more often than unflagged ones beyond chance (a sign of copying homr).
+  Ricordi, 7 movements (choir truth, 81 wrong bars): wrong marked 66 → 67, right marked
+  69 → 56, wrong left 15 → 14; by the reader rule homr-right marked 101 → 76 of ~1,000,
+  wrong among agreed 12 / 905 → 11 / 938. Bench 53 / 37 / 5
+  unchanged (one page per job: no source to adapt to). The Requiem (296 gold bars by
+  the rule, but only 97 could be labelled: on the 1-bit print 381 of 990 staff strips
+  fail the strip check) and the Taizé photos (91 labelled on two-voice staves) stay
+  below 100 and are not adapted; the Requiem's review says "hard print: 68 % of bars
+  marked". Cost per source on 16 Zen 2 threads: labels 401 s wall (Ricordi, 41 pages)
+  to 1,824 s (Requiem, 127 pages, 7 core-hours), training 927 s (2.9 core-hours),
+  reading again 145 s; bmw1 twice gave the same model, readings and reviews.
+  Every review summary has `marked_share` (marked bars with notes, 95 % interval); above
+  30 % (and from 30 bars on) it says "hard print: X % of bars marked".
 - On the bench (cases the model was fitted on): 46 of 56 wrong staff-bars marked and 32
   of 370 right ones (before: 53 and 78 with "any sign"); in the order of the list the
   same or more wrong bars come first (found with 10 % / 21 % of the right bars marked:

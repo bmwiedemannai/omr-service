@@ -21,6 +21,7 @@ from collections import Counter, defaultdict
 
 from . import VERSION, musicxml
 from . import risk as risk_model
+from .adapt import hard_print
 
 PIECE = re.compile(r"piece-\d+\.(musicxml|ly|pdf)")
 QUIET = ("vote.unverified", "vote.single_reading", "e11.unsure", "vote.two_readers_agree")     # no crop for these alone
@@ -429,6 +430,13 @@ def review(job_dir):
     crops = _crops(job_dir, job, items)
     nbars = max((r["bar"] for r in bars["bars"]), default=0)
     unverified = sum(1 for i in items if any(r["code"] == "vote.unverified" for r in i["reasons"]))
+    # hard print: the share of the bars with notes that are marked (omrpipe/adapt.py
+    # HARD_PRINT, 0.30: Ricordi's engraved vocal score 11-12 %, Taize phone photos 24 %, the
+    # Requiem's 1-bit scan 68 %): above it the review says so, with a 95 % interval
+    with_notes = {(r_["part"], r_["bar"]) for r_ in bars["bars"] if r_.get("shown", True) and r_.get("notes")}
+    marked_notes = {(int(i["part"][1:]), i["bar"]) for i in items if i["kind"] == "bar" and i.get("part")
+                    and i.get("bar") and (i["risk"] or 0) >= MARK_RISK} & with_notes
+    hard = hard_print(len(marked_notes), len(with_notes))
     summary = {
         "bars": nbars, "parts": names, "staff_bars": len(bars["bars"]),
         "to_check": len(items), "unverified": unverified,
@@ -454,7 +462,10 @@ def review(job_dir):
         "lyrics": {"lines": len(lyric_lines), "verses": len({l["verse"] for l in lyric_lines}),
                    "lines_listed": sum(1 for i in items if i["kind"] == "lyric_line"),
                    "checked": "read once by one text reader, not cross-checked"},
-        "sentence": (f"{nbars} bars in {len(names)} part(s); "
+        "marked_share": hard,
+        "sentence": ((hard["sentence"] + f" (95 % interval {100 * hard['ci95'][0]:.0f}-"
+                      f"{100 * hard['ci95'][1]:.0f} %); " if hard["hard_print"] else "")
+                     + f"{nbars} bars in {len(names)} part(s); "
                      + (f"the detector compared {looked} part-bars with the page and disagrees in "
                         f"{flagged}; " if check else "")
                      + (f"a second reader has the same notes in {confirmed} part-bars; " if confirmed

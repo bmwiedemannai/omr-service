@@ -5,7 +5,12 @@ usage: omrpipe work pages    WORK.json SOURCE MOVEMENT   the PDF pages -> JOB/in
        omrpipe work job      WORK.json SOURCE MOVEMENT   write JOB/job.json for assemble
        omrpipe work prefix   WORK.json SOURCE MOVEMENT   JOB/page/pNNN-t1.prefix.json for the reader
        omrpipe work read     WORK.json SOURCE MOVEMENT   homr-svc on the farm over JOB/page, with them
-       omrpipe work run      WORK.json SOURCE MOVEMENT   job, assemble, checker, map reader, review, bars
+       omrpipe work run      WORK.json SOURCE MOVEMENT [MOVEMENT ...] | all
+                                                 job, assemble, checker, map reader, review, bars;
+                                                 then `adapt` over the source (--no-adapt: not)
+       omrpipe work adapt    WORK.json SOURCE [MOVEMENT ...]   the map reader fine-tuned on the
+                                                 source's own bars, read again, reviewed again
+                                                 (see omrpipe/adapt.py)
        omrpipe work bars     WORK.json SOURCE MOVEMENT   JOB/out/score.musicxml -> JOB/out/work-bars.json
        omrpipe work truth    WORK.json MOVEMENT SOURCE SOURCE [--also SOURCE] [--out FILE]
        omrpipe work lytruth  WORK.json MOVEMENT [--out FILE]  truth from a LilyPond file
@@ -609,7 +614,9 @@ def main(a):
         return truth(work, a.names[0], a.names[1], a.names[2], a.out, part_list, a.also)
     if a.action == "lytruth":
         return lytruth(work, a.names[0], a.out)
-    source, mvt = a.names[0], a.names[1]
+    source, mvt = a.names[0], (a.names[1] if len(a.names) > 1 else None)
+    if mvt is None and a.action != "adapt":
+        raise SystemExit(f"work {a.action}: SOURCE MOVEMENT")
     if a.action == "pages":
         return pages(work, source, mvt)
     if a.action == "propose":
@@ -621,7 +628,22 @@ def main(a):
     if a.action == "read":
         return read(work, source, mvt)
     if a.action == "run":
-        return run(work, source, mvt)
+        # SOURCE MOVEMENT [MOVEMENT ...] or SOURCE all; then the source's adaptation (E15,
+        # omrpipe/adapt.py) over all of its movements that have a reading, unless --no-adapt;
+        # an unchanged plan (same gold bars) reuses the trained model
+        mvts = a.names[1:]
+        if mvts == ["all"]:
+            mvts = sorted(work["sources"][source]["movements"], key=int)
+        rc = 0
+        for m in mvts:
+            rc |= run(work, source, m)
+        if not getattr(a, "no_adapt", False):
+            from . import adapt
+            rc |= adapt.adapt(work, source, manifest=a.manifest)
+        return rc
+    if a.action == "adapt":
+        from . import adapt
+        return adapt.adapt(work, source, a.names[1:] or None, manifest=a.manifest)
     if a.action == "bars":
         return bars(work, source, mvt)
     if a.action == "score":
