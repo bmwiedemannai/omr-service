@@ -1,6 +1,6 @@
 """variants: the variant stage -- doubtful systems read again from transformed images.
 
-usage: omrpipe variants plan --job DIR [--pre 0.02]
+usage: omrpipe variants plan --job DIR [--pre 0.02] [--min-marked N]
        omrpipe variants compare --job DIR
 
 On by default (service: [server] variant_stage, `omrpipe work run`; skipped, with the
@@ -29,6 +29,11 @@ not configured). Runs after the first review:
   them: the second review uses the packaged risk_model.variants.json (the R4TH stage model
   with the R6b fill signs added the offset way; [server] variant_risk_model overrides it);
   risk_model.json has no weights for them.
+
+Pages: --min-marked N (service: [server] variant_min_marked, default 5) reads again only
+pages where the first review marks N or more bars (risk >= MARK_RISK); pages with fewer
+keep their first-review risks (their bars get no variant words). `omrpipe work run` reads
+every page with a bar from PRE on (N = 0). Where no page qualifies the stage does not run.
 
 Deterministic: fixed variants, cv2.warpAffine on uint8, PNG without time chunks, sorted output.
 """
@@ -164,9 +169,10 @@ def blank(gray, keep, drop):
     return gray
 
 
-def selected(job_dir, pre):
+def selected(job_dir, pre, min_marked=0):
     """{page image (relative to the job): set of manifest bar ids} of the bars the first
-    review puts at or above pre."""
+    review puts at or above pre, on pages where it marks min_marked or more bars."""
+    from .risk import MARK_RISK
     out_dir = os.path.join(job_dir, "out")
     with open(os.path.join(out_dir, "review.json"), encoding="utf-8") as f:
         items = json.load(f)["items"]
@@ -174,10 +180,14 @@ def selected(job_dir, pre):
         job = json.load(f)
     image = {(p["page"], t["take"]): t["image"] for p in job["pages"] for t in p.get("takes", [])}
     want = defaultdict(set)
+    marked = Counter()
+    for i in items:
+        if i.get("kind") == "bar" and i.get("part") and (i.get("risk") or 0) >= MARK_RISK and i.get("bar"):
+            marked[image.get((i.get("page"), i.get("take", 1)))] += 1
     for i in items:
         if i.get("kind") == "bar" and i.get("part") and (i.get("risk") or 0) >= pre and i.get("bar"):
             img = image.get((i.get("page"), i.get("take", 1)))
-            if img:
+            if img and marked[img] >= min_marked:
                 want[img].add((int(str(i["part"]).lstrip("P")), int(i["bar"])))
     with open(os.path.join(out_dir, "manifest.json"), encoding="utf-8") as f:
         man = json.load(f)
@@ -194,10 +204,10 @@ def selected(job_dir, pre):
     return sel, man
 
 
-def plan(job_dir, pre=PRE):
+def plan(job_dir, pre=PRE, min_marked=0):
     import cv2
     cv2.setNumThreads(1)
-    sel, man = selected(job_dir, pre)
+    sel, man = selected(job_dir, pre, min_marked)
     var = os.path.join(job_dir, "var")
     shutil.rmtree(var, ignore_errors=True)
     os.makedirs(var)
@@ -258,7 +268,7 @@ def plan(job_dir, pre=PRE):
         d = os.path.join(var, "r-" + name)
         if rman[name]["pages"]:
             _dump(rman[name], os.path.join(d, "manifest.json"))
-    _dump({"version": 1, "pre": pre, "homr": [list(v) for v in HOMR], "reader": [list(v) for v in READER],
+    _dump({"version": 1, "pre": pre, **({"min_marked": min_marked} if min_marked else {}), "homr": [list(v) for v in HOMR], "reader": [list(v) for v in READER],
            "pages": pages}, os.path.join(var, "plan.json"))
     print(f"variants: {len(pages)} page(s), "
           f"{sum(p['kept'] for p in pages)} of {sum(p['systems'] for p in pages)} systems, "
@@ -415,7 +425,7 @@ def skip_reason(cfg):
     return None
 
 
-def run_stage(job_dir, cfg, stage, homr_options):
+def run_stage(job_dir, cfg, stage, homr_options, min_marked=0):
     """The stage after the first review, as the service and `omrpipe work run` run it:
     plan, homr on the variant images (with the page's --prefix file where `work read` wrote
     one), the map reader on each variant manifest, compare. stage(name, engine, args,
@@ -428,10 +438,15 @@ def run_stage(job_dir, cfg, stage, homr_options):
         return {"ran": False, "reason": f"{what} failed (" + "; ".join(sorted(err.values())) + ")"}
     # a runner skips a step whose files exist: the plan and the words follow this first review
     _remove(job_dir, "var/plan.json", "out/variants.json")
-    err = stage("variants", "omrpipe", ["variants", "plan", "--job", "{dir}", "--pre", str(cfg.variant_pre)],
+    err = stage("variants", "omrpipe", ["variants", "plan", "--job", "{dir}", "--pre", str(cfg.variant_pre)]
+                + (["--min-marked", str(min_marked)] if min_marked else []),
                 ["job.json"], ["var/plan.json"])
     if err:
         return failed("planning", err)
+    with open(os.path.join(job_dir, "var", "plan.json"), encoding="utf-8") as f:
+        if not json.load(f)["pages"]:
+            return {"ran": False, "nothing_to_do": True,
+                    "reason": f"no page with {min_marked} or more marked bars" if min_marked else "no doubtful bar"}
     items = homr_items(job_dir)
     groups = {True: [], False: []}
     for i in items:
@@ -479,9 +494,9 @@ def _remove(job_dir, *paths):
             pass
 
 
-def main(action, job_dir, pre=PRE):
+def main(action, job_dir, pre=PRE, min_marked=0):
     if action == "plan":
-        return plan(job_dir, pre)
+        return plan(job_dir, pre, min_marked)
     if action == "compare":
         return compare(job_dir)
     raise ValueError(action)

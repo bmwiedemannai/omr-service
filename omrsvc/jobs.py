@@ -491,6 +491,7 @@ class Pipeline:
 
     def _variants(self, spec):
         """The variant stage (on by default, [server] variant_stage; omrpipe/variants.py):
+        on pages where the first review marks variant_min_marked bars or more (default 5),
         the systems holding a bar from variant_pre on read again by homr and the map reader
         from transformed images, their words in out/variants.json, then review again with
         the re-scoring model (variant_risk_model, default the packaged one). Shown under
@@ -499,7 +500,11 @@ class Pipeline:
         if spec.get("variant_stage", {}).get("reason"):
             return
         res = map_variants.run_stage(self.dir, self.cfg,
-                                     lambda *a: self.stage(*a, stage_name="review"), HOMR_OPTIONS)
+                                     lambda *a: self.stage(*a, stage_name="review"), HOMR_OPTIONS,
+                                     min_marked=self.cfg.variant_min_marked)
+        if not res["ran"] and res.get("nothing_to_do"):
+            spec["variant_stage"] = res          # no page qualifies: the first review stands
+            return
         if not res["ran"]:
             spec["variant_stage"] = res
             spec["problems"] = self.problems = self.problems + [{

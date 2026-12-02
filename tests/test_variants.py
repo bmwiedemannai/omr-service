@@ -158,7 +158,7 @@ class Service(unittest.TestCase):
                 f.write("[server]\n[users]\nme = 0123456789abcdef0123\n")
             c = Config(p)
             self.assertTrue(c.variant_stage)
-            self.assertEqual((c.variant_pre, c.variant_risk_model), (0.02, ""))
+            self.assertEqual((c.variant_pre, c.variant_risk_model, c.variant_min_marked), (0.02, "", 5))
             with open(p, "w") as f:
                 f.write("[server]\nvariant_stage = no\nvariant_risk_model = /x/m.json\n[users]\nme = 0123456789abcdef0123\n")
             c = Config(p)
@@ -219,6 +219,37 @@ class Stage(Plan):
             self.assertEqual(calls[-1][0], "variants-read")
             self.assertEqual(read(os.path.join(d, "out", "review.json")), first)
             self.assertFalse(os.path.exists(os.path.join(d, "out", "variants.json")))
+
+    def test_pages_with_fewer_marked_bars_than_min_marked_are_not_read_again(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.job(d)            # bar 2 at risk 0.05: doubtful (>= pre) but not marked
+            variants.plan(d, 0.02, min_marked=1)
+            self.assertEqual(json.load(open(os.path.join(d, "var", "plan.json")))["pages"], [])
+            with open(os.path.join(d, "out", "review.json"), "w") as f:
+                json.dump({"items": [{"kind": "bar", "page": 1, "take": 1, "part": "P1", "bar": 2, "risk": 0.5},
+                                     {"kind": "bar", "page": 1, "take": 1, "part": "P1", "bar": 1, "risk": 0.05}]}, f)
+            variants.plan(d, 0.02, min_marked=1)
+            pl = json.load(open(os.path.join(d, "var", "plan.json")))
+            self.assertEqual((pl["min_marked"], pl["pages"][0]["kept"]), (1, 2))   # both bars >= pre
+            variants.plan(d, 0.02, min_marked=2)
+            self.assertEqual(json.load(open(os.path.join(d, "var", "plan.json")))["pages"], [])
+
+    def test_no_qualifying_page_the_stage_does_nothing(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.job(d)
+            first = read(os.path.join(d, "out", "review.json"))
+            calls = []
+
+            def stage(name, engine, args, items, creates):
+                calls.append((name, list(args)))
+                if name == "variants":
+                    variants.plan(d, 0.02, int(args[args.index("--min-marked") + 1]))
+                return {}
+            res = variants.run_stage(d, FakeCfg(), stage, ["--no-title"], min_marked=5)
+            self.assertEqual(res, {"ran": False, "nothing_to_do": True,
+                                   "reason": "no page with 5 or more marked bars"})
+            self.assertEqual([c[0] for c in calls], ["variants"])
+            self.assertEqual(read(os.path.join(d, "out", "review.json")), first)
 
 
 if __name__ == "__main__":

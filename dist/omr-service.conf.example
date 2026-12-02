@@ -28,6 +28,9 @@ source_url =
 # stage is skipped and the review summary says so.
 variant_stage = yes
 variant_pre = 0.02
+# only pages where the first review marks this many bars or more (web service only;
+# `omrpipe work run` reads every page with a doubtful bar)
+variant_min_marked = 5
 # variant_risk_model =
 
 [users]

@@ -53,6 +53,10 @@ class Config:
         # signs (variant_risk_model; default the packaged omrpipe/risk_model.variants.json)
         self.variant_stage = s.get("variant_stage", "yes").strip().lower() in ("yes", "on", "true", "1")
         self.variant_pre = float(s.get("variant_pre", "0.02"))
+        # the web service reads again only pages where the first review marks this many
+        # bars or more (the stage costs 240-990 core-s per page read again; log 2 Dec);
+        # `omrpipe work run` reads every page with a doubtful bar
+        self.variant_min_marked = int(s.get("variant_min_marked", "5"))
         self.variant_risk_model = os.path.abspath(os.path.expanduser(s.get("variant_risk_model", ""))) \
             if s.get("variant_risk_model") else ""
         # [users]: name = token; more of them, one per line, in the file users_file,

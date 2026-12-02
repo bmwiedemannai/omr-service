@@ -4,7 +4,7 @@
   omrpipe text PAGE.png [--lang deu]             lyrics, title and part names -> PAGE.text.json
   omrpipe assemble --job DIR                     page readings -> out/score.musicxml, out/bars.json
   omrpipe reader --job DIR [--model PATH]        the map reader's word per bar -> out/reader.json
-  omrpipe variants plan|compare --job DIR      the variant stage (off by default) -> var/, out/variants.json
+  omrpipe variants plan|compare --job DIR      the variant stage (on by default) -> var/, out/variants.json
   omrpipe review --job DIR                       out/review.json, out/provenance.json
   omrpipe pack --job DIR                         out/result.zip (byte-stable)
   omrpipe describe FILE.musicxml                 what an engine found (parts, bars, key, ...)
@@ -61,6 +61,8 @@ def main(argv=None):
     p.add_argument("action", choices=("plan", "compare"))
     p.add_argument("--job", required=True, help="the job directory")
     p.add_argument("--pre", type=float, default=None, help="plan: bars from this risk on (default variants.PRE)")
+    p.add_argument("--min-marked", type=int, default=0,
+                   help="plan: only pages where the first review marks this many bars or more")
     p = sub.add_parser("describe", help="what an engine found in a MusicXML file")
     p.add_argument("file")
     p = sub.add_parser("compare", help="compare a reading with a hand-made LilyPond file")
@@ -117,7 +119,7 @@ def main(argv=None):
         return getattr(review, a.cmd)(a.job)
     if a.cmd == "variants":
         from . import variants
-        return variants.main(a.action, a.job, variants.PRE if a.pre is None else a.pre)
+        return variants.main(a.action, a.job, variants.PRE if a.pre is None else a.pre, a.min_marked)
     if a.cmd == "reader":
         from . import reader
         return reader.main(a.job, a.model, a.threads, a.cache, a.key, a.det)
