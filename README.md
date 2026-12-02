@@ -301,9 +301,11 @@ marked.
 - The variant stage (on by default, `omrpipe/variants.py`; service `[server]
   variant_stage`, and `omrpipe work run`) reads the systems holding a bar from risk 0.02
   on again (homr on 4, the map reader on 2 transformed images) and reviews again with
-  `omrpipe/risk_model.variants.json` (the R4TH stage model with the two fill weights
-  fitted the same offset way). With it: Ricordi 75 / 54 / 5 (11.9 % of bars marked, was
-  14.0 %), bench 56 / 40 / 2, BWV held-out (simulated from page variants) 114 / 57 / 2.
+  `omrpipe/risk_model.variants.json` (the R4TH stage model's weights, the two fill
+  weights and the source bases fitted the same offset way, the Taizé photo rows with
+  their own stage words: without them the stage marked 51 % of the Taizé bars instead
+  of 23 %). With it: Ricordi 74 / 50 / 6 (11.4 % of bars marked, was 14.0 %), bench
+  56 / 40 / 2, BWV held-out (simulated from page variants) 114 / 57 / 2; Taizé 23.3 %.
   Cost about 350-410 core-s per page on a loaded farm box. Without the engines homr and
   e11-reader the stage is skipped; job.json and the review summary (`variant_stage`)
   say why, and the first review stands.

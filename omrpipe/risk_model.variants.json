@@ -1,10 +1,10 @@
 {
- "default_base": -4.6725,
+ "default_base": -4.7324,
  "l2": 1.0,
  "sources": {
   "bench/aennchen": {
    "bars": 48,
-   "base": -7.03,
+   "base": -7.0423,
    "wrong": 1
   },
   "bench/bwv248-nba-score": {
@@ -19,12 +19,12 @@
   },
   "bench/synth": {
    "bars": 58,
-   "base": -2.9572,
+   "base": -2.9677,
    "wrong": 28
   },
   "bwv248/bga": {
    "bars": 7589,
-   "base": -2.8085,
+   "base": -2.8088,
    "wrong": 673
   },
   "bwv248/bga2": {
@@ -34,12 +34,12 @@
   },
   "bwv248/nba": {
    "bars": 7735,
-   "base": -3.0793,
+   "base": -3.0794,
    "wrong": 489
   },
   "bwv248/prod": {
    "bars": 204,
-   "base": -5.1763,
+   "base": -5.1805,
    "wrong": 6
   },
   "bwv248/rosler": {
@@ -64,17 +64,17 @@
   },
   "gloria-d/ricordi": {
    "bars": 1312,
-   "base": -4.7297,
+   "base": -4.7324,
    "wrong": 71
   },
   "gloria-d/westermann": {
    "bars": 843,
-   "base": -1.5478,
+   "base": -1.5482,
    "wrong": 427
   },
   "taize/photos": {
    "bars": 379,
-   "base": -4.3251,
+   "base": -6.3667,
    "wrong": 31
   }
  },
@@ -105,8 +105,8 @@
   "det.why.pos_amb": 0.2931,
   "det.why.stem_virtual": 0.6355,
   "det.why.tie_amb": 0.4373,
-  "fill.fermata_short": 1.1113,
-  "fill.long_short": 1.5259,
+  "fill.fermata_short": 1.112,
+  "fill.long_short": 1.5718,
   "homr.head": 0.792,
   "homr.off": 0.0026,
   "homr.pp": 0.664,
