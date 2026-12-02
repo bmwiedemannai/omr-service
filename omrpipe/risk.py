@@ -389,6 +389,7 @@ def features(notes, verdicts, fill_bad, row=None):
         f["asm.shared"] = 1.0
     f.update(variant_features(row.get("variants")))   # the variant stage, where it ran
     f.update(row.get("shape") or {})   # shape_signs (R6b), where the caller computed them
+    f.update(row.get("ink") or {})     # the pixel ledger (E11d, ledger_ink.load_ink), where it ran
     reader = row.get("reader")         # the map reader (E11c) on the same staff, if it ran
     if reader:
         f["reader.agrees" if reader.get("agrees") else "reader.differs"] = 1.0

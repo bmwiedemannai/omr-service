@@ -614,6 +614,10 @@ def rows(work, source, mvt, truth_path=None, parts=None):
     for key, value in risk.load_reader(out).items():      # the map reader, where it ran
         if key in bar_rows:
             bar_rows[key] = dict(bar_rows[key], reader=value)
+    from .ledger_ink import load_ink
+    for key, value in load_ink(out).items():              # the pixel ledger (E11d), where it ran
+        if key in bar_rows:
+            bar_rows[key] = dict(bar_rows[key], ink=value)
     check_path = os.path.join(out, "check.json")
     verdicts = {}
     if os.path.exists(check_path):

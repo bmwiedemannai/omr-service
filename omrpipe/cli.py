@@ -4,6 +4,7 @@
   omrpipe text PAGE.png [--lang deu]             lyrics, title and part names -> PAGE.text.json
   omrpipe assemble --job DIR                     page readings -> out/score.musicxml, out/bars.json
   omrpipe reader --job DIR [--model PATH]        the map reader's word per bar -> out/reader.json
+  omrpipe ink --job DIR [--det PATH]             the pixel ledger's signs per bar -> out/ink.json
   omrpipe variants plan|compare --job DIR      the variant stage (on by default) -> var/, out/variants.json
   omrpipe review --job DIR                       out/review.json, out/provenance.json
   omrpipe pack --job DIR                         out/result.zip (byte-stable)
@@ -57,6 +58,11 @@ def main(argv=None):
     p.add_argument("--threads", type=int, default=4)
     p.add_argument("--cache", help="directory for the detector's class maps")
     p.add_argument("--key", type=int, help="key signature in fifths (default: the job's, else the reading's)")
+    p = sub.add_parser("ink", help="the pixel ledger's signs on every bar (see omrpipe/ledger_ink.py)")
+    p.add_argument("--job", required=True, help="the job directory")
+    p.add_argument("--det", help="detector model (default: the job's, else the script's)")
+    p.add_argument("--threads", type=int, default=4)
+    p.add_argument("--cache", help="directory for the detector's class and confidence maps")
     p = sub.add_parser("variants", help="doubtful systems read again from transformed images (see omrpipe/variants.py)")
     p.add_argument("action", choices=("plan", "compare"))
     p.add_argument("--job", required=True, help="the job directory")
@@ -120,6 +126,9 @@ def main(argv=None):
     if a.cmd == "variants":
         from . import variants
         return variants.main(a.action, a.job, variants.PRE if a.pre is None else a.pre, a.min_marked)
+    if a.cmd == "ink":
+        from . import ledger_ink
+        return ledger_ink.main(a.job, a.threads, a.cache, a.det)
     if a.cmd == "reader":
         from . import reader
         return reader.main(a.job, a.model, a.threads, a.cache, a.key, a.det)
