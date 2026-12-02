@@ -13,8 +13,8 @@ For every scan a seeded sample of its pages is read the way the service reads an
 the pages are taken in a fixed pseudo-random order (seed and scan name) and a page goes
 into the sample only where a cheap look at it finds staffs (the music test below: title
 pages, text and blank pages are skipped), until --pages pages. They become one job,
-DIR/NAME/job, read with the engines of the service's configuration (homr, the checker,
-the map reader on the farm or locally), assembled and reviewed; no manifest is needed
+DIR/NAME/job, read with the engines of the service's configuration (homr and the map
+reader on the farm or locally; the checker only with --checker), assembled and reviewed; no manifest is needed
 (and none is used, so the numbers are those of a first look, not of the final reading).
 The variant stage does not run (it would read the doubtful systems again).
 
@@ -137,9 +137,11 @@ def fetch(source, work_dir):
     return hits[0]
 
 
-def read_sample(cfg, job, pdf, pages, dpi, log=print):
-    """The sample pages as one job of the service: ingest, homr, assemble, checker, map
-    reader, review (engines as configured; a missing engine is skipped)."""
+def read_sample(cfg, job, pdf, pages, dpi, log=print, checker_too=False):
+    """The sample pages as one job of the service: ingest, homr, assemble, (checker,) map
+    reader, review (engines as configured; a missing engine is skipped). The checker is
+    left out unless asked for: it costs ~180 core-s per page (3x homr + reader) and the
+    ranking does not need it (N1 log note)."""
     from omrsvc import runner
     cancel = threading.Event()
     for d in ("in", "page", "log", "farm"):
@@ -183,7 +185,9 @@ def read_sample(cfg, job, pdf, pages, dpi, log=print):
     from . import checker, reader as map_reader
     if stage("assemble", "omrpipe", ["assemble", "--job", "{dir}"], ["job.json"], ["out/score.musicxml"]):
         return 1
-    stage("check", "e11-check", checker.task_args(job, cfg.threads), ["out/manifest.json"], ["out/check.json"])
+    if checker_too:
+        stage("check", "e11-check", checker.task_args(job, cfg.threads), ["out/manifest.json"],
+              ["out/check.json"])
     stage("reader", "e11-reader", map_reader.task_args(job, cfg.threads), ["out/manifest.json"],
           ["out/reader.json"])
     if stage("review", "omrpipe", ["review", "--job", "{dir}"], ["job.json"], ["out/review.json"]):
@@ -308,7 +312,7 @@ def rank(out_dir, names=None):
     return res
 
 
-def onboard(cfg, name, source, out_dir, k, seed, dpi, first=1, last=None, log=print):
+def onboard(cfg, name, source, out_dir, k, seed, dpi, first=1, last=None, log=print, checker_too=False):
     wd = os.path.join(os.path.abspath(out_dir), name)
     pdf = fetch(source, wd)
     pages, looked = sample_pages(pdf, name, k, seed, wd, first, last)
@@ -317,7 +321,7 @@ def onboard(cfg, name, source, out_dir, k, seed, dpi, first=1, last=None, log=pr
                    "seed": seed, "pages": pages, "looked": looked}, f, indent=1, sort_keys=True)
         f.write("\n")
     job = os.path.join(wd, "job")
-    read_sample(cfg, job, pdf, pages, dpi, log)
+    read_sample(cfg, job, pdf, pages, dpi, log, checker_too)
     counts = page_counts(job)
     rows = [dict(counts[n], pdf_page=p) for n, p in enumerate(pages, 1)]
     with open(os.path.join(wd, "pages.json"), "w", encoding="utf-8") as f:
@@ -345,7 +349,7 @@ def main(a):
         def one(name, src):
             try:
                 onboard(cfg, name, src, a.out, a.pages, a.seed, a.dpi, *ranges.get(name, (1, None)),
-                        log=lambda m: print(m, file=sys.stderr))
+                        log=lambda m: print(m, file=sys.stderr), checker_too=a.checker)
             except Exception as e:          # one scan failing leaves the others' ranking
                 errors[name] = f"{type(e).__name__}: {e}"
         threads = [threading.Thread(target=one, args=(n, s)) for n, s in scans]

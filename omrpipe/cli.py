@@ -132,6 +132,7 @@ def main(argv=None):
     p.add_argument("--dpi", type=int, default=300)
     p.add_argument("--config", help="the service configuration with the engines (default as `work run`)")
     p.add_argument("--rank", help="only rank again what this directory holds")
+    p.add_argument("--checker", action="store_true", help="also run the checker on the sample (slow)")
     p = sub.add_parser("risk", help="the risk model of the review list (see omrpipe/risk.py)")
     p.add_argument("action", choices=("fit", "test", "show"))
     p.add_argument("files", nargs="*", help="rows files; for show: a model file")
