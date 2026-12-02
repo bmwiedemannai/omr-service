@@ -16,6 +16,11 @@
   omrpipe work ACTION WORK.json NAME NAME ...    a whole work from a manifest: pages, propose,
                                                  job, prefix, read, run, adapt, bars, truth, lytruth, score, rows (see
                                                  omrpipe/work.py)
+  omrpipe editions WORK.json A B MOVEMENT ... --out DIR
+                                                 one reading taken bar by bar from two
+                                                 editions, with provenance and review items
+  omrpipe scans NAME=PDF|imslp:FILE ... --out DIR   the scans of a work ranked from a seeded
+                                                 sample of pages (marked share, homr = reader)
   omrpipe lynotes FILE.ly                        the notes of a LilyPond file bar by bar, read
                                                  by LilyPond itself
 """
@@ -106,6 +111,27 @@ def main(argv=None):
     p.add_argument("--write")
     p = sub.add_parser("lynotes", help="the notes of a LilyPond file bar by bar")
     p.add_argument("file")
+    p = sub.add_parser("editions", help="one reading taken bar by bar from two editions (see omrpipe/editions.py)")
+    p.add_argument("manifest")
+    p.add_argument("a", help="the source read better as a whole")
+    p.add_argument("b", help="the second source")
+    p.add_argument("movements", nargs="+")
+    p.add_argument("--out", required=True)
+    p.add_argument("--map", help="JSON {movement: [[a_bar|null, b_bar|null], ...]} instead of the alignment")
+    p.add_argument("--agree-clears", action="store_true",
+                   help="two doubtful readings with the same notes are not marked")
+    p.add_argument("--no-musicxml", action="store_true")
+    p.add_argument("--checks", help="the checks a reading must pass, of risk,reader,fill,reader_fill,ink "
+                                    "(default editions.CHECKS)")
+    p = sub.add_parser("scans", help="choose the better scan of a work from a sample of pages (see omrpipe/scans.py)")
+    p.add_argument("scans", nargs="*", help="NAME=PDF or NAME=imslp:FILE")
+    p.add_argument("--out", help="the directory for the samples and ranking.json")
+    p.add_argument("--pages", type=int, default=12, help="sample pages per scan")
+    p.add_argument("--seed", type=int, default=1)
+    p.add_argument("--range", action="append", help="NAME=FIRST-LAST: the PDF pages to sample from")
+    p.add_argument("--dpi", type=int, default=300)
+    p.add_argument("--config", help="the service configuration with the engines (default as `work run`)")
+    p.add_argument("--rank", help="only rank again what this directory holds")
     p = sub.add_parser("risk", help="the risk model of the review list (see omrpipe/risk.py)")
     p.add_argument("action", choices=("fit", "test", "show"))
     p.add_argument("files", nargs="*", help="rows files; for show: a model file")
@@ -141,6 +167,14 @@ def main(argv=None):
     if a.cmd == "lynotes":
         from . import lynotes
         return lynotes.main(a.file)
+    if a.cmd == "scans":
+        from . import scans
+        if not a.rank and not (a.scans and a.out):
+            ap.error("scans: NAME=SOURCE ... and --out, or --rank DIR")
+        return scans.main(a)
+    if a.cmd == "editions":
+        from . import editions
+        return editions.main(a)
     if a.cmd == "risk":
         from . import risk
         return risk.main(a)
