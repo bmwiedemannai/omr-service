@@ -347,8 +347,9 @@ def draft(survey, source, pdf, dpi=None, first_page=1, work_name=None, ocr=False
         sys_default, sd_share, sd_n = _mode([per_page[k] for k in pnums])
         mv = {"pages": [page_no(pnums[0]), page_no(pnums[-1])], "staves": staves,
               "systems_default": sys_default}
+        # a page shared with another movement is described by page_staves ("skip")
         exceptions = {str(page_no(k)): per_page[k] for k in pnums
-                      if per_page[k] != sys_default and k not in (k0, k1)}
+                      if per_page[k] != sys_default and per_page[k] == len(pages[k]["systems"])}
         if exceptions:
             mv["systems"] = exceptions
         page_staves, match_conf = {}, []
