@@ -80,6 +80,47 @@ def load_reader(out_dir):
     return out
 
 
+def load_variants(out_dir):
+    """The variant stage's words per bar (out/variants.json, omrpipe/variants.py):
+    {(part, bar): {"homr": [words, differing], "reader": [words, differing]}}, summed over
+    the staffs of a part. {} when the stage did not run."""
+    path = os.path.join(out_dir, "variants.json")
+    if not os.path.exists(path):
+        return {}
+    with open(path, encoding="utf-8") as f:
+        data = json.load(f)
+    out = {}
+    for key, value in sorted(data.get("bars", {}).items()):
+        part, _staff, bar = key.split("/")
+        k = (int(part[1:]), int(bar[1:]))
+        mine = out.setdefault(k, {"homr": [0, 0], "reader": [0, 0]})
+        for kind in ("homr", "reader"):
+            for i in (0, 1):
+                mine[kind][i] += value.get(kind, [0, 0])[i]
+    return out
+
+
+def variant_features(v):
+    """Signs of the variant stage (R4TH): hvx.one / hvx.two = one / two or more of the homr
+    variants read the bar otherwise; rvx.agrees / rvx.differs = share of the reader variants
+    that agree / differ with the reading. Nothing where the stage gave no word."""
+    f = {}
+    if not v:
+        return f
+    nd = v.get("homr", [0, 0])[1]
+    if nd == 1:
+        f["hvx.one"] = 1.0
+    elif nd >= 2:
+        f["hvx.two"] = 1.0
+    n, d = v.get("reader", [0, 0])
+    if n:
+        if d:
+            f["rvx.differs"] = round(d / n, 4)
+        if n - d:
+            f["rvx.agrees"] = round((n - d) / n, 4)
+    return f
+
+
 def bar_fill(score):
     """{(part, bar): True} for the bars in which a voice does not fill the metre.
     Not said of the first and the last bar of a part (upbeat and its complement) and
@@ -343,6 +384,7 @@ def features(notes, verdicts, fill_bad, row=None):
         f["layout.disputed"] = 1.0
     if row.get("shared"):
         f["asm.shared"] = 1.0
+    f.update(variant_features(row.get("variants")))   # the variant stage, where it ran
     f.update(row.get("shape") or {})   # shape_signs (R6b), where the caller computed them
     reader = row.get("reader")         # the map reader (E11c) on the same staff, if it ran
     if reader:

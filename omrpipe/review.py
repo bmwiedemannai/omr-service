@@ -136,7 +136,8 @@ def review(job_dir):
     for n in score.notes:
         if not n.grace and not n.tie_stop:
             readings[(n.part, n.bar)].append(n)
-    model = risk_model.load()
+    # a candidate model named by the job (the service's variant stage, variant_risk_model)
+    model = risk_model.load(job.get("risk_model")) if job.get("risk_model") else risk_model.load()
     source = job.get("risk_source")
     fill = risk_model.bar_fill(score) if model else {}
     # the shape signs (R6b; a model without weights for them scores as before)
@@ -231,6 +232,7 @@ def review(job_dir):
         if m:
             by_bar[(int(m[1]), int(m[2]))].append(value)
     reader = risk_model.load_reader(out)        # (part, bar) -> the map reader's word
+    variants = risk_model.load_variants(out)    # (part, bar) -> the variant stage's words
     # the staffs the map reader's finder saw on a page and homr did not read, and the
     # other way round (out/reader.json "pages"): a part of a page nobody looked at
     taken = {t["image"]: (p["page"], t["take"]) for p in job["pages"] for t in p.get("takes", [])}
@@ -259,7 +261,7 @@ def review(job_dir):
             mine = reader.get((row["part"], row["bar"]))
             if not row.get("shown", True) or row.get("fixed") or not sounding[key] or not mine:
                 continue
-            row = dict(row, reader=mine)
+            row = dict(row, reader=mine, variants=variants.get((row["part"], row["bar"])))
             row["shape"] = shape.get(key)
             verdicts = by_bar.get((row["part"], row["bar"]), [])
             if risk_model.informed(sounding[key], verdicts, row):
@@ -275,6 +277,8 @@ def review(job_dir):
             row = dict(row, reader=reader[(row["part"], row["bar"])])
         if (row["part"] - 1, row["bar"] - 1) in shape:
             row = dict(row, shape=shape[(row["part"] - 1, row["bar"] - 1)])
+        if (row["part"], row["bar"]) in variants:
+            row = dict(row, variants=variants[(row["part"], row["bar"])])
         if row.get("fixed"):
             fixed += 1
             continue                  # written out by hand: nothing left to doubt

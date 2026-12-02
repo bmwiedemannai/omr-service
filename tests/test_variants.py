@@ -1,0 +1,164 @@
+"""The variant stage: doubtful systems read again from transformed images (omrpipe/variants.py)."""
+import json
+import os
+import sys
+import tempfile
+import unittest
+
+import numpy as np
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+from omrpipe import risk, variants  # noqa: E402
+from omrsvc.config import Config  # noqa: E402
+
+
+def mnote(x, y, step="C", octave=5, dur="1", rest=False):
+    return {"x": x, "y": y, "step": None if rest else step, "octave": None if rest else octave,
+            "alter": 0, "dur": dur, "rest": rest, "chord": False, "voice": "1", "tie": False}
+
+
+def read(path):
+    with open(path, "rb") as f:
+        return f.read()
+
+
+def bar(bid, notes):
+    return {"id": bid, "clef": "G2", "key": 0, "notes": notes}
+
+
+class Geometry(unittest.TestCase):
+    def test_the_map_is_cv2s_rotation_matrix_and_inverts(self):
+        import cv2
+        m, W, H = variants.affine(1000, 600, 1.15, 1.0)
+        ref = cv2.getRotationMatrix2D((500.0, 300.0), 1.0, 1.15)
+        ref[0, 2] += W / 2.0 - 500.0
+        ref[1, 2] += H / 2.0 - 300.0
+        self.assertTrue(np.allclose(np.array(m), ref))
+        x, y = variants.apply(variants.invert(m), *variants.apply(m, 123.0, 456.0))
+        self.assertAlmostEqual(x, 123.0)
+        self.assertAlmostEqual(y, 456.0)
+
+    def test_systems_from_the_layout_file_or_from_the_staff_rows(self):
+        with tempfile.TemporaryDirectory() as d:
+            lay = os.path.join(d, "p.layout.json")
+            line = [[100, 200], [900, 200]]
+            with open(lay, "w") as f:
+                json.dump({"systems": [{"staffs": [{"lines": [line, [[100, 240], [900, 240]]], "space": 10}]}]}, f)
+            self.assertEqual(variants.systems_of(lay, []), [(100, 200, 900, 240, 10.0)])
+            bars = [bar("P1/s1/b1", [mnote(100, 300)]), bar("P1/s1/b2", [mnote(500, 300)]),
+                    bar("P1/s1/b3", [mnote(120, 600)])]          # x jumps back: a new row
+            self.assertEqual(len(variants.systems_of(os.path.join(d, "none.json"), bars)), 2)
+
+
+class Compare(unittest.TestCase):
+    def test_a_variant_bar_lands_on_the_reading_bar_by_position(self):
+        bars = [bar("P1/s1/b1", [mnote(100, 100, "C"), mnote(150, 100, "D")]),
+                bar("P1/s1/b2", [mnote(300, 100, "E")])]
+        m, _w, _h = variants.affine(400, 200, 0.85, 0.0)
+        key1 = variants.bar_key(bars[0]["notes"])
+        # the variant read bar 1 alike and bar 2 as an F, positions on the variant image
+        vb = [(key1, [variants.apply(m, 100, 100), variants.apply(m, 150, 100)]),
+              (((0, 77, 1),), [variants.apply(m, 300, 100)])]
+        vb = [(k, [variants.apply(variants.invert(m), *p) for p in pts]) for k, pts in vb]
+        self.assertEqual(variants.compare_page(bars, vb, 10.0), {"P1/s1/b1": True, "P1/s1/b2": False})
+
+    def test_far_notes_give_no_word(self):
+        bars = [bar("P1/s1/b1", [mnote(100, 100)])]
+        self.assertEqual(variants.compare_page(bars, [(("R",), [(400.0, 400.0)])], 10.0), {})
+
+
+class Signs(unittest.TestCase):
+    def test_variant_signs(self):
+        self.assertEqual(risk.variant_features(None), {})
+        self.assertEqual(risk.variant_features({"homr": [4, 1], "reader": [2, 0]}),
+                         {"hvx.one": 1.0, "rvx.agrees": 1.0})
+        self.assertEqual(risk.variant_features({"homr": [4, 3], "reader": [2, 1]}),
+                         {"hvx.two": 1.0, "rvx.differs": 0.5, "rvx.agrees": 0.5})
+        f = risk.features([], [], False, {"variants": {"homr": [4, 2], "reader": [0, 0]}})
+        self.assertEqual(f, {"bar.empty": 1.0, "hvx.two": 1.0})
+
+    def test_the_staffs_of_a_part_are_summed(self):
+        with tempfile.TemporaryDirectory() as d:
+            with open(os.path.join(d, "variants.json"), "w") as f:
+                json.dump({"bars": {"P1/s1/b3": {"homr": [4, 1], "reader": [2, 0]},
+                                    "P1/s2/b3": {"homr": [4, 0], "reader": [2, 1]}}}, f)
+            self.assertEqual(risk.load_variants(d), {(1, 3): {"homr": [8, 1], "reader": [4, 1]}})
+            self.assertEqual(risk.load_variants(os.path.join(d, "nothing")), {})
+
+
+class Plan(unittest.TestCase):
+    def job(self, d):
+        import cv2
+        os.makedirs(os.path.join(d, "page"))
+        os.makedirs(os.path.join(d, "out"))
+        img = np.full((400, 600), 255, np.uint8)
+        for y0 in (50, 250):                       # two systems of one staff
+            for k in range(5):
+                img[y0 + 10 * k, 50:550] = 0
+        cv2.imwrite(os.path.join(d, "page", "p001-t1.png"), img)
+        lay = {"systems": [{"staffs": [{"lines": [[[50, y0 + 10 * k], [550, y0 + 10 * k]] for k in range(5)],
+                                        "space": 10}]} for y0 in (50, 250)]}
+        with open(os.path.join(d, "page", "p001-t1.layout.json"), "w") as f:
+            json.dump(lay, f)
+        with open(os.path.join(d, "job.json"), "w") as f:
+            json.dump({"pages": [{"page": 1, "takes": [{"take": 1, "image": "page/p001-t1.png"}]}]}, f)
+        man = {"version": 1, "pages": [{"image": "../page/p001-t1.png", "bars": [
+            bar("P1/s1/b1", [mnote(100, 70)]), bar("P1/s1/b2", [mnote(100, 270)])]}]}
+        with open(os.path.join(d, "out", "manifest.json"), "w") as f:
+            json.dump(man, f)
+        with open(os.path.join(d, "out", "review.json"), "w") as f:
+            json.dump({"items": [{"kind": "bar", "page": 1, "take": 1, "part": "P1", "bar": 2, "risk": 0.05},
+                                 {"kind": "bar", "page": 1, "take": 1, "part": "P1", "bar": 1, "risk": 0.001}]}, f)
+
+    def test_only_the_doubtful_system_is_read_again_deterministically(self):
+        import cv2
+        with tempfile.TemporaryDirectory() as d:
+            self.job(d)
+            variants.plan(d, 0.02)
+            pl = json.load(open(os.path.join(d, "var", "plan.json")))
+            self.assertEqual([(p["kept"], p["systems"], p["bars"]) for p in pl["pages"]], [(1, 2, ["P1/s1/b2"])])
+            self.assertEqual(variants.homr_items(d), sorted(f"var/h-{n}/p001-t1.png" for n, _s, _r in variants.HOMR))
+            first = {p: read(os.path.join(d, p)) for p in variants.homr_items(d)}
+            # the first system is painted white on the unscaled, rotated variant
+            img = cv2.imread(os.path.join(d, "var", "h-rp10", "p001-t1.png"), cv2.IMREAD_GRAYSCALE)
+            self.assertGreater(img[40:110, 100:500].min(), 200)
+            self.assertLess(img[250:300, 100:500].min(), 100)
+            rm = json.load(open(os.path.join(d, "var", "r-sc085", "manifest.json")))
+            self.assertEqual([b["id"] for b in rm["pages"][0]["bars"]], ["P1/s1/b1", "P1/s1/b2"])
+            self.assertEqual(rm["pages"][0]["bars"][1]["notes"][0]["x"],
+                             round(variants.apply(variants.affine(600, 400, 0.85, 0)[0], 100, 270)[0]))
+            variants.plan(d, 0.02)
+            self.assertEqual(first, {p: read(os.path.join(d, p)) for p in variants.homr_items(d)})
+            args = variants.reader_task_args(d, "4", "var/r-sc085/manifest.json")
+            self.assertEqual(args[:4], ["--manifest", "var/r-sc085/manifest.json", "--out", "var/r-sc085/reader.json"])
+            self.assertEqual(args[-1], "var/r-sc085/p001-t1.png")
+
+    def test_compare_writes_the_counts_per_bar(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.job(d)
+            variants.plan(d, 0.02)
+            with open(os.path.join(d, "var", "r-sc085", "reader.json"), "w") as f:
+                json.dump({"bars": {"P1/s1/b2": {"agrees": False}, "P1/s1/b1": {"agrees": True}}}, f)
+            variants.compare(d)
+            v = json.load(open(os.path.join(d, "out", "variants.json")))
+            self.assertEqual(v["bars"], {"P1/s1/b2": {"homr": [0, 0], "reader": [1, 1]}})
+
+
+class Service(unittest.TestCase):
+    def test_off_by_default(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "c.conf")
+            with open(p, "w") as f:
+                f.write("[server]\n[users]\nme = 0123456789abcdef0123\n")
+            c = Config(p)
+            self.assertFalse(c.variant_stage)
+            self.assertEqual(c.variant_pre, 0.02)
+            with open(p, "w") as f:
+                f.write("[server]\nvariant_stage = yes\nvariant_risk_model = /x/m.json\n[users]\nme = 0123456789abcdef0123\n")
+            c = Config(p)
+            self.assertTrue(c.variant_stage)
+            self.assertEqual(c.variant_risk_model, "/x/m.json")
+
+
+if __name__ == "__main__":
+    unittest.main()

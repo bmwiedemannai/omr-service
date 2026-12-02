@@ -24,6 +24,7 @@ import time
 
 from omrpipe import checker
 from omrpipe import reader as map_reader
+from omrpipe import variants as map_variants
 
 from . import runner
 
@@ -480,7 +481,55 @@ class Pipeline:
                              ["out/result.zip"], stage_name="review")
         if err:
             raise JobError("the review list could not be written: " + err["job.json"])
+        if self.cfg.variant_stage:
+            self._variants(spec)
         return len(self.problems)
+
+    def _variants(self, spec):
+        """The variant stage (off by default, [server] variant_stage): the systems holding a
+        bar from variant_pre on read again by homr and the map reader from transformed
+        images, their words in out/variants.json, then review again (with
+        variant_risk_model where set; the shipped model has no weights for these signs).
+        Shown under the stage "review"; a failure leaves the first review as it is."""
+        def problem(what, err):
+            spec["problems"] = self.problems = self.problems + [{
+                "code": "engine.failed", "detail": f"variant stage: {what} failed ("
+                + "; ".join(sorted(err.values())) + "); the first review stands"}]
+            self._write_json("job.json", spec)
+        err = self.stage("variants", "omrpipe", ["variants", "plan", "--job", "{dir}", "--pre",
+                                                 str(self.cfg.variant_pre)], ["job.json"],
+                         ["var/plan.json"], stage_name="review")
+        if err:
+            return problem("planning", err)
+        items = map_variants.homr_items(self.dir)
+        if not items:
+            return
+        if "homr" in self.cfg.engines:
+            err = self.stage("variants-read", "homr", ["--no-title"] + HOMR_OPTIONS + ["{}"], items,
+                             ["{path_stem}.musicxml"], stage_name="review")
+            if err:
+                return problem("homr", err)
+        if "e11-reader" in self.cfg.engines:
+            for mf in map_variants.reader_manifests(self.dir):
+                err = self.stage("variants-reader", "e11-reader",
+                                 map_variants.reader_task_args(self.dir, self.cfg.threads, mf),
+                                 [mf], [os.path.dirname(mf) + "/reader.json"], stage_name="review")
+                if err:
+                    return problem("the map reader", err)
+        err = self.stage("variants-compare", "omrpipe", ["variants", "compare", "--job", "{dir}"],
+                         ["job.json"], ["out/variants.json"], stage_name="review")
+        if err:
+            return problem("comparing", err)
+        if self.cfg.variant_risk_model:
+            spec["risk_model"] = self.cfg.variant_risk_model
+            self._write_json("job.json", spec)
+        err = self.stage("review", "omrpipe", ["review", "--job", "{dir}"], ["job.json"],
+                         ["out/review.json", "out/provenance.json"])
+        if not err:
+            err = self.stage("pack", "omrpipe", ["pack", "--job", "{dir}"], ["job.json"],
+                             ["out/result.zip"], stage_name="review")
+        if err:
+            return problem("the second review", err)
 
     def _write_json(self, name, obj):
         tmp = os.path.join(self.dir, name + ".tmp")
