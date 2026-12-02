@@ -65,7 +65,7 @@ def main(argv=None):
                    help='LilyPond variables per staff, e.g. "SVoice,AVoice;TVoice,BVoice"')
     p = sub.add_parser("work", help="a whole work from a manifest (see omrpipe/work.py)")
     p.add_argument("action", choices=("pages", "propose", "job", "prefix", "read", "run", "adapt", "bars",
-                                     "truth", "lytruth", "score", "rows"))
+                                     "truth", "lytruth", "score", "rows", "ledger"))
     p.add_argument("manifest")
     p.add_argument("names", nargs="+", help="SOURCE MOVEMENT; for truth: MOVEMENT SOURCE SOURCE; "
                                           "for lytruth: MOVEMENT")
@@ -75,6 +75,22 @@ def main(argv=None):
     p.add_argument("--parts", help="only these parts, e.g. S,A,T,B")
     p.add_argument("--no-adapt", action="store_true",
                    help="run: no per-document adaptation of the map reader afterwards")
+    p.add_argument("--survey", action="append", default=[],
+                   help="ledger: an e11c_survey.py output for the source's pages (repeatable)")
+    p = sub.add_parser("draft", help="a work manifest drafted from the map reader's survey (see omrpipe/draft.py)")
+    p.add_argument("--survey", required=True)
+    p.add_argument("--source", required=True)
+    p.add_argument("--file", required=True, help="the source's PDF")
+    p.add_argument("--dpi", type=int)
+    p.add_argument("--first", type=int, default=1, help="PDF page of the survey's first image")
+    p.add_argument("--name", help="the work's name")
+    p.add_argument("--ocr", action="store_true", help="part names and headings by Tesseract")
+    p.add_argument("--out", required=True)
+    p = sub.add_parser("confirm", help="show a drafted manifest, unsure fields first; change and accept it")
+    p.add_argument("draft")
+    p.add_argument("--set", action="append", help="FIELD=VALUE, e.g. movements.2.key=-1")
+    p.add_argument("--accept", action="store_true")
+    p.add_argument("--write")
     p = sub.add_parser("lynotes", help="the notes of a LilyPond file bar by bar")
     p.add_argument("file")
     p = sub.add_parser("risk", help="the risk model of the review list (see omrpipe/risk.py)")
@@ -100,6 +116,9 @@ def main(argv=None):
     if a.cmd == "work":
         from . import work
         return work.main(a)
+    if a.cmd in ("draft", "confirm"):
+        from . import draft
+        return draft.main(a)
     if a.cmd == "lynotes":
         from . import lynotes
         return lynotes.main(a.file)

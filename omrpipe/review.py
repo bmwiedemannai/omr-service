@@ -27,6 +27,10 @@ PIECE = re.compile(r"piece-\d+\.(musicxml|ly|pdf)")
 QUIET = ("vote.unverified", "vote.single_reading", "e11.unsure", "vote.two_readers_agree")     # no crop for these alone
 SIGN_RISK = {1: 0.1, 2: 0.3, 3: 0.6}    # without a risk model: an order by the number of signs
 STAFF_MISSING = 0.9                    # a staff only the map reader's finder sees
+# pages whose bars are not in the score at all (R2): no reading (homr crashed), or not used
+# and without a bar count, so not even placeholders; listed with the staff_missing risk (a
+# page item: the bar counts and the marked share do not change)
+PAGE_LOST = {"engine.failed", "layout.bars_unknown"}
 STAFF_EXTRA = 0.05                     # a staff of the reading the finder does not see: listed,
                                        # not marked (the finder misses staffs of rests only)
 DISAGREE = 0.5                         # two readers or takes differ and the model has no weight for it
@@ -145,7 +149,10 @@ def review(job_dir):
         page = flag.get("page")
         if page is None and "bar" in flag:
             page = next((r["page"] for r in bars["bars"] if r["bar"] == flag["bar"]), None)
-        items.append({"kind": kind, "page": page, "risk": flag.get("risk"),
+        risk = flag.get("risk")
+        if risk is None and flag["code"] in PAGE_LOST:
+            risk = STAFF_MISSING                 # R2: a page whose bars are not in the score
+        items.append({"kind": kind, "page": page, "risk": risk,
                       **({"bar": flag["bar"]} if "bar" in flag else {}),
                       **({"part": f"P{flag['part']}", "part_name": names[flag["part"] - 1]}
                          if "part" in flag and 0 < flag["part"] <= len(names) else

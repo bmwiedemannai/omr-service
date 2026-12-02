@@ -617,6 +617,9 @@ def main(a):
         return truth(work, a.names[0], a.names[1], a.names[2], a.out, part_list, a.also)
     if a.action == "lytruth":
         return lytruth(work, a.names[0], a.out)
+    if a.action == "ledger":                 # R2: every page of the source accounted for
+        from . import ledger
+        return ledger.main(work, a.names[0], getattr(a, "survey", None), a.out)
     source, mvt = a.names[0], (a.names[1] if len(a.names) > 1 else None)
     if mvt is None and a.action != "adapt":
         raise SystemExit(f"work {a.action}: SOURCE MOVEMENT")
