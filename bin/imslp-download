@@ -1,0 +1,140 @@
+#!/usr/bin/python3 -I
+"""Download one file from IMSLP with the user's browser cookies.
+
+usage: imslp-download [-o DIR] [--cookies FILE] [--force] FILE [FILE ...]
+       imslp-download --list WORK_PAGE
+
+FILE is an IMSLP file name ("PMLP02751-Mozart_Werke_Breitkopf_Serie_24_01_KV626.pdf"),
+a "File:..." title, or a URL of its wiki page (https://imslp.org/wiki/File:...).
+--list prints the scores of a work page (file name, description, editor/publisher,
+copyright) so that one can pick a file; it downloads nothing.
+
+The file goes to DIR (default: the current directory) as IMSLP-<file name>; a file that
+is already there with the size IMSLP gives is not fetched again (--force fetches anyway).
+The result is checked: a PDF must start with %PDF and have the size IMSLP gives. IMSLP
+answers a client it takes for a bot with an HTML "Bot Check" page instead of the file;
+then refresh the cookies from a browser session where the check was passed and retry.
+
+Cookies: --cookies FILE (default ~/.imslp.cookies), either one "name value" pair per
+line or a Netscape cookies.txt (as browser extensions export it). They are sent only
+to imslp.org and never printed. One request per file, plus one API request to find it:
+please keep downloads few, and only of public-domain files.
+"""
+import argparse
+import json
+import os
+import re
+import sys
+import urllib.parse
+import urllib.request
+
+API = "https://imslp.org/api.php"
+UA = "Mozilla/5.0 (X11; Linux x86_64)"
+
+
+def read_cookies(path):
+    pairs = []
+    with open(os.path.expanduser(path), encoding="utf-8") as f:
+        for line in f:
+            line = line.strip()
+            if not line or line.startswith("#") and not line.startswith("#HttpOnly_"):
+                continue
+            parts = line.split("\t")
+            if len(parts) >= 7:                       # Netscape: domain flag path secure expiry name value
+                if "imslp.org" in parts[0]:
+                    pairs.append((parts[5], parts[6]))
+            else:
+                name, _, value = line.partition(" ")
+                if value:
+                    pairs.append((name, value.strip()))
+    return "; ".join(f"{n}={v}" for n, v in pairs)
+
+
+def get(url, cookie, referer=None, timeout=600):
+    headers = {"User-Agent": UA, "Cookie": cookie}
+    if referer:
+        headers["Referer"] = referer
+    with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=timeout) as r:
+        return r.read()
+
+
+def file_title(arg):
+    if arg.startswith("http"):
+        arg = urllib.parse.unquote(urllib.parse.urlparse(arg).path.rsplit("/", 1)[-1])
+    if arg.startswith("File:"):
+        arg = arg[5:]
+    return arg.replace(" ", "_")
+
+
+def file_info(name, cookie):
+    q = urllib.parse.urlencode({"action": "query", "titles": "File:" + name, "prop": "imageinfo",
+                                "iiprop": "url|size", "format": "json"})
+    data = json.loads(get(f"{API}?{q}", cookie, timeout=60))
+    for page in data["query"]["pages"].values():
+        if "imageinfo" in page:
+            info = page["imageinfo"][0]
+            url = info["url"]
+            return ("https:" + url if url.startswith("//") else url), info.get("size")
+    raise SystemExit(f"{name}: not found on IMSLP")
+
+
+def download(arg, outdir, cookie, force=False):
+    name = file_title(arg)
+    url, size = file_info(name, cookie)
+    dest = os.path.join(outdir, "IMSLP-" + name)
+    if not force and os.path.exists(dest) and size and os.path.getsize(dest) == size:
+        print(f"{dest}: already there ({size} bytes)")
+        return 0
+    body = get(url, cookie, referer=f"https://imslp.org/wiki/File:{urllib.parse.quote(name)}")
+    if b"Bot Check" in body[:4000] or body[:2] == b"\x1f\x8b" and len(body) < 100_000:
+        print(f"{name}: IMSLP answered with its bot check, not the file; refresh the cookies "
+              "from a browser session where the check was passed", file=sys.stderr)
+        return 1
+    if name.lower().endswith(".pdf") and not body.startswith(b"%PDF"):
+        print(f"{name}: not a PDF ({body[:40]!r})", file=sys.stderr)
+        return 1
+    if size and len(body) != size:
+        print(f"{name}: {len(body)} bytes, IMSLP says {size}", file=sys.stderr)
+        return 1
+    tmp = dest + ".part"
+    with open(tmp, "wb") as f:
+        f.write(body)
+    os.replace(tmp, dest)
+    print(f"{dest}: {len(body)} bytes")
+    return 0
+
+
+def list_scores(page, cookie):
+    page = file_title(page) if page.startswith("http") else page.replace(" ", "_")
+    q = urllib.parse.urlencode({"action": "parse", "page": page, "prop": "wikitext", "format": "json"})
+    text = json.loads(get(f"{API}?{q}", cookie, timeout=60))["parse"]["wikitext"]["*"]
+    for block in re.split(r"\{\{#fte:imslpfile", text)[1:]:
+        name = re.search(r"\|File Name 1=([^\n]+)", block)
+        if not name or not name[1].strip().lower().endswith(".pdf"):
+            continue
+        desc = re.search(r"\|File Description 1=([^\n]+)", block)
+        pub = re.search(r"\|Publisher Information=([^\n]+)", block)
+        cr = re.search(r"\|Copyright=([^\n]+)", block)
+        print("\t".join(x.strip() if x else "" for x in (
+            name[1], desc and desc[1], pub and pub[1], cr and cr[1])))
+    return 0
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("files", nargs="*")
+    ap.add_argument("-o", "--outdir", default=".")
+    ap.add_argument("--cookies", default="~/.imslp.cookies")
+    ap.add_argument("--force", action="store_true")
+    ap.add_argument("--list", metavar="WORK_PAGE")
+    a = ap.parse_args()
+    cookie = read_cookies(a.cookies)
+    if a.list:
+        return list_scores(a.list, cookie)
+    if not a.files:
+        ap.error("no FILE")
+    return max(download(x, a.outdir, cookie, a.force) for x in a.files)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
