@@ -144,20 +144,81 @@ class Plan(unittest.TestCase):
             self.assertEqual(v["bars"], {"P1/s1/b2": {"homr": [0, 0], "reader": [1, 1]}})
 
 
+class FakeCfg:
+    def __init__(self, engines=("omrpipe", "homr", "e11-reader"), model=""):
+        self.engines = {e: None for e in engines}
+        self.variant_risk_model, self.variant_pre, self.threads = model, 0.02, "4"
+
+
 class Service(unittest.TestCase):
-    def test_off_by_default(self):
+    def test_on_by_default(self):
         with tempfile.TemporaryDirectory() as d:
             p = os.path.join(d, "c.conf")
             with open(p, "w") as f:
                 f.write("[server]\n[users]\nme = 0123456789abcdef0123\n")
             c = Config(p)
-            self.assertFalse(c.variant_stage)
-            self.assertEqual(c.variant_pre, 0.02)
-            with open(p, "w") as f:
-                f.write("[server]\nvariant_stage = yes\nvariant_risk_model = /x/m.json\n[users]\nme = 0123456789abcdef0123\n")
-            c = Config(p)
             self.assertTrue(c.variant_stage)
+            self.assertEqual((c.variant_pre, c.variant_risk_model), (0.02, ""))
+            with open(p, "w") as f:
+                f.write("[server]\nvariant_stage = no\nvariant_risk_model = /x/m.json\n[users]\nme = 0123456789abcdef0123\n")
+            c = Config(p)
+            self.assertFalse(c.variant_stage)
             self.assertEqual(c.variant_risk_model, "/x/m.json")
+
+    def test_the_packaged_model_knows_the_signs_and_the_shipped_one_the_fill_signs(self):
+        stage, shipped = risk.load(variants.MODEL), risk.load()
+        for k in ("hvx.one", "hvx.two", "rvx.agrees", "rvx.differs", "fill.long_short", "fill.fermata_short"):
+            self.assertIn(k, stage["weights"])
+        self.assertNotIn("hvx.one", shipped["weights"])
+        self.assertIn("fill.long_short", shipped["weights"])
+
+    def test_skipped_with_a_reason_where_an_engine_or_the_model_is_missing(self):
+        self.assertIsNone(variants.skip_reason(FakeCfg()))
+        self.assertEqual(variants.skip_reason(FakeCfg(("omrpipe", "homr"))), "no engine e11-reader configured")
+        self.assertEqual(variants.skip_reason(FakeCfg(("omrpipe",))), "no engine homr or e11-reader configured")
+        self.assertIn("not found", variants.skip_reason(FakeCfg(model="/nonexistent/m.json")))
+
+
+class Stage(Plan):
+    def run_with(self, d, fail=None):
+        calls = []
+
+        def stage(name, engine, args, items, creates):
+            calls.append((name, engine, list(items)))
+            if name == fail:
+                return {items[0]: "rc 1"}
+            if name == "variants":
+                variants.plan(d, 0.02)
+            elif name == "variants-compare":
+                variants.compare(d)
+            return {}
+        return variants.run_stage(d, FakeCfg(), stage, ["--no-title", "--gpu", "no"]), calls
+
+    def test_the_stage_runs_its_steps_and_moves_the_first_review_aside(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.job(d)
+            first = read(os.path.join(d, "out", "review.json"))
+            res, calls = self.run_with(d)
+            self.assertEqual(res, {"ran": True, "pre": 0.02, "pages": 1, "systems": 2, "kept": 1, "model": "variants"})
+            self.assertEqual([c[0] for c in calls], ["variants", "variants-read", "variants-reader",
+                                                     "variants-reader", "variants-compare"])
+            self.assertEqual(calls[1][2], variants.homr_items(d))
+            self.assertFalse(os.path.exists(os.path.join(d, "out", "review.json")))   # the runner reviews again
+            self.assertEqual(read(os.path.join(d, "out", "review.first.json")), first)
+            # the second review failed: the first one stands
+            variants.restore_first(d)
+            self.assertEqual(read(os.path.join(d, "out", "review.json")), first)
+            self.assertFalse(os.path.exists(os.path.join(d, "out", "variants.json")))
+
+    def test_a_failed_step_leaves_the_first_review(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.job(d)
+            first = read(os.path.join(d, "out", "review.json"))
+            res, calls = self.run_with(d, fail="variants-read")
+            self.assertEqual(res, {"ran": False, "reason": "homr failed (rc 1)"})
+            self.assertEqual(calls[-1][0], "variants-read")
+            self.assertEqual(read(os.path.join(d, "out", "review.json")), first)
+            self.assertFalse(os.path.exists(os.path.join(d, "out", "variants.json")))
 
 
 if __name__ == "__main__":

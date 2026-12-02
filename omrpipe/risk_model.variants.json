@@ -1,0 +1,127 @@
+{
+ "default_base": -4.6725,
+ "l2": 1.0,
+ "sources": {
+  "bench/aennchen": {
+   "bars": 48,
+   "base": -7.03,
+   "wrong": 1
+  },
+  "bench/bwv248-nba-score": {
+   "bars": 120,
+   "base": -4.6725,
+   "wrong": 5
+  },
+  "bench/bwv66": {
+   "bars": 160,
+   "base": -9.5466,
+   "wrong": 0
+  },
+  "bench/synth": {
+   "bars": 58,
+   "base": -2.9572,
+   "wrong": 28
+  },
+  "bwv248/bga": {
+   "bars": 7589,
+   "base": -2.8085,
+   "wrong": 673
+  },
+  "bwv248/bga2": {
+   "bars": 803,
+   "base": -3.0518,
+   "wrong": 86
+  },
+  "bwv248/nba": {
+   "bars": 7735,
+   "base": -3.0793,
+   "wrong": 489
+  },
+  "bwv248/prod": {
+   "bars": 204,
+   "base": -5.1763,
+   "wrong": 6
+  },
+  "bwv248/rosler": {
+   "bars": 592,
+   "base": -6.5163,
+   "wrong": 1
+  },
+  "bwv248/sibley": {
+   "bars": 674,
+   "base": -4.1704,
+   "wrong": 38
+  },
+  "gloria-d/kantorei": {
+   "bars": 228,
+   "base": -5.3398,
+   "wrong": 1
+  },
+  "gloria-d/ly": {
+   "bars": 288,
+   "base": -10.4078,
+   "wrong": 0
+  },
+  "gloria-d/ricordi": {
+   "bars": 1312,
+   "base": -4.7297,
+   "wrong": 71
+  },
+  "gloria-d/westermann": {
+   "bars": 843,
+   "base": -1.5478,
+   "wrong": 427
+  },
+  "taize/photos": {
+   "bars": 379,
+   "base": -4.3251,
+   "wrong": 31
+  }
+ },
+ "version": 1,
+ "weights": {
+  "asm.shared": -0.3541,
+  "bar.empty": -0.8781,
+  "bar.fill": 0.5904,
+  "det.carried_acc": 0.3563,
+  "det.missed_note": 0.0884,
+  "det.missing_acc": 3.349,
+  "det.phantom_note": 0.9053,
+  "det.pitch_clef": 3.3314,
+  "det.pitch_odd": 0.8451,
+  "det.pitch_step": -0.7005,
+  "det.rhythm": 1.1578,
+  "det.tie": 0.8313,
+  "det.unread_acc": 1.1193,
+  "det.why.acc_amb": -0.225,
+  "det.why.beam_amb": 0.2843,
+  "det.why.dot_amb": 0.347,
+  "det.why.dur_unread": 1.6727,
+  "det.why.flag_amb": 0.136,
+  "det.why.head_lowconf": 0.047,
+  "det.why.head_merged": 0.4193,
+  "det.why.hollow_amb": -0.0961,
+  "det.why.ledger_missing": 1.9096,
+  "det.why.pos_amb": 0.2931,
+  "det.why.stem_virtual": 0.6355,
+  "det.why.tie_amb": 0.4373,
+  "fill.fermata_short": 1.1113,
+  "fill.long_short": 1.5259,
+  "homr.head": 0.792,
+  "homr.off": 0.0026,
+  "homr.pp": 0.664,
+  "homr.pp_n": 0.4443,
+  "homr.pr": 2.4973,
+  "hvx.one": 1.9444,
+  "hvx.two": 1.9407,
+  "layout.disputed": 0.6669,
+  "reader.agrees": -1.5818,
+  "reader.differs": 0.2145,
+  "reader.fill_bad": -0.3476,
+  "rvx.agrees": -0.6073,
+  "rvx.differs": 2.0862,
+  "second.agrees": -0.7701,
+  "second.differs": -0.0418,
+  "takes.differ": 0.5613
+ }
+}

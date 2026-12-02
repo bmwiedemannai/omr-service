@@ -422,6 +422,10 @@ class Pipeline:
         spec = {k: job["options"].get(k) for k in OPTION_KEYS}
         spec["pages"] = [{"page": p, "takes": by_page[p]} for p in sorted(by_page)]
         spec["problems"] = self.problems
+        if self.cfg.variant_stage:
+            # where the stage cannot run, the first review says why (its summary)
+            why = map_variants.skip_reason(self.cfg)
+            spec["variant_stage"] = {"ran": False, "reason": "skipped: " + why} if why else {"ran": False}
         if not any("reading" in t for p in spec["pages"] for t in p["takes"]):
             raise JobError("no page could be read; see the stage errors")
         self._write_json("job.json", spec)
@@ -486,50 +490,43 @@ class Pipeline:
         return len(self.problems)
 
     def _variants(self, spec):
-        """The variant stage (off by default, [server] variant_stage): the systems holding a
-        bar from variant_pre on read again by homr and the map reader from transformed
-        images, their words in out/variants.json, then review again (with
-        variant_risk_model where set; the shipped model has no weights for these signs).
-        Shown under the stage "review"; a failure leaves the first review as it is."""
-        def problem(what, err):
-            spec["problems"] = self.problems = self.problems + [{
-                "code": "engine.failed", "detail": f"variant stage: {what} failed ("
-                + "; ".join(sorted(err.values())) + "); the first review stands"}]
-            self._write_json("job.json", spec)
-        err = self.stage("variants", "omrpipe", ["variants", "plan", "--job", "{dir}", "--pre",
-                                                 str(self.cfg.variant_pre)], ["job.json"],
-                         ["var/plan.json"], stage_name="review")
-        if err:
-            return problem("planning", err)
-        items = map_variants.homr_items(self.dir)
-        if not items:
+        """The variant stage (on by default, [server] variant_stage; omrpipe/variants.py):
+        the systems holding a bar from variant_pre on read again by homr and the map reader
+        from transformed images, their words in out/variants.json, then review again with
+        the re-scoring model (variant_risk_model, default the packaged one). Shown under
+        the stage "review". Skipped where an engine is missing; a failure leaves the first
+        review as it is; either way job.json "variant_stage" says why."""
+        if spec.get("variant_stage", {}).get("reason"):
             return
-        if "homr" in self.cfg.engines:
-            err = self.stage("variants-read", "homr", ["--no-title"] + HOMR_OPTIONS + ["{}"], items,
-                             ["{path_stem}.musicxml"], stage_name="review")
-            if err:
-                return problem("homr", err)
-        if "e11-reader" in self.cfg.engines:
-            for mf in map_variants.reader_manifests(self.dir):
-                err = self.stage("variants-reader", "e11-reader",
-                                 map_variants.reader_task_args(self.dir, self.cfg.threads, mf),
-                                 [mf], [os.path.dirname(mf) + "/reader.json"], stage_name="review")
-                if err:
-                    return problem("the map reader", err)
-        err = self.stage("variants-compare", "omrpipe", ["variants", "compare", "--job", "{dir}"],
-                         ["job.json"], ["out/variants.json"], stage_name="review")
-        if err:
-            return problem("comparing", err)
-        if self.cfg.variant_risk_model:
-            spec["risk_model"] = self.cfg.variant_risk_model
+        res = map_variants.run_stage(self.dir, self.cfg,
+                                     lambda *a: self.stage(*a, stage_name="review"), HOMR_OPTIONS)
+        if not res["ran"]:
+            spec["variant_stage"] = res
+            spec["problems"] = self.problems = self.problems + [{
+                "code": "variants.failed", "detail": f"variant stage: {res['reason']}; the first review stands"}]
             self._write_json("job.json", spec)
+            return
+        spec["variant_stage"], spec["risk_model"] = res, res["model"]
+        self._write_json("job.json", spec)
         err = self.stage("review", "omrpipe", ["review", "--job", "{dir}"], ["job.json"],
                          ["out/review.json", "out/provenance.json"])
+        if err:
+            map_variants.restore_first(self.dir)
+            spec["variant_stage"] = {"ran": False, "reason": "the second review failed ("
+                                     + "; ".join(sorted(err.values())) + ")"}
+            spec.pop("risk_model", None)
+            spec["problems"] = self.problems = self.problems + [{
+                "code": "variants.failed", "detail": f"variant stage: {spec['variant_stage']['reason']}; "
+                                                     "the first review stands"}]
+            self._write_json("job.json", spec)
+            # provenance and the archive of the first review
+            err = self.stage("review-again", "omrpipe", ["review", "--job", "{dir}"], ["job.json"],
+                             ["out/provenance.json"], stage_name="review")
         if not err:
             err = self.stage("pack", "omrpipe", ["pack", "--job", "{dir}"], ["job.json"],
                              ["out/result.zip"], stage_name="review")
         if err:
-            return problem("the second review", err)
+            raise JobError("the review list could not be written: " + "; ".join(sorted(err.values())))
 
     def _write_json(self, name, obj):
         tmp = os.path.join(self.dir, name + ".tmp")

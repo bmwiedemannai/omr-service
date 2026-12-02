@@ -32,6 +32,9 @@ import sys
 from fractions import Fraction
 
 MODEL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "risk_model.json")
+# a packaged model by name (job.json "risk_model": "variants" = the variant stage's
+# re-scoring model, risk_model.variants.json); any other value is a path
+PACKAGED = {"variants": os.path.join(os.path.dirname(MODEL), "risk_model.variants.json")}
 MARK_RISK = 0.1          # from this risk on a bar is marked for review
 P_FLOOR = 0.001          # a reader's probability below this counts as this
 L2 = 1.0                 # ridge on the weights
@@ -45,7 +48,7 @@ _cache = {}
 
 def load(path=None):
     """The model, or None where there is none (then nothing is calibrated)."""
-    path = path or MODEL
+    path = PACKAGED.get(path, path) or MODEL
     if path not in _cache:
         if os.path.exists(path):
             with open(path, encoding="utf-8") as f:

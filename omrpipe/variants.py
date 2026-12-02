@@ -3,7 +3,9 @@
 usage: omrpipe variants plan --job DIR [--pre 0.02]
        omrpipe variants compare --job DIR
 
-Off by default (service: [server] variant_stage = yes). Runs after the first review:
+On by default (service: [server] variant_stage, `omrpipe work run`; skipped, with the
+reason in job.json "variant_stage" and the review summary, where homr or the map reader is
+not configured). Runs after the first review:
 
 - plan: the bars at or above PRE (out/review.json; PRE is set so that nearly every wrong bar
   is among them: 63/67 Ricordi, 115/116 BWV held-out, 34/34 bench at 0.02, with 29/30/23 %
@@ -24,8 +26,9 @@ Off by default (service: [server] variant_stage = yes). Runs after the first rev
   {"homr": [words, differing], "reader": [words, differing]}. risk.load_variants reads it;
   the signs hvx.one / hvx.two (one / two or more homr variants differ) and rvx.agrees /
   rvx.differs (share of reader variants) count only with a risk model that has weights for
-  them (work/r4th/risk_model.cand.json; the shipped model has none, so with the stage on and
-  the shipped model nothing changes).
+  them: the second review uses the packaged risk_model.variants.json (the R4TH stage model
+  with the R6b fill signs added the offset way; [server] variant_risk_model overrides it);
+  risk_model.json has no weights for them.
 
 Deterministic: fixed variants, cv2.warpAffine on uint8, PNG without time chunks, sorted output.
 """
@@ -233,9 +236,9 @@ def plan(job_dir, pre=PRE):
                 warped = cv2.warpAffine(src, np.array(m, dtype=np.float64), (Wd, Hd), flags=interp,
                                         borderMode=cv2.BORDER_CONSTANT, borderValue=255)
                 cv2.imwrite(dst, warped, [cv2.IMWRITE_PNG_COMPRESSION, 6])
-                pre = os.path.join(job_dir, os.path.splitext(img)[0] + ".prefix.json")
-                if kind == "homr" and os.path.exists(pre):        # `work read` reads with it
-                    shutil.copyfile(pre, os.path.splitext(dst)[0] + ".prefix.json")
+                prefix = os.path.join(job_dir, os.path.splitext(img)[0] + ".prefix.json")
+                if kind == "homr" and os.path.exists(prefix):     # `work read` reads with it
+                    shutil.copyfile(prefix, os.path.splitext(dst)[0] + ".prefix.json")
                 entry[kind][name] = {"image": os.path.relpath(dst, job_dir).replace(os.sep, "/"), "matrix": m}
                 if kind == "reader":
                     bars = []
@@ -393,6 +396,87 @@ def _dump(obj, path):
         json.dump(obj, f, indent=1, sort_keys=True)
         f.write("\n")
     os.replace(tmp, path)
+
+
+MODEL = "variants"          # the packaged re-scoring model (risk.PACKAGED: risk_model.variants.json)
+ENGINES = ("homr", "e11-reader")
+
+
+def skip_reason(cfg):
+    """Why the stage cannot run with this configuration (an omrsvc Config), or None.
+    Both engines are needed: the re-scoring model was fitted with the words of both."""
+    from . import risk
+    missing = [e for e in ENGINES if e not in cfg.engines]
+    if missing:
+        return "no engine " + " or ".join(missing) + " configured"
+    model = cfg.variant_risk_model or MODEL
+    if risk.load(model) is None:
+        return f"risk model {model} not found"
+    return None
+
+
+def run_stage(job_dir, cfg, stage, homr_options):
+    """The stage after the first review, as the service and `omrpipe work run` run it:
+    plan, homr on the variant images (with the page's --prefix file where `work read` wrote
+    one), the map reader on each variant manifest, compare. stage(name, engine, args,
+    items, creates) -> {item: error} runs one engine (the caller's runner). Returns
+    {"ran": True, "pages", "systems", "kept", "model"} -- then the caller sets job.json
+    "risk_model" to "model" and reviews again -- or {"ran": False, "reason"} when a step
+    failed (out/variants.json removed: the first review stands)."""
+    def failed(what, err):
+        _remove(job_dir, "out/variants.json")
+        return {"ran": False, "reason": f"{what} failed (" + "; ".join(sorted(err.values())) + ")"}
+    # a runner skips a step whose files exist: the plan and the words follow this first review
+    _remove(job_dir, "var/plan.json", "out/variants.json")
+    err = stage("variants", "omrpipe", ["variants", "plan", "--job", "{dir}", "--pre", str(cfg.variant_pre)],
+                ["job.json"], ["var/plan.json"])
+    if err:
+        return failed("planning", err)
+    items = homr_items(job_dir)
+    groups = {True: [], False: []}
+    for i in items:
+        groups[os.path.exists(os.path.join(job_dir, os.path.splitext(i)[0] + ".prefix.json"))].append(i)
+    for with_prefix, group in sorted(groups.items()):
+        if group:
+            err = stage("variants-read" + ("-prefix" if with_prefix else ""), "homr",
+                        ["--no-title"] + [o for o in homr_options if o != "--no-title"]
+                        + (["--prefix", "{path_stem}.prefix.json"] if with_prefix else []) + ["{}"],
+                        group, ["{path_stem}.musicxml"])
+            if err:
+                return failed("homr", err)
+    for mf in reader_manifests(job_dir):
+        err = stage("variants-reader", "e11-reader", reader_task_args(job_dir, cfg.threads, mf),
+                    [mf], [os.path.dirname(mf) + "/reader.json"])
+        if err:
+            return failed("the map reader", err)
+    err = stage("variants-compare", "omrpipe", ["variants", "compare", "--job", "{dir}"],
+                ["job.json"], ["out/variants.json"])
+    if err:
+        return failed("comparing", err)
+    with open(os.path.join(job_dir, "var", "plan.json"), encoding="utf-8") as f:
+        pl = json.load(f)
+    # the first review moves aside (out/review.first.json), so that the runner reviews again
+    os.replace(os.path.join(job_dir, "out", "review.json"), os.path.join(job_dir, "out", "review.first.json"))
+    _remove(job_dir, "out/provenance.json", "out/result.zip")
+    return {"ran": True, "pre": pl["pre"], "pages": len(pl["pages"]),
+            "systems": sum(p["systems"] for p in pl["pages"]), "kept": sum(p["kept"] for p in pl["pages"]),
+            "model": cfg.variant_risk_model or MODEL}
+
+
+def restore_first(job_dir):
+    """The second review failed: the first one stands again."""
+    first = os.path.join(job_dir, "out", "review.first.json")
+    if os.path.exists(first):
+        os.replace(first, os.path.join(job_dir, "out", "review.json"))
+    _remove(job_dir, "out/variants.json")
+
+
+def _remove(job_dir, *paths):
+    for p in paths:
+        try:
+            os.remove(os.path.join(job_dir, p))
+        except OSError:
+            pass
 
 
 def main(action, job_dir, pre=PRE):

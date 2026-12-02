@@ -20,6 +20,15 @@ source_date_epoch = 1700000000
 music_farm = music-farm
 # shown in the page footer; the service is AGPL and so are homr and Audiveris
 source_url =
+# the variant stage: after the first review the systems holding a bar from risk
+# variant_pre on are read again from 4 transformed images by homr and 2 by the map
+# reader, and the job is reviewed again with a risk model that knows those signs
+# (variant_risk_model, default the packaged omrpipe/risk_model.variants.json). About
+# 170 core-s per page more. Needs the engines homr and e11-reader; without them the
+# stage is skipped and the review summary says so.
+variant_stage = yes
+variant_pre = 0.02
+# variant_risk_model =
 
 [users]
 # name = token (at least 16 characters; e.g. `python3 -c "import secrets; print(secrets.token_urlsafe(24))"`)

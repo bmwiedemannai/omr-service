@@ -288,10 +288,12 @@ def read(work, source, mvt, engine="homr-svc"):
 def run(work, source, mvt, config=None):
     """job.json, then every stage after the reading as the service runs it, with the
     engines of the service's configuration (local or on the farm): assemble, the
-    checker, the map reader, review; then the bars of the movement (`bars`). The page
+    checker, the map reader, review, the variant stage (with review again; on unless
+    the configuration says variant_stage = no); then the bars of the movement (`bars`). The page
     readings must be there (`read`). A stage that fails is reported and the rest runs,
     as in the service: without the checker or the reader a bar gets fewer signs."""
     from omrsvc import config as svc_config, runner
+    from . import variants
     path = config or os.path.expanduser(os.environ.get(
         "OMR_SERVICE_CONF", "~/.config/omr-service/omr-service.conf"))
     cfg = svc_config.Config(path, need_users=False)
@@ -318,9 +320,41 @@ def run(work, source, mvt, config=None):
           ["out/manifest.json"], ["out/check.json"])
     stage("reader", "e11-reader", map_reader.task_args(job, cfg.threads), ["out/manifest.json"],
           ["out/reader.json"])
+    if cfg.variant_stage:
+        why = variants.skip_reason(cfg)
+        _set_job(job, variant_stage={"ran": False, "reason": "skipped: " + why} if why else {"ran": False})
+        if why:
+            print(f"{job}: variant stage skipped: {why}; the first review stands", file=sys.stderr)
     if stage("review", "omrpipe", ["review", "--job", "{dir}"], ["job.json"], ["out/review.json"]):
         return 1
+    if cfg.variant_stage and not why:
+        # the variant stage (omrpipe/variants.py), as the service runs it
+        res = variants.run_stage(job, cfg, stage, HOMR_OPTIONS)
+        if res["ran"]:
+            _set_job(job, variant_stage=res, risk_model=res["model"])
+            if stage("review", "omrpipe", ["review", "--job", "{dir}"], ["job.json"], ["out/review.json"]):
+                variants.restore_first(job)
+                res = {"ran": False, "reason": "the second review failed"}
+        if not res["ran"]:
+            print(f"{job}: variant stage: {res['reason']}; the first review stands", file=sys.stderr)
+            _set_job(job, variant_stage=res, risk_model=None)
+            os.remove(os.path.join(job, "out", "review.json"))      # the summary says why
+            if stage("review", "omrpipe", ["review", "--job", "{dir}"], ["job.json"], ["out/review.json"]):
+                return 1
     return bars(work, source, mvt)
+
+
+def _set_job(job, **kv):
+    """job.json with these keys set (None: removed)."""
+    path = os.path.join(job, "job.json")
+    with open(path, encoding="utf-8") as f:
+        spec = json.load(f)
+    for k, v in kv.items():
+        if v is None:
+            spec.pop(k, None)
+        else:
+            spec[k] = v
+    _dump(spec, path)
 
 
 def propose(work, source, mvt):

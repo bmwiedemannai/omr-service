@@ -292,6 +292,21 @@ marked.
   Ricordi (7 movements) 70 / 82 / 11 of 81 wrong, BWV held-out 113 / 51 / 3 of 116.
   The default base for a source the model does not know is 0.71 % (was 1.43 %): there
   homr's doubt alone rarely marks a bar; the reader's disagreement does.
+- Since 2 Dec 2026 the model also weighs two signs of the reading's own shape (R6b):
+  `fill.long_short` +1.93 (a voice short by half its longest note, a half or longer)
+  and `fill.fermata_short` +0.97; the other weights kept, the source bases fitted again.
+  At 0.1 with the estimated base (Ricordi m. 2 T 84 now counted as a print variant: 80
+  wrong): Ricordi 70 / 82 / 10 -> 73 / 82 / 7, BWV held-out 113 / 51 / 3 -> 113 / 53 / 3,
+  bench 53 / 40 / 5 -> 53 / 42 / 5 (wrong marked / right marked / wrong left).
+- The variant stage (on by default, `omrpipe/variants.py`; service `[server]
+  variant_stage`, and `omrpipe work run`) reads the systems holding a bar from risk 0.02
+  on again (homr on 4, the map reader on 2 transformed images) and reviews again with
+  `omrpipe/risk_model.variants.json` (the R4TH stage model with the two fill weights
+  fitted the same offset way). With it: Ricordi 75 / 54 / 5 (11.9 % of bars marked, was
+  14.0 %), bench 56 / 40 / 2, BWV held-out (simulated from page variants) 114 / 57 / 2.
+  Cost about 350-410 core-s per page on a loaded farm box. Without the engines homr and
+  e11-reader the stage is skipped; job.json and the review summary (`variant_stage`)
+  say why, and the first review stands.
 - A job of a work says its source (`risk_source` in job.json, written by `omrpipe work
   job` as the work's `"work": {"name": ...}` and the source, e.g. `gloria-d/ricordi`;
   without a name the directory of work.json is used, so a copy elsewhere needs the name)

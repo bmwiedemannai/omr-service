@@ -496,6 +496,8 @@ def review(job_dir):
                         f"{len({l['verse'] for l in lyric_lines})} verse(s), read once and not "
                         "cross-checked." if lyric_lines else "no lyrics were read.")),
     }
+    if job.get("variant_stage"):                 # the variant stage: ran, or why not
+        summary["variant_stage"] = job["variant_stage"]
     _dump({"summary": summary, "items": items}, os.path.join(out, "review.json"))
     inputs = []
     for page in job["pages"]:
@@ -509,7 +511,8 @@ def review(job_dir):
            "engines": _load(os.path.join(job_dir, "engines.json"), {}),
            "options": {k: job.get(k) for k in ("title", "layout", "part_names", "joins", "fixes",
                                                 "language", "split_pieces")}
-           | ({"risk_source": source} if source else {}),
+           | ({"risk_source": source} if source else {})
+           | ({"risk_model": job["risk_model"]} if job.get("risk_model") else {}),
            **({"reader": {k: v for k, v in (_load(os.path.join(out, "reader.json")) or {}).items()
                           if k in ("model", "model_sha256")}} if reader else {}),
            "inputs": inputs}, os.path.join(out, "provenance.json"))

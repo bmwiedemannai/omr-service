@@ -48,9 +48,10 @@ class Config:
         self.music_farm = [os.path.expanduser(w) for w in shlex.split(s.get("music_farm", "music-farm"))]
         self.threads = str(int(s.get("threads_per_task", "4")))
         self.source_url = s.get("source_url", "")
-        # the variant stage (omrpipe/variants.py): off by default; doubtful systems read again
-        # from transformed images, signs for a risk model that knows them (variant_risk_model)
-        self.variant_stage = s.get("variant_stage", "no").strip().lower() in ("yes", "on", "true", "1")
+        # the variant stage (omrpipe/variants.py): on by default; doubtful systems read again
+        # from transformed images, then reviewed again with a risk model that knows their
+        # signs (variant_risk_model; default the packaged omrpipe/risk_model.variants.json)
+        self.variant_stage = s.get("variant_stage", "yes").strip().lower() in ("yes", "on", "true", "1")
         self.variant_pre = float(s.get("variant_pre", "0.02"))
         self.variant_risk_model = os.path.abspath(os.path.expanduser(s.get("variant_risk_model", ""))) \
             if s.get("variant_risk_model") else ""
