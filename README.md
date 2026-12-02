@@ -306,7 +306,9 @@ marked.
   their own stage words: without them the stage marked 51 % of the Taizé bars instead
   of 23 %). With it: Ricordi 74 / 50 / 6 (11.4 % of bars marked, was 14.0 %), bench
   56 / 40 / 2, BWV held-out (simulated from page variants) 114 / 57 / 2; Taizé 23.3 %.
-  Cost about 350-410 core-s per page on a loaded farm box. Without the engines homr and
+  Cost per page it reads again (farm, one loaded Zen 2 box, homr 1 core, reader 4):
+  Taizé 242, bench 294, Ricordi 414 (354 per page of the job), Requiem 993 core-s; the
+  map reader is half or more of it. Without the engines homr and
   e11-reader the stage is skipped; job.json and the review summary (`variant_stage`)
   say why, and the first review stands.
 - A job of a work says its source (`risk_source` in job.json, written by `omrpipe work
