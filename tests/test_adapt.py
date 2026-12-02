@@ -59,6 +59,19 @@ class HardPrintTest(unittest.TestCase):
         self.assertIsNone(adapt.hard_print(5, 5)["hard_print"])     # too few bars to say
         self.assertIsNone(adapt.hard_print(0, 0)["hard_print"])
 
+    def test_reenter_rule(self):
+        self.assertEqual(adapt.REENTER, 0.60)
+        r = adapt.hard_print(3916, 5751)                # the Requiem, 68 %
+        self.assertTrue(r["reenter"]["sure"])
+        self.assertEqual(r["reenter"]["advice"], "re-enter by hand or seek another scan")
+        self.assertEqual(r["sentence"], "hard print: 68 % of bars marked")
+        self.assertNotIn("reenter", adapt.hard_print(24, 100))      # Taize-like: review it
+        self.assertNotIn("reenter", adapt.hard_print(55, 100))
+        near = adapt.hard_print(62, 100)                # interval 52-71 %: said, not sure
+        self.assertFalse(near["reenter"]["sure"])
+        self.assertIn("not sure", near["reenter"]["advice"])
+        self.assertNotIn("reenter", adapt.hard_print(20, 20))       # too few bars
+
 
 class GuardTest(unittest.TestCase):
     def test_merge_counts_and_marks_changed_bars(self):

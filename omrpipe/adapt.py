@@ -49,7 +49,10 @@ agreed bar for an audit.
 Hard print: after the adaptation, a source of which more than HARD_PRINT of the bars
 with notes are marked is called a hard print in adapt/adapt.json and in every
 movement's review summary ("hard print: X % of bars marked", with a 95 % interval).
-review.py makes the same statement from its own marks, adaptation or not.
+review.py makes the same statement from its own marks, adaptation or not. Above REENTER
+(0.60) the statement adds "re-enter by hand or seek another scan" ("reenter" in the
+marked_share record, with "sure" when the whole interval lies above the rule): a review
+of most of the bars costs about what entering them does.
 
 Budget per source, stated: at most MAX_BARS gold bars, STEPS steps, THREADS threads, one
 task; measured 1 Dec 2026 on 16 Zen 2 threads (bmw1): the label pass (a detector pass of
@@ -87,6 +90,13 @@ HARD_PRINT = 0.30         # marked share above which a source is a hard print (s
                           # interval of every source a review of the marks is worth doing on,
                           # and far below the two that need re-entering rather than review
 HARD_PRINT_MIN = 30       # fewer bars with notes: too few to call the print hard or not
+REENTER = 0.60            # marked share (after the adaptation, where it ran) above which the
+                          # statement at onboarding is "re-enter by hand or seek another scan"
+                          # (plan rev 4, R3, proposed): a review of most bars costs about what
+                          # entering them does. 2 Dec 2026: the Requiem's 1-bit scan 69 % after
+                          # adaptation (95 % interval 68-71 %), the hand-copied Gloria 97 % above
+                          # it; Taize photos 24 %, Ricordi 11-14 % far below
+REENTER_ADVICE = "re-enter by hand or seek another scan"
 ENGINE = "e11-adapt"
 CLEFS = {"G2", "G2-8", "F4", "C1", "C3", "C4"}      # clefs the reader can write (e11c_adapt.CLEF)
 
@@ -150,6 +160,13 @@ def hard_print(marked, bars):
     elif out["hard_print"]:
         out["sentence"] = f"hard print: {100 * share:.0f} % of bars marked"
         out["sure"] = bool(lo > HARD_PRINT)
+        if share > REENTER:
+            # the rule of the onboarding; "sure" when the whole 95 % interval is above it
+            out["reenter"] = {"threshold": REENTER, "sure": bool(lo > REENTER),
+                              "advice": REENTER_ADVICE + ("" if lo > REENTER else
+                                                          f" (not sure: 95 % interval "
+                                                          f"{100 * lo:.0f}-{100 * hi:.0f} %, "
+                                                          f"rule {100 * REENTER:.0f} %)")}
     else:
         out["sure"] = bool(hi <= HARD_PRINT)
     return out
@@ -381,7 +398,9 @@ def adapt(work, source, mvts=None, config=None, manifest=None):
         summary["after"] = summary["before"]
         _dump(summary, os.path.join(adir, "adapt.json"))
         print(f"{source}: not adapted ({summary['reason']}); "
-              f"{summary['before']['marked_share'] * 100:.1f} % of bars marked")
+              f"{summary['before']['marked_share'] * 100:.1f} % of bars marked"
+              + (f"; {summary['before']['reenter']['advice']}"
+                 if summary["before"].get("reenter") else ""))
         return 0
     shutil.copyfile(manifest or os.path.join(work["_dir"], "work.json"),
                     os.path.join(adir, "work.json"))
@@ -459,7 +478,8 @@ def adapt(work, source, mvts=None, config=None, manifest=None):
           f"{g['flagged_turned'][0]}/{g['flagged_turned'][1]}, unflagged "
           f"{g['unflagged_turned'][0]}/{g['unflagged_turned'][1]}, "
           f"{'accepted' if g['accepted'] else 'REJECTED'}"
-          + (f"; {hp['sentence']}" if hp.get("sentence") else ""))
+          + (f"; {hp['sentence']}" if hp.get("sentence") else "")
+          + (f"; {hp['reenter']['advice']}" if hp.get("reenter") else ""))
     return 0
 
 

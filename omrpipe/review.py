@@ -482,6 +482,7 @@ def review(job_dir):
         "marked_share": hard,
         "sentence": ((hard["sentence"] + f" (95 % interval {100 * hard['ci95'][0]:.0f}-"
                       f"{100 * hard['ci95'][1]:.0f} %); " if hard["hard_print"] else "")
+                     + (hard["reenter"]["advice"] + "; " if hard.get("reenter") else "")
                      + f"{nbars} bars in {len(names)} part(s); "
                      + (f"the detector compared {looked} part-bars with the page and disagrees in "
                         f"{flagged}; " if check else "")
