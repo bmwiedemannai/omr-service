@@ -570,6 +570,7 @@ def rows(work, source, mvt, truth_path=None, parts=None):
     read = _bars_of(work, source, mvt)
     score_ = musicxml.read(os.path.join(out, "score.musicxml"))
     fill = risk.bar_fill(score_)
+    shape = risk.shape_signs(score_, risk.notations(os.path.join(out, "score.musicxml")))   # R6b
     sounding = {}
     for n in score_.notes:
         if n.midi is not None and not n.grace:
@@ -603,7 +604,8 @@ def rows(work, source, mvt, truth_path=None, parts=None):
                            "right": int(mine["notes"] == row["notes"]), "notes": len(row["notes"]),
                            "features": risk.features(sounding.get(key, []), verdicts.get(key, []),
                                                       fill.get(key, False),
-                                                      bar_rows.get((pi + 1, row["bar"])))})
+                                                      dict(bar_rows.get((pi + 1, row["bar"])) or {},
+                                                           shape=shape.get(key)))})
     _dump(result, os.path.join(out, "work-rows.json"))
     print(f"{os.path.join(out, 'work-rows.json')}: {len(result)} bars, "
           f"{sum(1 for r in result if not r['right'])} wrong")

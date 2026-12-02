@@ -139,6 +139,9 @@ def review(job_dir):
     model = risk_model.load()
     source = job.get("risk_source")
     fill = risk_model.bar_fill(score) if model else {}
+    # the shape signs (R6b; a model without weights for them scores as before)
+    shape = risk_model.shape_signs(score, risk_model.notations(os.path.join(out, "score.musicxml"))) \
+        if model else {}
     sounding = defaultdict(list)                # every note that sounds in the bar, tied ones too
     for n in score.notes:
         if n.midi is not None and not n.grace:
@@ -257,6 +260,7 @@ def review(job_dir):
             if not row.get("shown", True) or row.get("fixed") or not sounding[key] or not mine:
                 continue
             row = dict(row, reader=mine)
+            row["shape"] = shape.get(key)
             verdicts = by_bar.get((row["part"], row["bar"]), [])
             if risk_model.informed(sounding[key], verdicts, row):
                 feats = risk_model.features(sounding[key], verdicts, fill.get(key, False), row)
@@ -269,6 +273,8 @@ def review(job_dir):
             continue                  # a part the page does not show: nothing to check
         if (row["part"], row["bar"]) in reader:
             row = dict(row, reader=reader[(row["part"], row["bar"])])
+        if (row["part"] - 1, row["bar"] - 1) in shape:
+            row = dict(row, shape=shape[(row["part"] - 1, row["bar"] - 1)])
         if row.get("fixed"):
             fixed += 1
             continue                  # written out by hand: nothing left to doubt

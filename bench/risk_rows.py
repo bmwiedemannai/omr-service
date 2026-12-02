@@ -43,6 +43,7 @@ def main():
         wrong = {(d["staff"], d["bar"]) for d in truth["differences"] if d["bar"]}
         score = musicxml.read(os.path.join(job, "score.musicxml"))
         fill = risk.bar_fill(score)
+        shape = risk.shape_signs(score, risk.notations(os.path.join(job, "score.musicxml")))   # R6b
         sounding = {}
         for n in score.notes:
             if n.midi is not None and not n.grace:
@@ -70,7 +71,7 @@ def main():
                              "right": int((part, bar) not in wrong),
                              "notes": max(len(notes), int((part, bar) in wrong)),
                              "features": risk.features(notes, verdicts.get(key, []),
-                                                       fill.get(key, False), row)})
+                                                       fill.get(key, False), dict(row, shape=shape.get(key)))})
     with open(out, "w", encoding="utf-8") as f:
         json.dump(rows, f, indent=0, sort_keys=True)
         f.write("\n")

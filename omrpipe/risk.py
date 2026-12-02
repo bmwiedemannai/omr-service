@@ -113,6 +113,195 @@ def bar_fill(score):
     return bad
 
 
+# ---------------------------------------------------------------- shape signs (R6b)
+# Signs read off the reading alone, aimed at the wrong bars no other reader catches:
+# a bar an octave away from its neighbours, a long note short by a dot or by half its
+# value, a slur between two notes of one pitch (a tie read as a slur), a spelling that
+# respells a note of the key (A flat in E major). Off by default: a model without
+# weights for them scores every bar as before.
+
+FIFTHS = {"F": -1, "C": 0, "G": 1, "D": 2, "A": 3, "E": 4, "B": 5}
+OCTAVE_JUMP = 10         # semitones between the bar's mean pitch and both neighbours'
+OCTAVE_EDGE = 7          # ... and across both bar lines, in the same direction
+RANGE_JUMP = 12          # semitones between the bar's mean pitch and the staff's median
+
+
+def notations(path):
+    """What musicxml.Score leaves out, per (part, bar): the notes in document order as
+    dicts {voice, staff, onset, dur, midi, step, alter, chord, grace, tie_start, tie_stop,
+    slur_start, slur_stop, fermata}. Rests have midi None."""
+    from . import musicxml
+    root = musicxml.load(path)
+    out = {}
+    for pi, part in enumerate(root.findall("part")):
+        div = 1
+        for bi, meas in enumerate(part.findall("measure")):
+            t = last = Fraction(0)
+            mine = out.setdefault((pi, bi), [])
+            for el in meas:
+                if el.tag == "attributes" and el.findtext("divisions"):
+                    div = int(el.findtext("divisions"))
+                elif el.tag == "backup":
+                    t -= Fraction(int(el.findtext("duration")), div)
+                elif el.tag == "forward":
+                    t += Fraction(int(el.findtext("duration")), div)
+                elif el.tag == "note":
+                    grace = el.find("grace") is not None
+                    chord = el.find("chord") is not None
+                    d = el.findtext("duration")
+                    dur = Fraction(int(d), div) if d and not grace else Fraction(0)
+                    pitch = el.find("pitch")
+                    step = alter = midi = None
+                    if pitch is not None:
+                        step = pitch.findtext("step")
+                        alter = int(float(pitch.findtext("alter") or 0))
+                        midi = 12 * (int(pitch.findtext("octave")) + 1) + musicxml.STEP[step] + alter
+                    ties = {x.get("type") for x in el.findall("tie")}
+                    slurs = {x.get("type") for x in el.iter("slur")}
+                    mine.append({"voice": el.findtext("voice") or "1", "staff": int(el.findtext("staff") or 1),
+                                 "onset": t - last if chord else t, "dur": dur, "midi": midi,
+                                 "step": step, "alter": alter, "chord": chord, "grace": grace,
+                                 "tie_start": "start" in ties, "tie_stop": "stop" in ties,
+                                 "slur_start": "start" in slurs, "slur_stop": "stop" in slurs,
+                                 "fermata": any(True for _ in el.iter("fermata"))})
+                    if not chord and not grace:
+                        last = dur
+                        t += dur
+    return out
+
+
+def _at(attrs, kind, part, bar, staff=1):
+    """The value of the last attribute of this kind in force at the bar (or None)."""
+    value = None
+    for a in attrs:
+        if a.kind == kind and a.part == part and a.bar <= bar and a.staff in (0, staff):
+            value = a.value
+    return value
+
+
+def _metre(value):
+    try:
+        beats, unit = (int(x) for x in value.split("/"))
+        return Fraction(beats * 4, unit)
+    except (AttributeError, ValueError):
+        return None
+
+
+def enharmonic_odd(step, alter, fifths):
+    """The note is not in the major scale of the key, but its other spelling is
+    (A flat in E major: G sharp). Common chromatic notes (F sharp in C) are not."""
+    pos = FIFTHS[step] + 7 * alter
+
+    def inside(p):
+        return fifths - 1 <= p <= fifths + 5
+    return not inside(pos) and (inside(pos + 12) or inside(pos - 12))
+
+
+def shape_signs(score, marks=None):
+    """{(part, bar): {sign: 1.0}} from the reading itself (musicxml.Score; marks =
+    notations() of the same file for the signs that need slurs, fermatas, spelling):
+      pitch.octave_jump  the bar's mean pitch is OCTAVE_JUMP semitones above (below) both
+                         neighbouring bars' of its staff, and so are its first and last
+                         notes against the notes across the bar lines (no leap in the melody)
+      pitch.range        the bar's mean pitch is RANGE_JUMP semitones from the staff's median
+      fill.long_short    a voice is short of the metre by half its longest note (a dot not
+                         read) or by the whole of it (a breve read as a whole); the last bar
+                         too, not the first (upbeat), not when the first and last bars add
+                         up to the metre
+      fill.fermata_short a voice is short of the metre and its last note has a fermata
+      tie.slur_same      a slur from a note to the next one of its voice on the same pitch
+                         and no tie (a tie read as a slur)
+      spell.enharmonic   a note spelled against the key (enharmonic_odd)"""
+    out = {}
+
+    def put(key, name):
+        out.setdefault(key, {})[name] = 1.0
+
+    pitched = {}
+    for n in score.notes:
+        if n.midi is not None and not n.grace:
+            pitched.setdefault((n.part, n.staff, n.bar), []).append(n)
+    by_staff = {}
+    for (part, staff, bar), ns in pitched.items():
+        by_staff.setdefault((part, staff), []).extend(n.midi for n in ns)
+    for (part, staff, bar), ns in sorted(pitched.items()):
+        mean = sum(n.midi for n in ns) / len(ns)
+        allm = sorted(by_staff[(part, staff)])
+        if len(allm) >= 20 and abs(mean - allm[len(allm) // 2]) >= RANGE_JUMP:
+            put((part, bar), "pitch.range")
+        prev, nxt = pitched.get((part, staff, bar - 1)), pitched.get((part, staff, bar + 1))
+        if not prev or not nxt:
+            continue
+        first = min(ns, key=lambda n: (n.onset, -n.midi)).midi
+        lastn = max(ns, key=lambda n: (n.onset, n.midi)).midi
+        p_last = max(prev, key=lambda n: (n.onset, n.midi)).midi
+        n_first = min(nxt, key=lambda n: (n.onset, -n.midi)).midi
+        d = [mean - sum(n.midi for n in prev) / len(prev), mean - sum(n.midi for n in nxt) / len(nxt),
+             first - p_last, lastn - n_first]
+        lim = [OCTAVE_JUMP, OCTAVE_JUMP, OCTAVE_EDGE, OCTAVE_EDGE]
+        if all(x >= m for x, m in zip(d, lim)) or all(-x >= m for x, m in zip(d, lim)):
+            put((part, bar), "pitch.octave_jump")
+    # the metre
+    total, longest = {}, {}
+    for n in score.notes:
+        if n.grace or n.chord:
+            continue
+        key = (n.part, n.bar, n.staff, n.voice)
+        total[key] = total.get(key, Fraction(0)) + n.dur
+        if n.midi is not None:
+            longest[key] = max(longest.get(key, Fraction(0)), n.dur)
+    whole = {(n.part, n.bar, n.staff, n.voice) for n in score.notes if n.whole_bar}
+    last_note = {}
+    if marks:
+        for (part, bar), ns in marks.items():
+            for x in ns:
+                if x["midi"] is not None and not x["grace"] and not x["chord"]:
+                    last_note[(part, bar, x["staff"], x["voice"])] = x
+    for key, length in sorted(total.items()):
+        part, bar, staff, voice = key
+        if key in whole or bar == 0 or key not in longest:
+            continue
+        want = _metre(_at(score.attrs, "time", part, bar, staff))
+        if want is None or length >= want:
+            continue
+        if bar + 1 >= score.bars[part]:          # the last bar: the complement of an upbeat?
+            up = max((v for k, v in total.items() if k[:3] == (part, 0, staff) and k in longest),
+                     default=Fraction(0))          # a first bar of rests is no upbeat
+            first = _metre(_at(score.attrs, "time", part, 0, staff))
+            if first == want and 0 < up < want and up + length == want:
+                continue
+        deficit, big = want - length, longest[key]
+        if big >= 2 and deficit in (big / 2, big):     # a half note or longer
+            put((part, bar), "fill.long_short")
+        x = last_note.get(key)
+        if x and x["fermata"]:
+            put((part, bar), "fill.fermata_short")
+    if not marks:
+        return out
+    # slurs on one pitch, spelling against the key
+    seq = {}
+    for (part, bar), ns in sorted(marks.items()):
+        for x in ns:
+            if x["midi"] is None or x["grace"]:
+                continue
+            if x["step"] is not None:
+                fifths = _at(score.attrs, "key", part, bar, x["staff"])
+                try:
+                    k = int(fifths) if fifths is not None else None
+                except ValueError:
+                    k = None
+                if k is not None and enharmonic_odd(x["step"], x["alter"], k):
+                    put((part, bar), "spell.enharmonic")
+            if not x["chord"]:
+                seq.setdefault((part, x["staff"], x["voice"]), []).append((bar, x))
+    for (part, _staff, _voice), ns in sorted(seq.items()):
+        for (bar, a), (bar2, b) in zip(ns, ns[1:]):
+            if a["slur_start"] and not a["tie_start"] and not b["tie_stop"] and a["midi"] == b["midi"] \
+                    and (b["slur_stop"] or bar2 == bar + 1):
+                put((part, bar), "tie.slur_same")
+    return out
+
+
 def features(notes, verdicts, fill_bad, row=None):
     """What is known about one bar of one reading.
     notes: the reading's notes of the bar that sound (musicxml.Note with .check);
@@ -154,6 +343,7 @@ def features(notes, verdicts, fill_bad, row=None):
         f["layout.disputed"] = 1.0
     if row.get("shared"):
         f["asm.shared"] = 1.0
+    f.update(row.get("shape") or {})   # shape_signs (R6b), where the caller computed them
     reader = row.get("reader")         # the map reader (E11c) on the same staff, if it ran
     if reader:
         f["reader.agrees" if reader.get("agrees") else "reader.differs"] = 1.0
