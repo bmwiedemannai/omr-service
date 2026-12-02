@@ -22,6 +22,7 @@ import sqlite3
 import threading
 import time
 
+from omrpipe import checker
 from omrpipe import reader as map_reader
 
 from . import runner
@@ -433,7 +434,7 @@ class Pipeline:
         # ---- check: the detector looks at every bar of the reading on its page image
         if "e11-check" in self.cfg.engines:
             err = self.stage("check", "e11-check",
-                             ["--threads", self.cfg.threads, "--manifest", "{}", "--out", "out/check.json"],
+                             checker.task_args(self.dir, self.cfg.threads),
                              ["out/manifest.json"], ["out/check.json"])
             if err:
                 spec["problems"] = self.problems = self.problems + [{

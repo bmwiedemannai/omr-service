@@ -55,8 +55,8 @@ timeout = 900
 # optional: without this section no bar is checked and every bar is listed as unverified
 [engine e11-check]
 run = local
-local = ~/git/music/work/venv/bin/python -I ~/git/music/partitur-omr-service/BWV248/gemeinfrei/scripts/e11_homr_check.py
-version = git -C ~/git/music/partitur-omr-service rev-parse --short=10 HEAD
+local = ~/git/music/work/venv/bin/python -I ~/git/music/partitur/BWV248/gemeinfrei/scripts/e11_homr_check.py
+version = git -C ~/git/music/partitur rev-parse --short=10 HEAD
 
 # optional: the map reader's word on every bar and the staffs homr did not read
 # (omrpipe/reader.py); the risk model counts on it, without it more right bars are

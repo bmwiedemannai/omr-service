@@ -26,7 +26,8 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
-from omrpipe import compare  # noqa: E402
+from omrpipe import checker, compare  # noqa: E402
+from omrpipe.ingest import sniff  # noqa: E402
 from omrpipe.risk import MARK_RISK  # noqa: E402
 sys.path.insert(0, HERE)
 import make_cases  # noqa: E402
@@ -79,7 +80,7 @@ def engine_pipeline(root):
     audiveris = ["env", f"JAVA_HOME={java}", binary, "-batch"] \
         if os.path.exists(binary) and os.path.isdir(java) and os.environ.get("BENCH_SECOND", "1") == "1" else None
     e11 = os.environ.get("E11_CHECK", os.path.join(
-        root, "partitur-omr-service", "BWV248", "gemeinfrei", "scripts", "e11_homr_check.py"))
+        root, "partitur", "BWV248", "gemeinfrei", "scripts", "e11_homr_check.py"))
     # the map reader (omrpipe reader: partitur's e11c_jobread.py, OMRPIPE_READER overrides)
     reader_script = os.environ.get("OMRPIPE_READER", os.path.join(
         root, "partitur", "BWV248", "gemeinfrei", "scripts", "e11c_jobread.py"))
@@ -109,7 +110,9 @@ def engine_pipeline(root):
                 second = sorted("aud/" + f for f in (os.listdir(os.path.join(outdir, "aud"))
                                                      if os.path.isdir(os.path.join(outdir, "aud")) else [])
                                 if f.endswith(".mxl"))
-            job = {"title": "", "layout": case.get("layout", "asis"), "part_names": [],
+            with open(image, "rb") as f:            # a phone's JPEG: the checker's photo mode
+                kind = "photo" if sniff(f.read(16)) == "jpeg" else "scan"
+            job = {"title": "", "layout": case.get("layout", "asis"), "part_names": [], "input": kind,
                    "pages": [{"page": 1, "takes": [{
                        "take": 1, "image": "page/p001-t1.png", "reading": "page/p001-t1.musicxml",
                        "layout": "page/p001-t1.layout.json", "text": "page/p001-t1.text.json",
@@ -120,8 +123,8 @@ def engine_pipeline(root):
             shutil.rmtree(os.path.join(outdir, "out"), ignore_errors=True)
             step(omrpipe + ["assemble", "--job", "."])
             if os.path.exists(e11):
-                step([py, "-I", e11, "--threads", THREADS, "--manifest", "out/manifest.json",
-                      "--out", "out/check.json"])
+                step([py, "-I", e11] + [a.replace("{}", "out/manifest.json")
+                                         for a in checker.task_args(outdir, THREADS)])
             if reader:
                 step(omrpipe + ["reader", "--job", ".", "--threads", THREADS])
             step(omrpipe + ["review", "--job", "."])

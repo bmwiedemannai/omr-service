@@ -26,7 +26,8 @@ reader gets wrong most easily on a full score: which staff is which part.
    "movements": [{"nr": 1, "title": "...", "key": 2, "time": "4/4", "bars": 72,
                   "ly": {"file": "x.ly", "staves": ["S", "A"]}}, ...],   see lytruth below
    "sources": {"NAME": {
-       "file": "x.pdf", "kind": "scan" | "born-digital", "what": "full score, ...",
+       "file": "x.pdf", "kind": "scan" | "born-digital" | "photo", "what": "full score, ...",
+                                                 ("photo": the checker's photo mode, omrpipe.checker)
        "dpi": 300, "language": "none",
        "files": ["a.jpg", "b.jpg"],              instead of "file": page images (photos);
                                                  "pages" then counts in this list
@@ -95,6 +96,7 @@ import sys
 import threading
 
 from . import musicxml
+from . import checker
 from . import reader as map_reader
 
 from .risk import MARK_RISK      # a bar counts as marked for review from this risk on
@@ -220,6 +222,7 @@ def write_job(work, source, mvt):
            "risk_source": risk_source(work, source),
            **({"key": movement["key"]} if "key" in movement else {}),   # for omrpipe reader
            **{k: src[k] for k in ("reader_model", "detector") if src.get(k)},
+           **({"input": "photo" if src["kind"] == "photo" else "scan"} if src.get("kind") else {}),
            "pages": entries, "problems": []}, os.path.join(job, "job.json"))
     return 0
 
@@ -311,7 +314,7 @@ def run(work, source, mvt, config=None):
     if stage("assemble", "omrpipe", ["assemble", "--job", "{dir}"], ["job.json"],
              ["out/score.musicxml"]):
         return 1
-    stage("check", "e11-check", ["--threads", cfg.threads, "--manifest", "{}", "--out", "out/check.json"],
+    stage("check", "e11-check", checker.task_args(job, cfg.threads),
           ["out/manifest.json"], ["out/check.json"])
     stage("reader", "e11-reader", map_reader.task_args(job, cfg.threads), ["out/manifest.json"],
           ["out/reader.json"])
