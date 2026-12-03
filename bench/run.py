@@ -133,13 +133,13 @@ def engine_pipeline(root):
         return os.path.join(outdir, "page.musicxml")
     here = git_version(os.path.dirname(HERE))
     homr = git_version(src)
-    checker = git_version(os.path.dirname(e11)) if os.path.exists(e11) else "none"
+    checker_rev = git_version(os.path.dirname(e11)) if os.path.exists(e11) else "none"
     rdr = git_version(os.path.dirname(reader_script)) if reader else ""
-    dirty = "+dirty" if "+dirty" in here + homr + checker + rdr else ""
+    dirty = "+dirty" if "+dirty" in here + homr + checker_rev + rdr else ""
     clean = lambda v: v.replace("+dirty", "")
     aud = ("-aud@" + clean(git_version(os.path.join(root, "audiveris")))) if audiveris else ""
     rdr = f"-rdr@{clean(rdr)}" if reader else ""
-    return f"pipeline@{clean(here)}-homr@{clean(homr)}-e11@{clean(checker)}{aud}{rdr}{dirty}", run
+    return f"pipeline@{clean(here)}-homr@{clean(homr)}-e11@{clean(checker_rev)}{aud}{rdr}{dirty}", run
 
 
 def lyrics_summary(case, root, xml):
