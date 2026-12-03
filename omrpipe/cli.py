@@ -93,6 +93,8 @@ def main(argv=None):
     p.add_argument("--parts", help="only these parts, e.g. S,A,T,B")
     p.add_argument("--no-adapt", action="store_true",
                    help="run: no per-document adaptation of the map reader afterwards")
+    p.add_argument("--homr", default="homr-svc",
+                   help="read: the farm's homr engine (homr-svc-n2 for 12/13-staff systems)")
     p.add_argument("--survey", action="append", default=[],
                    help="ledger: an e11c_survey.py output for the source's pages (repeatable)")
     p = sub.add_parser("draft", help="a work manifest drafted from the map reader's survey (see omrpipe/draft.py)")

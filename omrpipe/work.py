@@ -5,6 +5,7 @@ usage: omrpipe work pages    WORK.json SOURCE MOVEMENT   the PDF pages -> JOB/in
        omrpipe work job      WORK.json SOURCE MOVEMENT   write JOB/job.json for assemble
        omrpipe work prefix   WORK.json SOURCE MOVEMENT   JOB/page/pNNN-t1.prefix.json for the reader
        omrpipe work read     WORK.json SOURCE MOVEMENT   homr-svc on the farm over JOB/page, with them
+                                                 (--homr ENGINE: another homr engine, e.g. homr-svc-n2)
        omrpipe work run      WORK.json SOURCE MOVEMENT [MOVEMENT ...] | all
                                                  job, assemble, checker, map reader, review, bars;
                                                  then `adapt` over the source (--no-adapt: not)
@@ -672,7 +673,7 @@ def main(a):
     if a.action == "prefix":
         return write_prefix(work, source, mvt)
     if a.action == "read":
-        return read(work, source, mvt)
+        return read(work, source, mvt, engine=a.homr)
     if a.action == "run":
         # SOURCE MOVEMENT [MOVEMENT ...] or SOURCE all; then the source's adaptation (E15,
         # omrpipe/adapt.py) over all of its movements that have a reading, unless --no-adapt;
