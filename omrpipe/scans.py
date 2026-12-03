@@ -46,6 +46,7 @@ from .risk import MARK_RISK
 HOMR_OPTIONS = ["--write-layout", "--octave-clefs", "--repair-tuplets", "--output-barline-checks",
                 "--gpu", "no"]
 LOOK_DPI = 100                  # the music test looks at a small rendering
+LOOK_MIN_PX, READ_MIN_PX = 600, 2000   # but never narrower than this (tiny page sizes in points)
 STAFF_ROW_DARK = 0.25           # a row of a staff line: this share of the inked width is dark
 MIN_LINES = 30                  # six staffs of five lines (title pages with a few rules stay out)
 BOOT = 1000
@@ -63,8 +64,29 @@ def pdf_pages(pdf):
     raise ValueError(f"{pdf}: no page count")
 
 
-def render(pdf, page, dpi, dst_stem):
-    """One PDF page as a grey PNG dst_stem.png."""
+def page_width_pt(pdf, page):
+    out = subprocess.run(["pdfinfo", "-f", str(page), "-l", str(page), pdf], capture_output=True,
+                         text=True, check=True).stdout
+    for line in out.splitlines():
+        if line.startswith("Page") and "size:" in line:
+            return float(line.split("size:")[1].split()[0])
+    return None
+
+
+def dpi_for(pdf, page, dpi, min_px):
+    """dpi, raised where the page is so small in points that dpi gives fewer than min_px
+    pixels across (an Internet Archive scan of 171 pt width: 712 px at 300 dpi, where its
+    images have 950 px; N7). Pages of ordinary size keep dpi."""
+    w = page_width_pt(pdf, page)
+    if w and w * dpi / 72 < min_px:
+        return int(-(-min_px * 72 // w))
+    return dpi
+
+
+def render(pdf, page, dpi, dst_stem, min_px=0):
+    """One PDF page as a grey PNG dst_stem.png (at least min_px wide, see dpi_for)."""
+    if min_px:
+        dpi = dpi_for(pdf, page, dpi, min_px)
     subprocess.run(["pdftoppm", "-r", str(dpi), "-gray", "-png", "-singlefile", "-f", str(page), "-l",
                     str(page), pdf, dst_stem], check=True, capture_output=True)
     return dst_stem + ".png"
@@ -112,7 +134,7 @@ def sample_pages(pdf, name, k, seed, work_dir, first=1, last=None):
     os.makedirs(look, exist_ok=True)
     taken, log = [], []
     for p in page_order(pdf_pages(pdf), seed, name, first, last):
-        png = render(pdf, p, LOOK_DPI, os.path.join(look, f"pdf-{p:04d}"))
+        png = render(pdf, p, LOOK_DPI, os.path.join(look, f"pdf-{p:04d}"), LOOK_MIN_PX)
         ok, n = music_test(png)
         log.append({"page": p, "staff_lines": n, "taken": ok})
         if ok:
@@ -159,7 +181,7 @@ def read_sample(cfg, job, pdf, pages, dpi, log=print, checker_too=False):
     for n, p in enumerate(pages, 1):
         dst = os.path.join(job, "in", f"p{n:03d}-t1")
         if not os.path.exists(dst + ".png"):
-            render(pdf, p, dpi, dst)
+            render(pdf, p, dpi, dst, READ_MIN_PX)
         ups.append(f"in/p{n:03d}-t1.png")
     stage("ingest", "omrpipe", ["ingest", "{}", "page/{stem}.png"], ups, ["page/{stem}.png"])
     imgs = sorted(os.path.relpath(x, job) for x in glob.glob(os.path.join(job, "page", "p[0-9][0-9][0-9]-t1.png")))
