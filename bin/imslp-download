@@ -109,14 +109,15 @@ def list_scores(page, cookie):
     q = urllib.parse.urlencode({"action": "parse", "page": page, "prop": "wikitext", "format": "json"})
     text = json.loads(get(f"{API}?{q}", cookie, timeout=60))["parse"]["wikitext"]["*"]
     for block in re.split(r"\{\{#fte:imslpfile", text)[1:]:
-        name = re.search(r"\|File Name 1=([^\n]+)", block)
-        if not name or not name[1].strip().lower().endswith(".pdf"):
-            continue
-        desc = re.search(r"\|File Description 1=([^\n]+)", block)
         pub = re.search(r"\|Publisher Information=([^\n]+)", block)
         cr = re.search(r"\|Copyright=([^\n]+)", block)
-        print("\t".join(x.strip() if x else "" for x in (
-            name[1], desc and desc[1], pub and pub[1], cr and cr[1])))
+        # an entry can hold many files (File Name 1, 2, ...): list every PDF
+        for num, name in re.findall(r"\|File Name (\d+)=([^\n]+)", block):
+            if not name.strip().lower().endswith(".pdf"):
+                continue
+            desc = re.search(rf"\|File Description {num}=([^\n]+)", block)
+            print("\t".join(x.strip() if x else "" for x in (
+                name, desc and desc[1], pub and pub[1], cr and cr[1])))
     return 0
 
 
