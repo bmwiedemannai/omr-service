@@ -4,8 +4,8 @@ usage: omrpipe work pages    WORK.json SOURCE MOVEMENT   the PDF pages -> JOB/in
        omrpipe work propose  WORK.json SOURCE MOVEMENT   what the reader found on every page
        omrpipe work job      WORK.json SOURCE MOVEMENT   write JOB/job.json for assemble
        omrpipe work prefix   WORK.json SOURCE MOVEMENT   JOB/page/pNNN-t1.prefix.json for the reader
-       omrpipe work read     WORK.json SOURCE MOVEMENT   homr-svc on the farm over JOB/page, with them
-                                                 (--homr ENGINE: another homr engine, e.g. homr-svc-n2)
+       omrpipe work read     WORK.json SOURCE MOVEMENT   homr-n9a on the farm over JOB/page, with them
+                                                 (--homr ENGINE: another homr engine, e.g. homr-svc = shipped transformer)
        omrpipe work run      WORK.json SOURCE MOVEMENT [MOVEMENT ...] | all
                                                  job, assemble, checker, map reader, review, bars;
                                                  then `adapt` over the source (--no-adapt: not)
@@ -57,7 +57,7 @@ numbers (1 = the first page of the movement).
 takes it, replace-only ("put_in": false): homr keeps what it reads unless it reads
 another clef than the manifest's, and never forces a key or a time (forcing the key
 made homr drop accidentals on BWV 248). Pages whose systems are not all alike get no
-file. `read` runs homr-svc over the job's pages on the farm with those files (as the
+file. `read` runs homr-n9a over the job's pages on the farm with those files (as the
 service reads an upload; MUSIC_FARM names the client command).
 
 `propose` prints, per page, the systems the reader found (staffs, bars by the
@@ -258,8 +258,8 @@ HOMR_OPTIONS = ["--no-title", "--write-layout", "--octave-clefs", "--repair-tupl
                 "--output-barline-checks", "--gpu", "no"]       # as the service reads a page
 
 
-def read(work, source, mvt, engine="homr-svc"):
-    """Read the job's page images on the farm (music-farm map, engine homr-svc) as the
+def read(work, source, mvt, engine="homr-n9a"):
+    """Read the job's page images on the farm (music-farm map, engine homr-n9a by default) as the
     service does, each page with its --prefix file where `prefix` wrote one."""
     job = job_dir(work, source, mvt)
     write_prefix(work, source, mvt)

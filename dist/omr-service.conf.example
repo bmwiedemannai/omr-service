@@ -48,13 +48,14 @@ run = local
 local = ~/git/music/work/venv/bin/python -I ~/git/music/omr-service/bin/omrpipe
 version = git -C ~/git/music/omr-service rev-parse --short=10 HEAD
 
-# on the farm this project's homr branch is the engine homr-svc (dist/farm/homr-svc.conf):
+# on the farm this project's homr is the engine homr-n9a (dist/farm/homr-n9a.conf: the N2 staff
+# fixes and the N9 round-A transformer; homr-svc is the shipped transformer, kept for comparison):
 #   run = farm
-#   farm_name = homr-svc
+#   farm_name = homr-n9a
 [engine homr]
 run = local
-local = ~/git/music/work/venv/bin/python -I -c "import os, sys; sys.path.insert(0, os.path.expanduser('~/git/music/homr-omr-service')); from homr.main import main; main()"
-version = git -C ~/git/music/homr-omr-service rev-parse --short=10 HEAD
+local = ~/git/music/work/venv/bin/python -I -c "import os, sys; sys.path.insert(0, os.path.expanduser('~/git/music/homr-n9a')); from homr.main import main; main()" --split-braces-from 7
+version = git -C ~/git/music/homr-n9a rev-parse --short=10 HEAD
 
 # optional second reader: confirms or questions bars on flat pages; on phone photos it
 # mostly fails the agreement gate and is then reported as not used. Needs Java 25.
