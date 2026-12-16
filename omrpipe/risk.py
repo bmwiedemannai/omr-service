@@ -72,15 +72,37 @@ def load_reader(out_dir):
     for key, value in sorted(data.get("bars", {}).items()):
         part, _staff, bar = key.split("/")
         k = (int(part[1:]), int(bar[1:]))
+        value = dict(value)
+        if "confirm" in value:
+            # a confirmed reading (two readers, e11c_jobread --confirm): "agrees" is the
+            # confirmed word (both agree with the reading); the risk signs take the second
+            # reader's own word, the sign the shipped risk model was fitted on (16 Dec
+            # 2026: the confirmed word as the sign left 13 vs 6 wrong Ricordi bars unmarked)
+            value["risk"] = None if value["confirm"] is None else \
+                {"agrees": bool(value["confirm"]), "fill_ok": value.get("confirm_fill_ok")}
         mine = out.get(k)
         if mine is None:
-            out[k] = dict(value)
+            out[k] = value
         else:
             mine["agrees"] = mine["agrees"] and value["agrees"]
             mine["fill_ok"] = mine["fill_ok"] and value["fill_ok"]
             mine["conf"] = min(mine["conf"], value["conf"])
             mine["reading"] += " | " + value["reading"]
+            if "risk" in mine or "risk" in value:
+                a, b = mine.get("risk"), value.get("risk")
+                mine["risk"] = None if a is None or b is None else \
+                    {"agrees": a["agrees"] and b["agrees"],
+                     "fill_ok": None if a["fill_ok"] is None or b["fill_ok"] is None
+                     else a["fill_ok"] and b["fill_ok"]}
     return out
+
+
+def risk_word(reader):
+    """The reader entry the risk signs use: the second reader's own word where the
+    reading was confirmed (load_reader's "risk"; None: no sign), else the entry."""
+    if reader and "risk" in reader:
+        return reader["risk"]
+    return reader
 
 
 def load_variants(out_dir):
@@ -390,7 +412,7 @@ def features(notes, verdicts, fill_bad, row=None):
     f.update(variant_features(row.get("variants")))   # the variant stage, where it ran
     f.update(row.get("shape") or {})   # shape_signs (R6b), where the caller computed them
     f.update(row.get("ink") or {})     # the pixel ledger (E11d, ledger_ink.load_ink), where it ran
-    reader = row.get("reader")         # the map reader (E11c) on the same staff, if it ran
+    reader = risk_word(row.get("reader"))   # the map reader (E11c) on the same staff, if it ran
     if reader:
         f["reader.agrees" if reader.get("agrees") else "reader.differs"] = 1.0
         if reader.get("fill_ok") is False:   # its own reading does not fill the metre
@@ -450,7 +472,7 @@ def reader_base(scored, guard=READER_GUARD, min_bars=READER_MIN_BARS):
     of the reader's bars do not fill the metre, or with fewer than `min_bars` bars.
     Returns the intercept that makes the model's expected number of wrong bars equal
     to that share, or None."""
-    mine = [(z, x) for z, x in scored if x]
+    mine = [(z, risk_word(x)) for z, x in scored if risk_word(x)]
     if len(mine) < min_bars:
         return None
     if sum(1 for _z, x in mine if x.get("fill_ok") is False) > guard * len(mine):

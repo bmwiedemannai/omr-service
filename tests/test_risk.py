@@ -89,6 +89,39 @@ class Reader(unittest.TestCase):
             args = reader.task_args(d, 4)
             self.assertEqual(args[args.index("--part-clefs") + 1], "P1=G2,P3=C1")
 
+    def test_a_confirmed_reading_gives_the_second_readers_word_to_the_risk_signs(self):
+        with tempfile.TemporaryDirectory() as d:
+            with open(os.path.join(d, "reader.json"), "w") as f:
+                json.dump({"version": 1, "bars": {
+                    # M7 agrees, v4 differs: not agreed; the risk sign is v4's "differs"
+                    "P1/s1/b1": {"agrees": False, "fill_ok": True, "conf": 0.9, "reading": "0:60/4",
+                                 "confirm": False, "confirm_fill_ok": False, "why": "confirm_differs"},
+                    # M7 differs, v4 agrees: not agreed; the risk sign is v4's "agrees"
+                    "P1/s1/b2": {"agrees": False, "fill_ok": True, "conf": 0.5, "reading": "0:62/4",
+                                 "confirm": True, "confirm_fill_ok": True},
+                    # v4 has no reading of the bar: no risk sign
+                    "P1/s1/b3": {"agrees": False, "fill_ok": True, "conf": 0.9, "reading": "0:64/4",
+                                 "confirm": None, "why": "confirm_missing"},
+                    # two staffs of a part: the risk word of both
+                    "P2/s1/b1": {"agrees": True, "fill_ok": True, "conf": 0.9, "reading": "R",
+                                 "confirm": True, "confirm_fill_ok": True},
+                    "P2/s2/b1": {"agrees": True, "fill_ok": True, "conf": 0.9, "reading": "R",
+                                 "confirm": True, "confirm_fill_ok": False}}}, f)
+            got = risk.load_reader(d)
+        n = [note(1, 4)]
+        f = lambda k: risk.features(n, [], False, {"reader": got[k]})
+        self.assertFalse(got[(1, 1)]["agrees"])                      # the confirmed word stays
+        self.assertEqual(f((1, 1)), {"reader.differs": 1.0, "reader.fill_bad": 1.0})
+        self.assertEqual(f((1, 2)), {"reader.agrees": 1.0})
+        self.assertEqual(f((1, 3)), {})
+        self.assertEqual(got[(2, 1)]["risk"], {"agrees": True, "fill_ok": False})
+        # the base rate counts the second reader's word too
+        agree = {"agrees": False, "fill_ok": True, "confirm": True, "confirm_fill_ok": True,
+                 "risk": {"agrees": True, "fill_ok": True}}
+        differ = {"agrees": False, "fill_ok": True, "risk": {"agrees": False, "fill_ok": True}}
+        b = risk.reader_base([(0.0, differ)] * 10 + [(0.0, agree)] * 90)
+        self.assertAlmostEqual(1 / (1 + 2.718281828 ** -b), 0.1, places=3)
+
     def test_base_rate_from_where_the_reader_disagrees(self):
         agree, differ = {"agrees": True, "fill_ok": True}, {"agrees": False, "fill_ok": True}
         scored = [(0.0, differ)] * 10 + [(0.0, agree)] * 90
