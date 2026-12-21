@@ -74,10 +74,12 @@ def load_reader(out_dir):
         k = (int(part[1:]), int(bar[1:]))
         value = dict(value)
         if "confirm" in value:
-            # a confirmed reading (two readers, e11c_jobread --confirm): "agrees" is the
-            # confirmed word (both agree with the reading); the risk signs take the second
-            # reader's own word, the sign the shipped risk model was fitted on (16 Dec
-            # 2026: the confirmed word as the sign left 13 vs 6 wrong Ricordi bars unmarked)
+            # a confirmed reading (two readers, e11c_jobread --confirm) or the vote
+            # (e11c_jobread --vote, 21 Dec 2026): "agrees" is the confirmed word / the vote's
+            # decision; the risk signs take the second reader's (v4's) own word, the sign the
+            # shipped risk model was fitted on (16 Dec 2026: the confirmed word as the sign left
+            # 13 vs 6 wrong Ricordi bars unmarked; 21 Dec 2026: refitted on v4's word from the
+            # vote read, the vote's decision as a sign left more hand-copy bars unmarked)
             value["risk"] = None if value["confirm"] is None else \
                 {"agrees": bool(value["confirm"]), "fill_ok": value.get("confirm_fill_ok")}
         mine = out.get(k)
