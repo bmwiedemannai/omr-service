@@ -1,4 +1,3 @@
-VERSION := $(shell python3 -c 'import sys; sys.path.insert(0, "."); from omrpipe import VERSION; print(VERSION)')
 DESTDIR ?=
 PREFIX ?= /usr
 SYSCONFDIR ?= /etc
@@ -7,14 +6,8 @@ USERUNITDIR ?= $(PREFIX)/lib/systemd/user
 SYSUSERSDIR ?= $(PREFIX)/lib/sysusers.d
 FIREWALLDDIR ?= $(PREFIX)/lib/firewalld/services
 SHAREDIR := $(PREFIX)/share/omr-service
-# this project's branch of homr, which the package brings along as source
-HOMR_SRC ?= ../homr-omr-service
-HOMR_REV := $(shell git -C $(HOMR_SRC) rev-parse --short=10 HEAD 2>/dev/null)
 LIBDIR := $(PREFIX)/lib/omr-service
 DOCDIR ?= $(PREFIX)/share/doc/packages/omr-service
-
-FILES := Makefile README.md DESIGN.md LICENSE omr-service.spec bin omrsvc/*.py omrsvc/static \
-         omrpipe/*.py omrpipe/*.json dist tests/*.py bench/*.py bench/*.json bench/truth
 
 # The score view in the browser needs the Verovio toolkit (LGPL-3.0): one file with its
 # WebAssembly inside. It is not in git; `make verovio` fetches this version with npm
@@ -23,7 +16,7 @@ VEROVIO_VERSION := 6.4.1
 VEROVIO_SHA256 := 682b0917fa3b1a4977ed69cc19615816c21a95a71334be261e64d0aa5fa8a584
 VENDOR := omrsvc/static/vendor
 
-.PHONY: all install check dist verovio obs
+.PHONY: all install check verovio obs
 
 all:
 
@@ -59,29 +52,27 @@ verovio:
 	    printf 'verovio %s, LGPL-3.0-only, https://www.verovio.org, from the npm package\n' \
 	        $(VEROVIO_VERSION) > $(VENDOR)/verovio.txt
 
-# Put the sources of both packages into a checkout of the OBS project (osc co PROJECT;
-# osc mkpac omr-service omr-service-container the first time). Nothing is sent: look at
-# `osc status` there, write the .changes entry and `osc commit` yourself.
+# Put the package files of both packages into a checkout of the OBS project (osc co
+# PROJECT; osc mkpac omr-service omr-service-container the first time). Nothing is sent.
+# omr-service's sources come from its _service, which fetches this project and the homr
+# branch from GitHub, each at a pinned commit, and the Verovio toolkit from npm. There:
+# `umask 022; osc service manualrun`, carry the Version line set_version wrote back into
+# omr-service.spec, `osc ar`, look at `osc status` and `osc diff`, `osc commit`.
 OBS ?= $(HOME)/osc/home:bmwiedemannai:music
-obs: dist
+# the homr commit and the Verovio toolkit the spec takes, which _service has to fetch
+HOMR_REV = $(shell sed -n 's/^%define homr_rev //p' omr-service.spec)
+obs:
 	test -d $(OBS)/omr-service -a -d $(OBS)/omr-service-container
-	rm -f $(OBS)/omr-service/omr-service-*.tar.gz $(OBS)/omr-service/homr-*.tar.gz
-	cp omr-service-$(VERSION).tar.gz homr-$(HOMR_REV).tar.gz omr-service.spec $(OBS)/omr-service/
+	test -n '$(HOMR_REV)' && grep -q '<param name="revision">$(HOMR_REV)' _service && \
+	    grep -q '<param name="version">$(HOMR_REV)<' _service || \
+	    { echo "_service: fetch homr at the spec's homr_rev '$(HOMR_REV)'" >&2; exit 1; }
+	grep -q '/verovio-$(VEROVIO_VERSION)\.tgz<' _service && \
+	    grep -q '^%define verovio_version $(VEROVIO_VERSION)$$' omr-service.spec && \
+	    grep -q '^%define verovio_sha256 $(VEROVIO_SHA256)$$' omr-service.spec || \
+	    { echo "omr-service.spec, _service: not Verovio $(VEROVIO_VERSION) with the hash above" >&2; exit 1; }
+	cp omr-service.spec omr-service.changes _service $(OBS)/omr-service/
 	cp dist/container/Dockerfile dist/container/container.conf dist/container/omr-service-container \
 	    $(OBS)/omr-service-container/
 
 check:
 	python3 -W error -m unittest discover -s tests
-
-# Two reproducible tarballs (fixed order, owner and mtime): this project with the
-# Verovio toolkit in it, and the homr branch as the package's second source, which the
-# spec unpacks into engines/homr.
-dist:
-	test -f $(VENDOR)/verovio-toolkit-wasm.js || { echo "run 'make verovio' first" >&2; exit 1; }
-	test -n "$(HOMR_REV)" || { echo "no homr checkout at $(HOMR_SRC)" >&2; exit 1; }
-	grep -q '^%define homr_rev $(HOMR_REV)$$' omr-service.spec || \
-	    { echo "omr-service.spec: set '%define homr_rev $(HOMR_REV)'" >&2; exit 1; }
-	python3 dist/homr-snapshot.py $(HOMR_SRC) $(HOMR_REV) homr-$(HOMR_REV).tar.gz
-	tar --sort=name --owner=0 --group=0 --mtime=@$$(git log -1 --format=%ct 2>/dev/null || echo 0) \
-	    --exclude=__pycache__ --transform 's,^,omr-service-$(VERSION)/,' -cf - $(FILES) \
-	    | gzip -n -9 > omr-service-$(VERSION).tar.gz

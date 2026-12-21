@@ -10,19 +10,26 @@
 # license for the pristine package is not an Open Source License, in which
 # case the license is the MIT License).
 
-# the commit of the homr branch in Source1 (make dist checks it)
+# the commit of the homr branch in Source1, the revision _service fetches (make obs
+# checks that they agree)
 %define homr_rev c6c0e7d367
+# the Verovio toolkit of the score view: one file of the npm package in Source2, checked
+# against the hash `make verovio` checks
+%define verovio_version 6.4.1
+%define verovio_sha256 682b0917fa3b1a4977ed69cc19615816c21a95a71334be261e64d0aa5fa8a584
 
 Name:           omr-service
-Version:        0.1.0
+Version:        0.1.0+git20261129.ac494b5
 Release:        0
 Summary:        Web service that reads photos of sheet music into MusicXML and LilyPond
 # omr-service and homr: AGPL-3.0-or-later / AGPL-3.0-only; the Verovio toolkit of the
 # score view (omrsvc/static/vendor): LGPL-3.0-only
 License:        AGPL-3.0-or-later AND AGPL-3.0-only AND LGPL-3.0-only
-URL:            https://build.opensuse.org/package/show/home:bmwiedemannai:music/omr-service
-Source0:        %{name}-%{version}.tar.gz
-Source1:        homr-%{homr_rev}.tar.gz
+URL:            https://github.com/bmwiedemannai/omr-service
+# the sources come from _service (osc service manualrun)
+Source0:        %{name}-%{version}.tar.xz
+Source1:        homr-%{homr_rev}.tar.xz
+Source2:        https://registry.npmjs.org/verovio/-/verovio-%{verovio_version}.tgz
 BuildRequires:  python3 >= 3.11
 BuildRequires:  python3-Pillow
 BuildRequires:  python3-numpy
@@ -79,8 +86,17 @@ and run systemctl --user enable --now omr-service.
 
 %prep
 %autosetup
-mkdir engines
-tar -xzf %{SOURCE1} -C engines
+# omrsvc/static/vendor as `make verovio` fills it; a toolkit with another hash stops the build
+tar -xzOf %{SOURCE2} package/dist/verovio-toolkit-wasm.js > verovio-toolkit-wasm.js
+echo "%{verovio_sha256}  verovio-toolkit-wasm.js" | sha256sum -c - || exit 1
+install -D -m 644 verovio-toolkit-wasm.js omrsvc/static/vendor/verovio-toolkit-wasm.js
+rm verovio-toolkit-wasm.js
+printf 'verovio %s, LGPL-3.0-only, https://www.verovio.org, from the npm package\n' \
+    %{verovio_version} > omrsvc/static/vendor/verovio.txt
+# homr in engines/homr: what it needs at run time (_service picks it), and VERSION = the commit
+mkdir -p engines/homr
+tar -xJf %{SOURCE1} -C engines/homr --strip-components=1
+echo %{homr_rev} > engines/homr/VERSION
 
 %build
 %sysusers_generate_pre dist/omr-service.sysusers omr-service omr-service.conf

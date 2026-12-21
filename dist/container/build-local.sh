@@ -1,6 +1,6 @@
 #!/bin/bash
 # build-local.sh RPM [TAG]: the container image from an omr-service RPM built here
-# (rpmbuild -ba omr-service.spec after `make verovio dist`), with homr's Python packages
+# (osc build in a checkout of the OBS package, see README.md), with homr's Python packages
 # and models inside, so that the container needs no network when it runs.
 # Needs podman and, while building, the network (zypper, PyPI, GitHub).
 set -euo pipefail

@@ -1,0 +1,36 @@
+<services>
+  <!-- mode manual: `osc service manualrun` (umask 022) writes the three sources into the
+       package checkout and they are committed with it, so OBS builds from files that
+       were looked at and an update shows up as a source diff. The revisions are pinned;
+       the same revision gives the same tarball (entries sorted, owner root, the commit's
+       time). -->
+  <service name="tar_scm" mode="manual">
+    <param name="scm">git</param>
+    <param name="url">https://github.com/bmwiedemannai/omr-service.git</param>
+    <param name="revision">ac494b533f00b5c1aa33124155411cb34feda7d3</param>
+    <param name="versionformat">0.1.0+git%cd.%h</param>
+    <param name="filename">omr-service</param>
+  </service>
+  <!-- the homr branch omr-service at the spec's homr_rev: what homr needs at run time
+       (its package, licence, readme, pyproject); the spec adds homr/VERSION -->
+  <service name="tar_scm" mode="manual">
+    <param name="scm">git</param>
+    <param name="url">https://github.com/bmwiedemannai/homr.git</param>
+    <param name="revision">c6c0e7d36783514da9a57fd989e9579fb24d573a</param>
+    <param name="version">c6c0e7d367</param>
+    <param name="filename">homr</param>
+    <param name="include-re">(?:homr(?:/.*)?|LICENSE|README\.md|pyproject\.toml)$</param>
+  </service>
+  <service name="recompress" mode="manual">
+    <param name="file">*.tar</param>
+    <param name="compression">xz</param>
+  </service>
+  <service name="set_version" mode="manual">
+    <param name="basename">omr-service</param>
+  </service>
+  <!-- the Verovio toolkit of the score view; the spec checks the file it uses against
+       its sha256 -->
+  <service name="download_url" mode="manual">
+    <param name="url">https://registry.npmjs.org/verovio/-/verovio-6.4.1.tgz</param>
+  </service>
+</services>

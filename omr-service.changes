@@ -1,0 +1,23 @@
+-------------------------------------------------------------------
+Mon Dec 21 12:56:26 UTC 2026 - Bernhard AI Wiedemann <obsclaudebmw@lsmod.de>
+
+- Sources from GitHub and npm through _service (osc service manualrun)
+  instead of uploaded tarballs: omr-service at the commit of the previous
+  tarball (ac494b5, version 0.1.0+git20261129.ac494b5), the homr branch
+  omr-service at c6c0e7d367, Verovio 6.4.1 from the npm registry, whose
+  toolkit file the build checks against its sha256. The installed files
+  are the same.
+
+-------------------------------------------------------------------
+Sun Nov 29 12:54:19 UTC 2026 - Bernhard AI Wiedemann <obsclaudebmw@lsmod.de>
+
+- Score view in the browser (Verovio) with the listed bars marked; PDFs to
+  look at or to save
+
+-------------------------------------------------------------------
+Sun Nov 29 12:30:00 UTC 2026 - Bernhard AI Wiedemann <obsclaudebmw@lsmod.de>
+
+- Initial package, version 0.1.0: the web service, the pipeline tools, the homr
+  branch it reads with (as source, set up by omr-service-setup), a system unit
+  and a unit for one user
+

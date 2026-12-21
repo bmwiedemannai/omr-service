@@ -16,7 +16,7 @@ AGPL too.
 | `omrpipe/` | The pipeline package: one command per stage or tool. Needs Pillow and numpy, and the `tesseract` command for the text stage. |
 | `bin/` | `omr-service` and `omrpipe`, started from this checkout. |
 | `dist/` | `omr-service.conf.example` (the configuration, with comments), the systemd user unit, the farm engine config for homr. |
-| `Makefile`, `omr-service.spec` | `make install`, `make check`, `make dist`; the RPM spec (installs under `/usr/lib/omr-service`, not built yet). |
+| `Makefile`, `omr-service.spec`, `omr-service.changes`, `_service` | `make install`, `make check`, `make verovio`, `make obs`; the RPM package, built in OBS (installs under `/usr/lib/omr-service`; section "Installing"). |
 | `bench/` | Test cases with known facts, the runner, and the recorded results. |
 | `tests/` | Unit tests and an end-to-end test of the service with stand-in engines; `tests/ui/walk.mjs` drives the web UI in headless Chromium against a running instance. |
 
@@ -46,10 +46,11 @@ podman exec omr-service omr-service --new-token anna # a further user
 
 Jobs, users and (unless they are in the image) homr's packages and models live in the
 volume. `-e OMR_SERVICE_TOKEN=...` chooses the first user's token. An image that needs
-no network when it runs is built here from an RPM:
-`dist/container/build-local.sh omr-service-0.1.0-0.noarch.rpm`.
+no network when it runs is built here from an RPM (one from `osc build`, see the
+package below): `dist/container/build-local.sh omr-service-*.noarch.rpm`.
 
-**A package** (`omr-service.spec`; sources from `make verovio dist`):
+**A package** (`omr-service.spec`, built in the OBS project
+[home:bmwiedemannai:music](https://build.opensuse.org/package/show/home:bmwiedemannai:music/omr-service)):
 
 ```sh
 zypper install omr-service lilypond poppler-tools tesseract-ocr tesseract-ocr-traineddata-german
@@ -62,6 +63,19 @@ It runs as the user `omr-service`, listens on 127.0.0.1:8770, keeps everything b
 it from other hosts, set `bind = 0.0.0.0` there (in a trusted network; otherwise put a
 reverse proxy with TLS in front) and open the port:
 `firewall-cmd --permanent --add-service=omr-service && firewall-cmd --reload`.
+
+The package's `_service` fetches its sources: this repository and homr's branch
+`omr-service` from GitHub, each at a pinned commit, and the Verovio npm package, whose
+toolkit file the spec checks against the hash of `make verovio`. It runs by hand
+(`mode="manual"`) and the fetched files are committed with the package, so OBS builds
+from files that can be looked at, and the same commits give the same files. To update
+the package: set the commits in `_service` (homr's also as `homr_rev` in the spec), add
+an entry to `omr-service.changes`, then `make obs`: it checks that spec and `_service`
+agree and copies spec, `_service` and changes into a checkout of the OBS project. There:
+`umask 022; osc service manualrun` (needs obs-service-tar_scm, -recompress,
+-set_version and -download_url), carry the Version line it wrote
+(`0.1.0+git<date>.<commit>`) back into the spec here, delete the tarballs it replaced,
+`osc ar`, `osc build` to try it, `osc commit`.
 
 **From a checkout**, for one person with their own engine checkouts or a music-farm:
 the next section. `make verovio` fetches the toolkit of the score view (it is not in
