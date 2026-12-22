@@ -59,7 +59,10 @@ cp -a "$share/homr" "$work/src"
 say "installing homr's Python packages ($(grep -c '==' "$reqs") pinned)"
 "$work/venv/bin/pip" install -q --disable-pip-version-check --no-cache-dir -r "$reqs"
 say "fetching homr's models"
-(cd "$work" && PYTHONPATH=$work/src "$work/venv/bin/python" -m homr.main --init)
+# the fp32 models the service reads with (--gpu no, omrsvc/jobs.py HOMR_OPTIONS): without
+# --gpu no, onnxruntime-gpu lists CUDA also where there is none and homr would fetch the
+# fp16 ones, and then the fp32 ones at the first job
+(cd "$work" && PYTHONPATH=$work/src "$work/venv/bin/python" -m homr.main --init --gpu no)
 # the environment is used where it is built: venv scripts hold their own path
 mv "$work" "$set_dir"
 "$set_dir/venv/bin/python" - "$work" "$set_dir" <<'EOF'
