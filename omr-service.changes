@@ -1,4 +1,26 @@
 -------------------------------------------------------------------
+Tue Dec 22 07:12:45 UTC 2026 - Bernhard AI Wiedemann <obsclaudebmw@lsmod.de>
+
+- Update to omr-service main bf9405b (0.1.0+git20261222.bf9405b):
+  * the risk of a bar comes from one fitted model for all sources
+    (omrpipe/risk.py, risk_model.json) instead of a count of signs, with
+    the signs of the map reader and the checker where they are set up
+  * variant stage, on where both homr and the map reader e11-reader are
+    set up: doubtful systems read again from transformed images, then
+    reviewed again
+  * homr runs with the fp32 models on the CPU (--gpu no)
+  * omrpipe work, scans, editions, ledger, draft, adapt: whole works from
+    a manifest, the better of two scans or editions, every page of a
+    source accounted for
+- homr: branch ours at 2bb5a22 instead of omr-service at c6c0e7d367; the
+  same reading plus the N2 staff fixes (12/13-staff systems without lost,
+  merged or cut staffs), as the farm engine homr-svc reads since 22 Dec;
+  new options (--transformer, --split-braces-from, --clef-key-model,
+  --prefix) are off unless asked for
+- Recommends python3-opencv for the variant stage; BuildRequires it for
+  the tests
+
+-------------------------------------------------------------------
 Mon Dec 21 12:56:26 UTC 2026 - Bernhard AI Wiedemann <obsclaudebmw@lsmod.de>
 
 - Sources from GitHub and npm through _service (osc service manualrun)

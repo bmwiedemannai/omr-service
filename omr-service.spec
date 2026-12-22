@@ -12,14 +12,14 @@
 
 # the commit of the homr branch in Source1, the revision _service fetches (make obs
 # checks that they agree)
-%define homr_rev c6c0e7d367
+%define homr_rev 2bb5a22db8
 # the Verovio toolkit of the score view: one file of the npm package in Source2, checked
 # against the hash `make verovio` checks
 %define verovio_version 6.4.1
 %define verovio_sha256 682b0917fa3b1a4977ed69cc19615816c21a95a71334be261e64d0aa5fa8a584
 
 Name:           omr-service
-Version:        0.1.0+git20261129.ac494b5
+Version:        0.1.0+git20261222.bf9405b
 Release:        0
 Summary:        Web service that reads photos of sheet music into MusicXML and LilyPond
 # omr-service and homr: AGPL-3.0-or-later / AGPL-3.0-only; the Verovio toolkit of the
@@ -33,6 +33,8 @@ Source2:        https://registry.npmjs.org/verovio/-/verovio-%{verovio_version}.
 BuildRequires:  python3 >= 3.11
 BuildRequires:  python3-Pillow
 BuildRequires:  python3-numpy
+# tests of the variant stage
+BuildRequires:  python3-opencv
 BuildRequires:  sysuser-tools
 BuildRequires:  systemd-rpm-macros
 Requires:       python3 >= 3.11
@@ -55,6 +57,8 @@ Recommends:     poppler-tools
 Recommends:     urw-base35-fonts-C059
 Recommends:     urw-base35-fonts-NimbusSans
 Recommends:     urw-base35-fonts-NimbusMonoPS
+# the variant stage (omrpipe variants), which also needs the map reader e11-reader
+Recommends:     python3-opencv
 # stages with run = farm
 Suggests:       music-farm
 Suggests:       firewalld

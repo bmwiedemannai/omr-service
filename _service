@@ -7,17 +7,17 @@
   <service name="tar_scm" mode="manual">
     <param name="scm">git</param>
     <param name="url">https://github.com/bmwiedemannai/omr-service.git</param>
-    <param name="revision">ac494b533f00b5c1aa33124155411cb34feda7d3</param>
+    <param name="revision">bf9405b83cc0b756fea76a646174f038992d4529</param>
     <param name="versionformat">0.1.0+git%cd.%h</param>
     <param name="filename">omr-service</param>
   </service>
-  <!-- the homr branch omr-service at the spec's homr_rev: what homr needs at run time
-       (its package, licence, readme, pyproject); the spec adds homr/VERSION -->
+  <!-- homr's branch ours at the spec's homr_rev: what homr needs at run time (its
+       package, licence, readme, pyproject); the spec adds homr/VERSION -->
   <service name="tar_scm" mode="manual">
     <param name="scm">git</param>
     <param name="url">https://github.com/bmwiedemannai/homr.git</param>
-    <param name="revision">c6c0e7d36783514da9a57fd989e9579fb24d573a</param>
-    <param name="version">c6c0e7d367</param>
+    <param name="revision">2bb5a22db866fe0dd0c22d328aebaabb2abc274f</param>
+    <param name="version">2bb5a22db8</param>
     <param name="filename">homr</param>
     <param name="include-re">(?:homr(?:/.*)?|LICENSE|README\.md|pyproject\.toml)$</param>
   </service>
