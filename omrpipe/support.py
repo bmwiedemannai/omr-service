@@ -1,0 +1,301 @@
+"""support: which readers have the notes of a bar, why the vote left it open, and what they
+read instead.
+
+out/reader.json of the vote (partitur's e11c_jobread.py --vote, the farm's e11-reader) has
+the word of four readers per bar: the map reader M ("m9" in the file, whatever its version),
+v4, the head reader and the graph reader. risk.load_reader keeps one word of it for the risk
+model; this module gives review the rest. It changes no risk and no note: a suggestion is a
+line for the option "fixes" that a person takes or leaves.
+
+A bar gets a suggestion where at least SUGGEST_MIN readers, the graph reader among them,
+have the same notes, no reader has the notes of the reading, and the bar fills the metre.
+Not where every note of the bar is moved by the same number of staff steps (shift(): one side
+has the clef, its octave or a staff line wrong, a matter of the whole staff), and not for a
+part with several staffs (a line of "fixes" replaces the whole bar). All four read the same
+detector maps and are wrong together: on phone photos (Taize, 23 Dec 2026) most suggestions
+without the shift rule replaced a right bar by one read in a wrong clef, while on the BWV 248
+prints the readers had the clef right. So a shift is a reason to look (reader.shift), no more.
+Nor where the readers only leave out notes the reading has.
+"""
+import json
+import os
+import re
+from collections import Counter
+from fractions import Fraction
+
+from . import musicxml
+
+READERS = ("m9", "v4", "head", "graph")
+NAMES = {"m9": "map reader", "v4": "map reader v4", "head": "head reader", "graph": "graph reader"}
+SUGGEST_MIN = 3
+SUGGEST_WITH = "graph"
+STEPS = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
+FIFTHS = ("F", "C", "G", "D", "A", "E", "B")          # step of a place on the line of fifths, from F = -1
+
+
+def events(reading):
+    """'0:65/1.5 1.5:67/0.5~' -> [(onset, midi, duration, tied)], sorted; [] for "R" (rests)."""
+    out = []
+    for token in (reading or "").split():
+        if token == "R":
+            continue
+        onset, _, rest = token.partition(":")
+        midi, _, dur = rest.partition("/")
+        out.append((_quarters(onset), int(midi), _quarters(dur.rstrip("~")), dur.endswith("~")))
+    return sorted(out)
+
+
+def _quarters(text):
+    # the file has six digits: 0.333333 is a third
+    return Fraction(text).limit_denominator(192)
+
+
+def load(out_dir):
+    """{(part, bar): [entry per staff]}, 1-based like bars.json; {} where the reader did not
+    run or read without a vote (an older farm, the reread after an adaptation)."""
+    try:
+        with open(os.path.join(out_dir, "reader.json"), encoding="utf-8") as f:
+            bars = json.load(f).get("bars", {})
+    except FileNotFoundError:
+        return {}
+    out = {}
+    for key, value in sorted(bars.items()):
+        m = re.fullmatch(r"P(\d+)/s(\d+)/b(\d+)", key)
+        if m and value.get("readers"):
+            out.setdefault((int(m[1]), int(m[3])), []).append(dict(value, staff=int(m[2])))
+    return out
+
+
+def correct(entry, notes):
+    """The entry with every reader that has exactly the notes of the reading counted as
+    agreeing. The reader job rebuilds the reading from out/manifest.json, which has no onsets:
+    a second voice that enters in the middle of the bar lands on its first beat there, and
+    readers that agree are said to differ (Taize photos: 123 of 1,229 bars). Only a "no" is
+    corrected. notes: the staff's sounding notes in the score [(onset, midi, duration)]."""
+    mine = {(Fraction(on), midi, Fraction(dur)) for on, midi, dur in notes}
+    readers, better = {}, False
+    for name, op in entry["readers"].items():
+        if op and op.get("homr") is False and mine and {e[:3] for e in events(op.get("reading"))} == mine:
+            op, better = dict(op, homr=True), True
+        readers[name] = op
+    if not better:
+        return entry
+    out = dict(entry, readers=readers)
+    # open only for want of readers that agree: the vote's rule asks for two
+    if str(entry.get("why") or "").startswith("need_") and len(opinions(out)[0]) >= 2:
+        out["agrees"] = True
+        del out["why"]
+    return out
+
+
+def opinions(entry):
+    """(readers with the notes of the reading, {other notes: readers}, readers without a word)."""
+    back, other, none = [], {}, []
+    for name in READERS:
+        op = entry["readers"].get(name)
+        if not op or op.get("reading") is None or op.get("open") or op.get("homr") is None:
+            none.append(name)
+        elif op["homr"]:
+            back.append(name)
+        else:
+            other.setdefault(op["reading"], []).append(name)
+    return back, other, none
+
+
+def alternative(entry, homr=None):
+    """(notes, readers) the readers agree on against the reading, by the rule at the top; or
+    None. homr: the reading's own notes [(onset, midi, duration)], for the octave."""
+    back, other, _none = opinions(entry)
+    if back or not other or (entry.get("checks") or {}).get("fill") is not True:
+        return None
+    notes, who = min(other.items(), key=lambda x: (-len(x[1]), x[0]))
+    if len(who) < SUGGEST_MIN or SUGGEST_WITH not in who or notes == "R":
+        return None
+    if homr is not None and (shift(events(notes), homr) or _only_leaves_out(events(notes), homr)):
+        return None
+    return notes, who
+
+
+def _only_leaves_out(evs, homr):
+    """Nothing but notes missing against the reading: the readers miss a second voice more
+    often than the reading invents a note."""
+    return {e[:3] for e in evs} < {(Fraction(on), midi, Fraction(dur)) for on, midi, dur in homr}
+
+
+def place(midi):
+    """The two staff steps a pitch can stand on (F sharp / G flat), C0 = 0."""
+    octave, pc = divmod(midi, 12)
+    return {7 * (octave - 1 + k // 12) + n for n, step in enumerate(STEPS.values())
+            for k in (-12, 0, 12) if abs(step + k - pc) <= 1}
+
+
+def shift(evs, homr):
+    """The number of staff steps every note of the readers' bar is moved against the reading's
+    (0: the same places, another key), or None: the bars differ in more than that."""
+    a = sorted({(on, midi, dur) for on, midi, dur, _tie in evs})
+    b = sorted({(Fraction(on), midi, Fraction(dur)) for on, midi, dur in homr})
+    if not a or [(on, dur) for on, _m, dur in a] != [(on, dur) for on, _m, dur in b]:
+        return None
+    steps = None
+    for (_o, x, _d), (_p, y, _e) in zip(a, b):
+        mine = {p - q for p in place(x) for q in place(y)}
+        steps = mine if steps is None else steps & mine
+    return min(steps, key=lambda s: (abs(s), s)) if steps else None
+
+
+def spell(midi, fifths, known=()):
+    """The name of a pitch, 'F#4': as the reading spells it in this bar (known: {midi: name}),
+    else by the key: from three fifths below the tonic (E flat in C) to eight above (G sharp)."""
+    if midi in known:
+        return known[midi]
+    pos = next(p for p in range(fifths - 3, fifths + 9) if (7 * p - midi) % 12 == 0)
+    step, alter = FIFTHS[(pos + 1) % 7], (pos + 1) // 7
+    octave = (midi - alter - STEPS[step]) // 12 - 1
+    return step + ("#" * alter if alter > 0 else "b" * -alter) + str(octave)
+
+
+def _length(q):
+    return str(q.numerator) if q.denominator == 1 else f"{q.numerator}/{q.denominator}"
+
+
+def line(evs, fifths=0, known=(), two_voices=False, length=None):
+    """The notes as a line of omrpipe/fix.py, and whether the voices in it are a guess.
+    Notes that start together and are equally long are a chord; with two voices on the staff
+    the top note is the upper voice instead. A note goes to the first voice that is free.
+    Where nothing sounds, the first voice has a rest; length (quarters) fills the end."""
+    voices, guess = [], False
+    for onset in sorted({e[0] for e in evs}):
+        stacks = []
+        mine = sorted((e for e in evs if e[0] == onset), key=lambda e: -e[1])
+        for _on, midi, dur, tied in mine:
+            same = next((s for k, s in enumerate(stacks)
+                         if s[0] == dur and not (two_voices and k == 0)), None)
+            if same:
+                same[1].insert(0, midi)
+                same[2] = same[2] or tied
+            else:
+                stacks.append([dur, [midi], tied])
+        if two_voices and len(mine) != 2:
+            guess = True                        # one notehead for both voices, or a chord in one
+        free = [v for v in voices if v["end"] <= onset]
+        for dur, midis, tied in stacks:
+            if free:
+                voice = free.pop(0)
+            else:
+                voice = {"end": Fraction(0), "out": []}
+                voices.append(voice)
+            _gap(voice, onset, evs, voice is voices[0])
+            voice["out"].append("+".join(spell(m, fifths, known) for m in midis)
+                                + "/" + _length(dur) + ("~" if tied else ""))
+            voice["end"] = onset + dur
+    end = max([length or Fraction(0)] + [v["end"] for v in voices])
+    for voice in voices:
+        _gap(voice, end, evs, voice is voices[0])
+    return " | ".join(" ".join(v["out"]) for v in voices), guess or (len(voices) > 1 and not two_voices)
+
+
+def _gap(voice, until, evs, first):
+    """Fill a voice up to `until`: rests (first voice) where nothing sounds, else gaps."""
+    t = voice["end"]
+    if t >= until:
+        return
+    cuts = sorted({t, until} | {x for on, _m, dur, _t in evs for x in (on, on + dur) if t < x < until})
+    runs = []
+    for a, b in zip(cuts, cuts[1:]):
+        silent = first and not any(on < b and on + dur > a for on, _m, dur, _t in evs)
+        if runs and runs[-1][0] == silent:
+            runs[-1][1] += b - a
+        else:
+            runs.append([silent, b - a])
+    voice["out"] += [("r/" if silent else "s/") + _length(d) for silent, d in runs]
+    voice["end"] = until
+
+
+def suggestion(entries, notes, names, two_voices=False, length=None):
+    """What the readers have instead of the reading's bar, for review.json: {"fix", "read",
+    "readers", "voices_guessed"}, or None. entries: load()'s of the bar; notes: the sounding
+    notes of the reading [(onset, midi, dur)]; names: {midi: name} as the reading spells them."""
+    if len(entries) != 1 or entries[0]["staff"] != 1:
+        return None
+    entry = entries[0]
+    found = alternative(entry, notes)
+    if not found:
+        return None
+    reading, who = found
+    graph = entry["readers"][SUGGEST_WITH]            # its ties are the print's, M's and v4's are not
+    evs = events(graph.get("reading_t") or reading)
+    ctx = str(graph.get("ctx") or "")
+    fifths = int(ctx.rsplit("/", 1)[1]) if re.fullmatch(r".*/-?\d+", ctx) else 0
+    text, guess = line(evs, fifths, names, two_voices, length)
+    return {"fix": text, "read": reading, "readers": [NAMES[r] for r in who], "voices_guessed": guess}
+
+
+def _list(names):
+    names = [NAMES[n] for n in names]
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+
+
+def show(reading):
+    """A reader's notes as "winner" in review.json has them, '0:F4/1.5', names from the same table."""
+    return " ".join(musicxml.fmt(on, m, d) for on, m, d, _t in events(reading)) or "rests"
+
+
+def reasons(entries, notes=None):
+    """[{"code", "detail"}] of a bar: who has other notes, and the check that left it open.
+    notes: the sounding notes of the reading [(onset, midi, dur)], to tell a shifted bar."""
+    out = []
+    for entry in entries:
+        back, other, none = opinions(entry)
+        asked = len(back) + sum(len(w) for w in other.values())
+        if other and not entry.get("agrees") or other and not back:
+            said = "; ".join(
+                f"{_list(who)}: {show(text)}"
+                for text, who in sorted(other.items(), key=lambda x: (-len(x[1]), x[0])))
+            out.append({"code": "reader.differs" if back else "reader.none_agrees",
+                        "detail": (f"{len(back)} of {asked} readers have the notes of the reading; " if back
+                                   else f"none of {asked} readers has the notes of the reading; ") + said
+                        + (f"; no word from {_list(none)}" if none else "")})
+            most, who = min(other.items(), key=lambda x: (-len(x[1]), x[0]))
+            moved = shift(events(most), notes) if notes and len(entries) == 1 and len(who) > 1 else None
+            if moved:
+                out.append({"code": "reader.shift",
+                            "detail": f"{_list(who)}: every note {abs(moved)} staff steps "
+                                      f"{'higher' if moved > 0 else 'lower'}"})
+        why = str(entry.get("why") or "")
+        if entry.get("agrees"):
+            continue
+        if why.startswith("tie:"):
+            out.append({"code": "reader.tie", "detail": f"{_list(why[4:].split(','))}: the same notes, "
+                                                        "but another note is tied"})
+        elif why == "ledger":
+            out.append({"code": "reader.ledger", "detail": "the notes read need ledger lines that the "
+                                                           "detector does not see on the page"})
+        elif why == "heads":
+            out.append({"code": "reader.heads", "detail": "the detector counts another number of "
+                                                          "noteheads in a run of equal notes"})
+        elif why == "fill_bad":
+            out.append({"code": "reader.fill", "detail": "the readers agree with the reading, but the "
+                                                         "bar does not fill the metre"})
+        elif not other:
+            out.append({"code": "reader.too_few", "detail": f"only {len(back)} of {len(READERS)} readers "
+                        "could confirm this bar" + (f"; no word from {_list(none)}" if none else "")})
+    return out
+
+
+def counts(entries):
+    """{"agree", "differ", "no_word"}: readers per bar; of several staffs the least agreed one."""
+    rows = []
+    for entry in entries:
+        back, other, none = opinions(entry)
+        rows.append((len(back), -sum(len(w) for w in other.values()), len(none)))
+    a, d, n = min(rows)
+    return {"agree": a, "differ": -d, "no_word": n}
+
+
+def tally(found):
+    """Of load()'s bars: how many have every, some or no reader's agreement."""
+    c = Counter()
+    for entries in found.values():
+        k = counts(entries)
+        c["all" if k["agree"] == len(READERS) else "none" if not k["agree"] and k["differ"] else "some"] += 1
+    return {k: c[k] for k in ("all", "some", "none")}

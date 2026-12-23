@@ -370,6 +370,29 @@ marked.
   it, where the estimate was measured to be far off). A job of a work carries the
   movement's key for the reader (job.json `key`): with the reading's key the reader
   copies a misread key signature.
+- Every reader's word in the list (`omrpipe/support.py`, 23 Dec 2026): where `out/reader.json` comes
+  from the four-reader vote, an item says how many readers have the notes of the reading
+  (`readers`) and why the vote left the bar open (`reader.none_agrees`, `.differs`, `.shift`,
+  `.tie`, `.ledger`, `.heads`, `.fill`, `.too_few`), and may carry a `suggestion`: a line for the
+  option `fixes`, taken with a button. At least three readers with the graph reader have the
+  same notes, none has the reading's, the bar fills the metre, and it is neither the reading moved
+  by some staff steps (a clef) nor the reading with notes left out. The risks are unchanged.
+  The score is never changed by itself. Suggestions against the truth, nothing (key, clefs)
+  given to the readers, as in a service job:
+
+  | set | bars | homr wrong | suggested | fixes the bar | still wrong | breaks a right bar |
+  |---|---|---|---|---|---|---|
+  | BWV 248 held-out | 1,259 | 112 | 23 | 21 | 2 | 0 |
+  | Ricordi, 3 movements | 678 | 33 | 8 | 8 | 0 | 0 |
+  | Taizé phone photos | 1,259 | 181 | 3 | 3 | 0 | 0 |
+
+  The last two conditions were chosen on these sets (without them 5 of 8 suggestions on the first
+  70 photo songs broke a right bar), so a replacement without a person needs a test on fresh pages.
+  Bars wrong where all four readers agree with homr: BWV 41 of 917 (40 of them one key misread
+  by homr and taken over by the readers; 1 of 877 with the key given), Ricordi 0 of 320, photos 8 of 202.
+  `out/manifest.json` has no onsets: a second voice that enters inside a bar is put on its first beat
+  by the reader job (123 of 1,229 photo bars). `support.correct` sets the readers' agreement right
+  for the list; the risk signs still take the reader job's word.
 - Per-document adaptation (E15, `omrpipe work adapt WORK.json SOURCE`, and at the end
   of `omrpipe work run WORK.json SOURCE MOVEMENT... | all` unless `--no-adapt`; see
   `omrpipe/adapt.py`): gold bars chosen without a truth (homr and the map reader agree,

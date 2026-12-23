@@ -21,7 +21,7 @@ from collections import Counter, defaultdict
 
 from . import VERSION, musicxml
 from . import risk as risk_model
-from . import ledger_ink
+from . import ledger_ink, support
 from .adapt import hard_print
 
 PIECE = re.compile(r"piece-\d+\.(musicxml|ly|pdf)")
@@ -141,13 +141,17 @@ def review(job_dir):
     model = risk_model.load(job.get("risk_model")) if job.get("risk_model") else risk_model.load()
     source = job.get("risk_source")
     fill = risk_model.bar_fill(score) if model else {}
+    voted = support.load(out)                   # (part, bar) -> the word of every reader of the vote
     # the shape signs (R6b; a model without weights for them scores as before)
-    shape = risk_model.shape_signs(score, risk_model.notations(os.path.join(out, "score.musicxml"))) \
-        if model else {}
+    marks = risk_model.notations(os.path.join(out, "score.musicxml")) if model or voted else {}
+    shape = risk_model.shape_signs(score, marks) if model else {}
     sounding = defaultdict(list)                # every note that sounds in the bar, tied ones too
     for n in score.notes:
         if n.midi is not None and not n.grace:
             sounding[(n.part, n.bar)].append(n)
+    for (part, bar), entries in voted.items():
+        voted[(part, bar)] = [support.correct(e, [(n.onset, n.midi, n.dur) for n in sounding[(part - 1, bar - 1)]
+                                                  if n.staff == e["staff"]]) for e in entries]
     items = []
     for flag in job.get("problems", []) + bars["flags"]:
         kind = "bar" if "bar" in flag else "page" if "part" not in flag else "part"
@@ -332,7 +336,11 @@ def review(job_dir):
             found = True
             reasons.append({"code": "vote.engines_disagree",
                             "detail": "the second reader has: " + (second["reading"] or "nothing")})
-        if row.get("reader") and not row["reader"]["agrees"]:
+        votes = voted.get((row["part"], row["bar"]))
+        if votes:
+            reasons += support.reasons(
+                votes, [(n.onset, n.midi, n.dur) for n in sounding[(row["part"] - 1, row["bar"] - 1)]])
+        elif row.get("reader") and not row["reader"]["agrees"]:
             reasons.append({"code": "reader.differs",
                             "detail": "the map reader has: " + row["reader"]["reading"]
                                       + ("" if row["reader"]["fill_ok"] else
@@ -395,11 +403,22 @@ def review(job_dir):
         if row["shared"]:
             reasons.append({"code": "asm.shared_notehead", "count": row["shared"],
                             "detail": "a note one voice had alone was given to both voices"})
+        offer = None
+        if votes:
+            key = (row["part"] - 1, row["bar"] - 1)
+            metre = risk_model._metre(risk_model._at(score.attrs, "time", *key))
+            offer = support.suggestion(
+                votes, [(n.onset, n.midi, n.dur) for n in sounding[key]],
+                {n["midi"]: f"{n['step']}{'#' * n['alter']}{'b' * -n['alter']}{n['midi'] // 12 - 1}"
+                 for n in marks.get(key, []) if n["midi"] is not None},
+                job.get("layout") == "choir", metre)
         items.append({"kind": "bar", "part": f"P{row['part']}",
                       "part_name": names[row["part"] - 1], "bar": row["bar"],
                       "page": row["page"], "take": row["take"], "bbox": row["bbox"],
                       **({"piece": row["piece"], "piece_bar": row["piece_bar"]} if several else {}),
                       "risk": risk, "reasons": reasons,
+                      **({"readers": support.counts(votes)} if votes else {}),
+                      **({"suggestion": offer} if offer else {}),
                       "winner": " ".join(musicxml.fmt(n.onset, n.midi, n.dur) for n in notes)})
     lyric_lines = bars.get("lyrics", [])
     for line in lyric_lines:
@@ -478,6 +497,8 @@ def review(job_dir):
                             "not probabilities"}),
         "checked_by_detector": looked, "flagged_by_detector": flagged,
         "confirmed_by_second_reader": confirmed, "fixed_by_hand": fixed,
+        **({"readers_agree": support.tally(voted),
+            "suggestions": sum(1 for i in items if "suggestion" in i)} if voted else {}),
         "crops": crops,
         "passed_through_unchecked": bars["passed_through"],
         "not_read": [x for x in NOT_READ if x != "lyrics" or not lyric_lines],

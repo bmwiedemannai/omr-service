@@ -122,8 +122,10 @@ const ACTIVE = ["queued", "running"], OVER = ["done", "failed", "skipped"];
 const QUIET = ["vote.unverified", "vote.single_reading", "e11.unsure", "vote.two_readers_agree"];   // not a sign of doubt on their own
 const STAGE = { pdf: "take the pages out of the PDF", ingest: "prepare the images", read: "read the notes", text: "read the words",
   second: "read the notes a second time", assemble: "build the score", check: "compare the bars with the page",
+  reader: "let the other readers read the bars",
   engrave: "engrave the score", review: "write the list" };
 const SHORT = { pdf: "PDF", ingest: "Prepare", read: "Read", text: "Words", second: "Second", assemble: "Build", check: "Check",
+  reader: "Compare",
   engrave: "Engrave", review: "List" };
 // what can be fetched, in this order; the link is the name of the file
 const FILES = [["score.pdf", "the score as PDF"], ["voices.pdf", "PDF made from voices.ly"],
@@ -150,6 +152,15 @@ const WHY = {
   "e11.tie": "The detector and the reader do not agree about a tie here.",
   "e11.key": "The key that was read differs from the key of the rest of the piece.",
   "e11.unsure": "The detector was not sure itself.",
+  "reader.none_agrees": "None of the other readers has these notes.",
+  "reader.differs": "The other readers do not agree about the notes here.",
+  "reader.shift": "Other readers have the same bar, but every note higher or lower. One side has the clef or a staff line wrong: compare a note with the page.",
+  "reader.tie": "The notes agree, but another reader sees other ties.",
+  "reader.ledger": "The notes need ledger lines that the detector does not see.",
+  "reader.heads": "The detector counts another number of noteheads in a row of equal notes.",
+  "reader.fill": "The readers agree, but the bar does not have the length of the metre.",
+  "reader.too_few": "Too few of the other readers could read this bar to confirm it.",
+  "reader.notes_in_empty": "The bar was read as rests, but another reader sees notes.",
   "vote.single_reading": "One reader only. The detector compared its notes with the page.",
   "vote.unverified": "One reader only. Nothing checked this bar.",
   "vote.takes_disagree": "The photos of this page were read differently here.",
@@ -412,6 +423,7 @@ async function jobView(v) {
     if (b) show(v, b.dataset.show);
     else if (sc) scoreShow(v, { id: sc.dataset.score });
     else if (say) judge(v, say);
+    else if (ev.target.closest("button[data-offer]")) takeOffer(v, ev.target.closest("button[data-offer]"));
     else if (ev.target.closest("#more")) { v.limit += 200; fillItems(v); }
   };
   // a filter builds the list again; a note or a bar typed into an item must not
@@ -592,6 +604,9 @@ function fillItems(v) {
       ${i.crop ? `<img loading="lazy"${dims} src="/v1/jobs/${j.id}/${esc(i.crop)}" alt="${where(i)} as it is on the page">` : ""}
       ${!i.winner ? "" : words ? `<p><span class="muted">Read as</span> <q>${esc(i.winner)}</q></p>` + (i.read && i.read !== i.winner ? `<p><span class="muted">Before it was put under the notes</span> <q>${esc(i.read)}</q></p>` : "")
         : `<p><span class="muted">Read as</span> <code>${esc(i.winner)}</code></p>`}
+      ${key && i.suggestion ? `<div class="offer"><p><strong>Suggested:</strong> <code>${esc(i.suggestion.fix)}</code></p>
+        <p><small class="muted">${esc(cap(i.suggestion.readers.join(", ")))} read this. ${i.suggestion.voices_guessed ? "Which note is in which voice is a guess: check the line before you save it." : "Compare it with the picture."}</small></p>
+        <p class="row"><button data-offer="${id}">${i.suggestion.voices_guessed ? "Put it in the line below" : "Use this bar"}</button></p></div>` : ""}
       ${key ? `<details class="fix"><summary>Write this bar out</summary><form data-key="${key}">
         <label for="fx-${id}">${where(i)} of ${esc(name)}, as it is on the page</label>
         <input type="text" id="fx-${id}" maxlength="500" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="fh-${id}" value="${esc(fixes[key] || draft(i.winner, two))}">
@@ -741,6 +756,19 @@ async function saveFix(v, form) {
   st.textContent = "Saved. Press “Run again” at the top of the page to build the score with it."
     + (new Set(len).size > 1 ? ` The voices are not equally long: ${len.join(" and ")} quarters.` : "");
   drawFixes(v, `${fixName(v, key)} is saved.`);
+}
+
+// The bar the other readers agree on goes into the line for the bar. It is saved at once,
+// as a line typed by hand is, unless its voices are a guess: then the user looks first.
+function takeOffer(v, button) {
+  const i = v.review.items.find(x => x.id === button.dataset.offer), li = button.closest("li"), form = $("form[data-key]", li);
+  if (!i || !i.suggestion || !form) return;
+  $("details.fix", li).open = true;
+  const input = $("input", form);
+  input.value = i.suggestion.fix;
+  input.focus();
+  if (i.suggestion.voices_guessed) $(".fst", form).textContent = "Not saved yet. Check the line, then press “Save this bar”.";
+  else return saveFix(v, form);
 }
 
 async function dropFix(v, key) {
