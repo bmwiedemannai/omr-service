@@ -144,6 +144,20 @@ class Assemble(unittest.TestCase):
                          [("../page/p001-t1.png", ["P1/s1/b2"])])
         self.assertEqual(man["empty"][0]["bars"][0]["notes"][0]["x"], 40)
 
+    def test_the_manifest_has_every_notes_onset_as_the_reading_has_it(self):
+        # upper staff: voice 1 has two quarters, voice 2 enters on the second quarter only
+        late = (note("A", 4, D, 1, 1, pos=(40, 12)) + note("B", 4, D, 1, 1, pos=(60, 10))
+                + back(D) + note("F", 4, D, 2, 1, pos=(60, 20)) + back(2 * D)
+                + note("E", 3, 2 * D, 5, 2, pos=(40, 95)))
+        self.job([page([BAR1, late])], layout="asis")
+        with open(os.path.join(self.tmp.name, "out", "manifest.json"), encoding="utf-8") as f:
+            man = json.load(f)
+        bars = {b["id"]: b["notes"] for p in man["pages"] for b in p["bars"]}
+        self.assertEqual([(n["step"], n["voice"], n["onset"], n["dur"]) for n in bars["P1/s1/b2"]],
+                         [("A", "1", "0", "1"), ("B", "1", "1", "1"), ("F", "2", "1", "1")])
+        self.assertEqual([n["onset"] for n in bars["P1/s2/b2"]], ["0"])
+        self.assertTrue(all("onset" in n for notes in bars.values() for n in notes))
+
     def test_a_bar_of_rests_where_the_map_reader_reads_notes_is_marked(self):
         rests = (note("C", 5, 2 * D, 1, 1, rest=True, pos=(40, 12)) + back(2 * D)
                  + note("E", 3, 2 * D, 5, 2, rest=True, pos=(40, 95)))

@@ -147,11 +147,11 @@ class Reasons(unittest.TestCase):
 
 
 class Review(Assemble):
-    def reviewed(self, bars, **options):
+    def reviewed(self, bars, onsets=False, **options):
         self.job([page([BAR1, BAR2])], **options)
         out = os.path.join(self.tmp.name, "out")
         with open(os.path.join(out, "reader.json"), "w", encoding="utf-8") as f:
-            json.dump({"version": 1, "pages": [], "bars": bars}, f)
+            json.dump({"version": 1, "pages": [], "bars": bars, **({"onsets": "manifest"} if onsets else {})}, f)
         review.review(self.tmp.name)
         with open(os.path.join(out, "review.json"), encoding="utf-8") as f:
             return json.load(f)
@@ -173,6 +173,22 @@ class Review(Assemble):
         score, _ = self.job([page([BAR1, BAR2])], fixes={"P1:1": item["suggestion"]["fix"]})
         self.assertEqual(sorted((n.voice, n.onset, n.midi) for n in score.notes if (n.part, n.bar) == (0, 0)),
                          [("1", F(0), 69), ("1", F(1), 72), ("2", F(0), 65), ("2", F(1), 67)])
+
+    def test_a_reader_job_that_had_the_onsets_is_taken_at_its_word(self):
+        # choir, bar 1, upper staff: the score has A4 B4 over F4 G4. A reader job without onsets
+        # may have said "differs" of readers that have exactly these notes: the review corrects
+        # it. One that compared with the reading's onsets is not corrected a second time.
+        same = "0:65/1 0:69/1 1:67/1 1:71/1"
+        e = dict(entry(same, same, same, same, why="need_2_of:x"))
+        self.assertTrue(all(op["homr"] is False for op in e["readers"].values()))
+        old = self.bar(self.reviewed({"P1/s1/b1": e}))
+        self.assertEqual(old["readers"], {"agree": 4, "differ": 0, "no_word": 0})
+        new = self.bar(self.reviewed({"P1/s1/b1": e}, onsets=True))
+        self.assertEqual(new["readers"], {"agree": 0, "differ": 4, "no_word": 0})
+        out = os.path.join(self.tmp.name, "out")
+        self.assertTrue(support.onsets(out))
+        os.remove(os.path.join(out, "reader.json"))
+        self.assertFalse(support.onsets(out))
 
     def test_the_risk_is_the_same_with_and_without_the_votes(self):
         e = entry()

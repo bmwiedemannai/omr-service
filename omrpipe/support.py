@@ -66,11 +66,23 @@ def load(out_dir):
     return out
 
 
+def onsets(out_dir):
+    """True where the reader job compared the reading with its own onsets (out/reader.json
+    "onsets": "manifest": a manifest of 23 Dec 2026 or later and a reader job that takes them).
+    Its "agrees" and every reader's "homr" then need no correct()."""
+    try:
+        with open(os.path.join(out_dir, "reader.json"), encoding="utf-8") as f:
+            return json.load(f).get("onsets") == "manifest"
+    except (FileNotFoundError, ValueError):
+        return False
+
+
 def correct(entry, notes):
     """The entry with every reader that has exactly the notes of the reading counted as
-    agreeing. The reader job rebuilds the reading from out/manifest.json, which has no onsets:
-    a second voice that enters in the middle of the bar lands on its first beat there, and
-    readers that agree are said to differ (Taize photos: 123 of 1,229 bars). Only a "no" is
+    agreeing. For a reader job that had no onsets (onsets() false: a manifest written before
+    23 Dec 2026, or an older reader job): it rebuilt the reading from the notes' order, so a
+    second voice that enters in the middle of the bar landed on its first beat there, and
+    readers that agree were said to differ (Taize photos: 123 of 1,229 bars). Only a "no" is
     corrected. notes: the staff's sounding notes in the score [(onset, midi, duration)]."""
     mine = {(Fraction(on), midi, Fraction(dur)) for on, midi, dur in notes}
     readers, better = {}, False

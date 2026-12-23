@@ -149,7 +149,9 @@ def review(job_dir):
     for n in score.notes:
         if n.midi is not None and not n.grace:
             sounding[(n.part, n.bar)].append(n)
-    for (part, bar), entries in voted.items():
+    # a reader job without the reading's onsets misjudged bars with a second voice entering
+    # inside them; one that had them (support.onsets) is taken at its word
+    for (part, bar), entries in ({} if support.onsets(out) else voted).items():
         voted[(part, bar)] = [support.correct(e, [(n.onset, n.midi, n.dur) for n in sounding[(part - 1, bar - 1)]
                                                   if n.staff == e["staff"]]) for e in entries]
     items = []

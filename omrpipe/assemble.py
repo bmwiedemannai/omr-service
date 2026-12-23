@@ -430,7 +430,11 @@ def _manifest(parts, rows, job, div):
     """What the checker needs to look at every bar on its page image: per page the
     bars of each staff with clef, key and the notes as the reader gave them (format:
     e11_homr_check.py --manifest). Notes this stage copied into a second voice are
-    left out; the checker judges the reading, not our completion of it."""
+    left out; the checker judges the reading, not our completion of it.
+    Every note has its "onset" (quarters from the start of the bar, as the reading has
+    it): the reader job rebuilds the reading's bar from this file, and without onsets a
+    second voice that enters inside the bar stood on its first beat there (Taize photos:
+    123 of 1,229 bars, 23 Dec 2026)."""
     images = {(p["page"], t["take"]): t["image"] for p in job["pages"] for t in p.get("takes", [])}
     where = {(r["part"], r["bar"]): (r["page"], r["take"]) for r in rows if r["shown"]}
     pages = {}
@@ -464,7 +468,8 @@ def _manifest(parts, rows, job, div):
                     "step": pitch.findtext("step") if pitch is not None else None,
                     "alter": int(float(pitch.findtext("alter") or 0)) if pitch is not None else 0,
                     "octave": int(pitch.findtext("octave")) if pitch is not None else None,
-                    "dur": str(Fraction(e.dur, div)), "voice": e.voice, "chord": e.chord,
+                    "dur": str(Fraction(e.dur, div)), "onset": str(Fraction(e.t, div)),
+                    "voice": e.voice, "chord": e.chord,
                     "tie": any(t.get("type") == "start" for t in e.el.findall("tie"))})
             place = where.get((pi + 1, k + 1))
             if place not in images:
