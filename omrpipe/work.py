@@ -15,6 +15,8 @@ usage: omrpipe work pages    WORK.json SOURCE MOVEMENT   the PDF pages -> JOB/in
        omrpipe work bars     WORK.json SOURCE MOVEMENT   JOB/out/score.musicxml -> JOB/out/work-bars.json
        omrpipe work truth    WORK.json MOVEMENT SOURCE SOURCE [--also SOURCE] [--out FILE]
        omrpipe work lytruth  WORK.json MOVEMENT [--out FILE]  truth from a LilyPond file
+       omrpipe work truthcheck WORK.json all | MOVEMENT ... [--truth DIR]   is the truth still
+                                                 what its source says (omrpipe/truthcheck.py)
        omrpipe work score    WORK.json SOURCE MOVEMENT [--truth FILE]
 
 The manifest (WORK.json, next to the PDFs) says what no reader can know and what a
@@ -511,33 +513,45 @@ def truth(work, mvt, a, b, out=None, parts=None, also=None):
     return 0
 
 
-def lytruth(work, mvt, out=None):
-    """The truth of a movement from its LilyPond file: truth/mNN.json like `truth`."""
+def lytruth_data(work, mvt):
+    """The truth of a movement as its LilyPond file gives it now (not written)."""
     from . import lynotes
+    from . import truthcheck
     movement = next((x for x in work.get("movements", []) if x["nr"] == int(mvt)), {})
     spec = movement.get("ly")
     if not spec:
         raise SystemExit(f"the manifest names no LilyPond file (\"ly\") for movement {mvt}")
     ids = [p["id"] for p in work["parts"]]
-    read = lynotes.staves(os.path.join(work["_dir"], spec["file"]))
+    source = os.path.join(work["_dir"], spec["file"])
+    read = lynotes.staves(source)
     names = spec.get("staves") or ids[:len(read["staves"])]
     if len(names) != len(read["staves"]) or any(n is not None and n not in ids for n in names):
         raise SystemExit(f"movement {mvt}: {spec['file']} has {len(read['staves'])} staffs "
                          f"({[s['id'] for s in read['staves']]}), the manifest names {names}")
-    result = {"sources": [spec["file"]], "movement": int(mvt), "open": [], "variants": {},
-              "parts": {name: [{"bar": i + 1, "notes": notes, "source": "ly"}
-                               for i, notes in enumerate(staff["bars"])]
-                        for name, staff in zip(names, read["staves"]) if name is not None}}
+    return {"sources": [spec["file"]], "movement": int(mvt), "open": [], "variants": {},
+            "source_sha256": {spec["file"]: truthcheck.sha256_file(source)},
+            "parts": {name: [{"bar": i + 1, "notes": notes, "source": "ly"}
+                             for i, notes in enumerate(staff["bars"])]
+                      for name, staff in zip(names, read["staves"]) if name is not None}}
+
+
+def lytruth(work, mvt, out=None):
+    """The truth of a movement from its LilyPond file: truth/mNN.json like `truth`, with
+    the file's sha256 ("source_sha256"), by which truthcheck knows a truth that is older
+    than its source."""
+    result = lytruth_data(work, mvt)
     path = out or os.path.join(work["_dir"], "truth", f"m{int(mvt):02d}.json")
     os.makedirs(os.path.dirname(path), exist_ok=True)
     _dump(result, path)
-    print(f"{path}: {read['bars']} bars, parts {', '.join(result['parts'])}")
+    print(f"{path}: {len(next(iter(result['parts'].values()), []))} bars, parts {', '.join(result['parts'])}")
     return 0
 
 
 def score(work, source, mvt, truth_path=None, parts=None):
     """The headline numbers of a source against the truth, per part and in all."""
     path = truth_path or os.path.join(work["_dir"], "truth", f"m{int(mvt):02d}.json")
+    from . import truthcheck
+    truthcheck.require(work, mvt, path)          # no numbers against a stale truth
     with open(path, encoding="utf-8") as f:
         data = json.load(f)
     true = data["parts"]
@@ -546,7 +560,8 @@ def score(work, source, mvt, truth_path=None, parts=None):
             true[part][int(number) - 1] = dict(true[part][int(number) - 1],
                                                notes=sorted(entry["notes"]), source="variant")
     read = _bars_of(work, source, mvt)
-    result = {"source": source, "movement": int(mvt), "parts": {}, "wrong": []}
+    result = {"source": source, "movement": int(mvt), "parts": {}, "wrong": [],
+              "truth": truthcheck.describe(path, work)}
     total = {"bars": 0, "right": 0, "wrong": 0, "wrong_marked": 0, "right_marked": 0, "no_truth": 0,
              "not_read": 0}
     with_notes = dict(total)             # the same counts over the bars that have notes
@@ -595,6 +610,8 @@ def rows(work, source, mvt, truth_path=None, parts=None):
     is fitted on (omrpipe risk fit)."""
     from . import risk
     path = truth_path or os.path.join(work["_dir"], "truth", f"m{int(mvt):02d}.json")
+    from . import truthcheck
+    truthcheck.require(work, mvt, path)          # no numbers against a stale truth
     with open(path, encoding="utf-8") as f:
         data = json.load(f)
     true = data["parts"]
@@ -646,6 +663,7 @@ def rows(work, source, mvt, truth_path=None, parts=None):
                                                       dict(bar_rows.get((pi + 1, row["bar"])) or {},
                                                            shape=shape.get(key)))})
     _dump(result, os.path.join(out, "work-rows.json"))
+    _dump(truthcheck.describe(path, work), os.path.join(out, "work-rows.truth.json"))
     print(f"{os.path.join(out, 'work-rows.json')}: {len(result)} bars, "
           f"{sum(1 for r in result if not r['right'])} wrong")
     return 0
@@ -658,6 +676,9 @@ def main(a):
         return truth(work, a.names[0], a.names[1], a.names[2], a.out, part_list, a.also)
     if a.action == "lytruth":
         return lytruth(work, a.names[0], a.out)
+    if a.action == "truthcheck":
+        from . import truthcheck
+        return truthcheck.main(work, a.names, a.truth)
     if a.action == "ledger":                 # R2: every page of the source accounted for
         from . import ledger
         return ledger.main(work, a.names[0], getattr(a, "survey", None), a.out)

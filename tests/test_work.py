@@ -228,6 +228,60 @@ bass = \relative c { \clef bass \key f \major \time 3/4 \partial 4 c4 | f2 \grac
         self.assertEqual(sorted(truth["parts"]), ["lower", "upper"])
         self.assertEqual(truth["parts"]["lower"][2], {"bar": 3, "notes": ["0:C3/3"], "source": "ly"})
 
+    def _song_work(self):
+        path = os.path.join(self.tmp.name, "work.json")
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump({"version": 1, "parts": [{"id": "upper", "voices": 2}, {"id": "lower"}],
+                       "movements": [{"nr": 7, "ly": {"file": "song.ly"}}], "sources": {}}, f)
+        loaded = work.load(path)
+        with contextlib.redirect_stdout(io.StringIO()):
+            work.lytruth(loaded, 7)
+        return loaded, os.path.join(self.tmp.name, "truth", "m07.json")
+
+    def _rewrite(self, old, new):
+        with open(self.ly, encoding="utf-8") as f:
+            text = f.read()
+        self.assertIn(old, text)
+        with open(self.ly, "w", encoding="utf-8") as f:
+            f.write(text.replace(old, new, 1))
+
+    def test_a_truth_older_than_its_lilypond_file_is_stale_and_not_scored_against(self):
+        from omrpipe import truthcheck
+        loaded, path = self._song_work()
+        with open(path, encoding="utf-8") as f:
+            self.assertEqual(json.load(f)["source_sha256"], {"song.ly": truthcheck.sha256_file(self.ly)})
+        self.assertEqual(truthcheck.status(loaded, 7)["why"], "source hash")
+        self._rewrite("\\version", "% a comment\n\\version")           # the file changes, not its notes
+        self.assertEqual(truthcheck.status(loaded, 7)["status"], "ok")
+        with open(path, encoding="utf-8") as f:
+            old = json.load(f)
+        old["parts"]["lower"][2]["notes"] = ["0:D3/3"]                  # as before a correction
+        del old["source_sha256"]                                        # and from before the hash
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(old, f)
+        got = truthcheck.status(loaded, 7)
+        self.assertEqual((got["status"], got["differs"]), ("stale", ["lower 3"]))
+        with self.assertRaises(SystemExit) as refused:
+            truthcheck.require(loaded, 7, path)
+        self.assertIn("lower 3", str(refused.exception))
+        with contextlib.redirect_stdout(io.StringIO()) as said:
+            self.assertEqual(truthcheck.main(loaded, ["all"]), 1)
+        self.assertIn("m07: stale", said.getvalue())
+        with contextlib.redirect_stdout(io.StringIO()):                 # made again: current
+            work.lytruth(loaded, 7)
+            self.assertEqual(truthcheck.main(loaded, ["all"]), 0)
+
+    def test_a_truth_without_a_bar_settled_by_hand_is_stale(self):
+        from omrpipe import truthcheck
+        loaded, path = self._song_work()
+        with open(os.path.join(self.tmp.name, "truth", "m07.settled.json"), "w", encoding="utf-8") as f:
+            json.dump({"lower": {"3": {"notes": ["0:E3/3"], "why": "seen on the page"}}}, f)
+        got = truthcheck.status(loaded, 7)
+        self.assertEqual((got["status"], got["differs"]), ("stale", ["lower 3 (settled)"]))
+        with open(os.path.join(self.tmp.name, "truth", "m07.settled.json"), "w", encoding="utf-8") as f:
+            json.dump({"lower": {"3": {"notes": ["0:C3/3"]}}, "variants": {"x": {"lower": {"1": {"notes": []}}}}}, f)
+        self.assertEqual(truthcheck.status(loaded, 7)["differs"], ["variants (settled)"])
+
 
 class Turn(unittest.TestCase):
     """ingest --turn: a page that lies on its side is turned by what can be read on it."""

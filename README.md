@@ -219,7 +219,13 @@ A source can also be a pile of phone photos (`"files"` in place of `"file"`), a 
 a staff that two voices share (`"voices": 2`), and the truth of a movement a
 LilyPond file made by hand (`work lytruth`; `omrpipe/lynotes.py` lets LilyPond
 itself say what the notes of the file are, so chords, tuplets, pickups and repeats
-are covered). Systems of other pieces on the same photo are skipped (`"skip"`); a
+are covered). A truth file is generated and goes stale when its source is
+corrected: `work lytruth` records the sha256 of the LilyPond file, `work score` and
+`work rows` refuse a truth that no longer is what its source (or the settled file
+next to it) says and write which truth file they used (`"truth"` in work-score.json,
+work-rows.truth.json), and `work truthcheck WORK.json all [--truth DIR]` checks every
+truth of a work, or a copy of its truth directory (`omrpipe/truthcheck.py`).
+Systems of other pieces on the same photo are skipped (`"skip"`); a
 system cut out of the middle of a reading keeps the clef, key, time and divisions
 that were in force there. `omrpipe ingest --turn auto` turns a page upright by reading
 its text in all four directions (a phone held flat over a book records "upright" for
