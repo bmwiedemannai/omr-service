@@ -1,31 +1,31 @@
 {
- "default_base": -4.5865,
+ "default_base": -4.5393,
  "l2": 1.0,
  "sources": {
   "bench/aennchen": {
    "bars": 48,
-   "base": -6.4549,
+   "base": -6.0565,
    "wrong": 1
   },
   "bench/bwv248-nba-score": {
    "bars": 120,
-   "base": -4.542,
+   "base": -4.5393,
    "wrong": 5
   },
   "bench/bwv66": {
    "bars": 160,
-   "base": -10.11,
+   "base": -10.1085,
    "wrong": 0
   },
   "bench/synth": {
    "bars": 58,
-   "base": -2.1049,
+   "base": -1.7459,
    "wrong": 28
   },
   "bwv248/bga": {
    "bars": 7589,
-   "base": -2.7305,
-   "wrong": 673
+   "base": -2.7379,
+   "wrong": 623
   },
   "bwv248/bga2": {
    "bars": 803,
@@ -34,12 +34,12 @@
   },
   "bwv248/nba": {
    "bars": 7735,
-   "base": -3.0489,
+   "base": -3.0446,
    "wrong": 489
   },
   "bwv248/prod": {
    "bars": 204,
-   "base": -5.204,
+   "base": -5.078,
    "wrong": 6
   },
   "bwv248/rosler": {
@@ -49,8 +49,8 @@
   },
   "bwv248/sibley": {
    "bars": 672,
-   "base": -3.8582,
-   "wrong": 34
+   "base": -3.5095,
+   "wrong": 28
   },
   "gloria-d/kantorei": {
    "bars": 228,
@@ -59,22 +59,22 @@
   },
   "gloria-d/ly": {
    "bars": 288,
-   "base": -11.3892,
+   "base": -11.3877,
    "wrong": 0
   },
   "gloria-d/ricordi": {
-   "bars": 1312,
-   "base": -4.5865,
-   "wrong": 72
+   "bars": 1299,
+   "base": -4.505,
+   "wrong": 67
   },
   "gloria-d/westermann": {
    "bars": 843,
-   "base": -3.4725,
+   "base": -3.4469,
    "wrong": 427
   },
   "taize/photos": {
-   "bars": 379,
-   "base": -6.0944,
+   "bars": 632,
+   "base": -5.5487,
    "wrong": 31
   }
  },
