@@ -15,9 +15,11 @@ Thu Dec 24 08:55:37 UTC 2026 - Bernhard AI Wiedemann <obsclaudebmw@lsmod.de>
     unchanged
   * omr-service-setup fetches the fp32 models the service reads with
     (--init --gpu no) instead of the fp16 ones
-  * farm engine homr-n9a (the conf under the package's doc/farm) reads
-    with the clef/key model ck5h and the round-B transformer hb0;
-    neither model file is part of this package
+  * the source's dist/farm/homr-n9a.conf (the farm engine that reads
+    with the clef/key model ck5h and the round-B transformer hb0) is
+    not installed by this package, and neither model file is part of
+    it; the installed doc/farm/homr-svc.conf only names another
+    checkout in a comment
 - homr: branch ours at f84b410:
   * with --clef-key-model a key that the other staffs of the system
     read differently is not forced
