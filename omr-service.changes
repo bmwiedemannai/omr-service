@@ -1,4 +1,32 @@
 -------------------------------------------------------------------
+Thu Dec 24 08:55:37 UTC 2026 - Bernhard AI Wiedemann <obsclaudebmw@lsmod.de>
+
+- Update to omr-service main 77f3382 (0.1.0+git20261224.77f3382):
+  * review: every reader's word per bar, why the vote left a bar open,
+    and the bar the readers agree on as a suggestion to take with a
+    button; risks and marks are unchanged by this, the score never
+    changes by itself
+  * out/manifest.json gives every note's onset, so a reader job
+    (inkmap-omr reader_job) compares a bar as it was read: a second
+    voice that enters inside the bar no longer lands on its first
+    beat; the review does not correct such a job's words again
+  * risk model: the bases of the known sources and the default base
+    refitted on newer rows (default -4.59 -> -4.54); the weights are
+    unchanged
+  * omr-service-setup fetches the fp32 models the service reads with
+    (--init --gpu no) instead of the fp16 ones
+  * farm engine homr-n9a (the conf under the package's doc/farm) reads
+    with the clef/key model ck5h and the round-B transformer hb0;
+    neither model file is part of this package
+- homr: branch ours at f84b410:
+  * with --clef-key-model a key that the other staffs of the system
+    read differently is not forced
+  * the round-B transformers hb0 and hb1 are registered for
+    --transformer; they are not the default and their files are not
+    fetched
+  * without these options the reading is the one of 2bb5a22
+
+-------------------------------------------------------------------
 Tue Dec 22 07:12:45 UTC 2026 - Bernhard AI Wiedemann <obsclaudebmw@lsmod.de>
 
 - Update to omr-service main bf9405b (0.1.0+git20261222.bf9405b):
