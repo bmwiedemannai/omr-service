@@ -22,6 +22,7 @@ import sqlite3
 import threading
 import time
 
+from omrpipe import carry as map_carry
 from omrpipe import checker
 from omrpipe import reader as map_reader
 from omrpipe import variants as map_variants
@@ -372,7 +373,8 @@ class Pipeline:
         pages = self._files("page", "p[0-9][0-9][0-9]-t[0-9].png")
         if not pages:
             raise JobError("none of the uploads is an image the service can read")
-        bad = self.stage("read", "homr", ["--no-title"] + HOMR_OPTIONS + ["{}"], pages,
+        homr_options = HOMR_OPTIONS + (["--line-starts"] if self.cfg.carry else [])
+        bad = self.stage("read", "homr", ["--no-title"] + homr_options + ["{}"], pages,
                          ["page/{stem}.musicxml", "page/{stem}.layout.json"])
         for item, err in sorted(bad.items()):
             m = TAKE.search(item)
@@ -432,6 +434,8 @@ class Pipeline:
         # ---- assemble, engrave, review: cheap, so always from scratch
         shutil.rmtree(os.path.join(self.dir, "out"), ignore_errors=True)
         os.makedirs(os.path.join(self.dir, "out"))
+        if self.cfg.carry:
+            self._carry(spec)
         err = self.stage("assemble", "omrpipe", ["assemble", "--job", "{dir}"], ["job.json"],
                          ["out/score.musicxml"])
         if err:
@@ -488,6 +492,50 @@ class Pipeline:
         if self.cfg.variant_stage:
             self._variants(spec)
         return len(self.problems)
+
+    def _carry(self, spec):
+        """[server] carry = yes (omrpipe/carry.py): clef and key carried across systems and
+        pages where the print does not repeat them. out/carry.json gets the mark of every
+        line without clef (assemble puts it on the line's bars, the map readers read with it
+        or leave the bars open), and the pages whose first system continues the page before
+        are read a second time with their carry-in file, shown as part of the stage "read".
+        A page homr fails on the second time keeps its first reading; its lines stay marked,
+        so their bars stand on the carried clef for the readers and differ from the reading."""
+        out = map_carry.run(self.dir)
+        if not out or not out["reread"]:
+            return
+        images = {p["page"]: p["image"] for p in out["pages"]}
+        items = [images[n] for n in out["reread"]]
+        first = {}
+        for item in items:
+            stem = os.path.join(self.dir, item[:-4])
+            first[item] = [p for p in sorted(glob.glob(glob.escape(stem) + ".*"))
+                           if p.endswith((".musicxml", ".layout.json"))]
+            for path in first[item]:
+                os.replace(path, path + ".first")
+        bad = self.stage("carry", "homr", ["--no-title"] + HOMR_OPTIONS
+                         + ["--line-starts", "--carry-in", "{path_stem}.carry.json", "{}"], items,
+                         ["page/{stem}.musicxml", "page/{stem}.layout.json"], stage_name="read")
+        for item in items:
+            if item in bad:
+                stem = os.path.join(self.dir, item[:-4])
+                for path in glob.glob(glob.escape(stem) + ".*"):
+                    if path.endswith((".musicxml", ".layout.json")):
+                        os.remove(path)
+                for path in first[item]:
+                    os.replace(path + ".first", path)
+                m = TAKE.search(item)
+                self.problems.append({"code": "engine.failed", "page": int(m[1]), "take": int(m[2]),
+                                      "detail": "homr could not read this take a second time with the "
+                                                f"clefs of the page before ({bad[item]}); the first "
+                                                "reading is used"})
+            else:
+                for path in first[item]:
+                    os.remove(path + ".first")
+        if bad:
+            spec["problems"] = self.problems
+            self._write_json("job.json", spec)
+        map_carry.run(self.dir)
 
     def _variants(self, spec):
         """The variant stage (on by default, [server] variant_stage; omrpipe/variants.py):

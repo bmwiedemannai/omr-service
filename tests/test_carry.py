@@ -87,8 +87,36 @@ class Rule(unittest.TestCase):
         pages = [page(1, [printed(), printed()], grand=(0, 1)), page(2, [none(), none()], grand=(0, 1))]
         self.assertEqual(carry.marks(pages)[1][0][0], {"state": "none", "why": "a grand staff"})
 
-    def test_an_unsure_line_gets_no_mark(self):
-        self.assertEqual(carry.marks([page(1, [printed()], [unsure()])])[0][1], [None])
+    def test_an_unsure_line_whose_reading_starts_with_another_clef_is_in_doubt(self):
+        mark = carry.marks([page(1, [printed()], [unsure()])])[0][1][0]
+        self.assertEqual(mark, {"state": "doubt", "why": "the clef model and the reading differ at the line's start",
+                                "read": "none", "conf": 0.7, "clef": "G2"})
+
+    def test_an_unsure_line_the_reading_agrees_with_gets_no_mark(self):
+        line = dict(printed("C3"), state="unsure", read={"clef": "C3", "clef_p": 0.73, "key": -2, "key_p": 0.999})
+        self.assertEqual(carry.marks([page(1, [line])])[0][0], [None])
+
+    def test_a_sure_clef_the_reading_does_not_start_with_is_in_doubt(self):
+        line = dict(printed("C4"), clef="F4")
+        self.assertEqual(carry.marks([page(1, [line])])[0][0][0]["state"], "doubt")
+        # and nothing is carried from such a line
+        self.assertEqual(carry.marks([page(1, [line], [none()])])[0][1][0],
+                         {"state": "none",
+                          "why": "the reading of the system that prints the clef does not stand on that clef"})
+
+    def test_a_second_clef_that_repeats_the_one_in_effect_is_in_doubt(self):
+        mark = carry.marks([page(1, [printed("F4", clefs_inside=["F4"])])])[0][0][0]
+        self.assertEqual(mark, {"state": "doubt", "why": "a clef inside the line repeats the one in effect",
+                                "clef": "F4"})
+        self.assertEqual(carry.marks([page(1, [printed("F4", clefs_inside=["C4", "F4"])])])[0][0], [None])
+        self.assertEqual(carry.marks([page(1, [printed("F4", clefs_inside=["C4", "C4"])])])[0][0][0]["state"],
+                         "doubt")
+
+    def test_given_clefs_and_grand_staffs_are_never_in_doubt(self):
+        given = dict(printed("G2"), state="given", read={"clef": "none", "clef_p": 1.0, "key": 0, "key_p": 1.0})
+        self.assertEqual(carry.marks([page(1, [given])])[0][0], [None])
+        halves = [dict(printed("F4"), clef="G2"), dict(printed("F4"), clef="G2")]
+        self.assertEqual(carry.marks([page(1, halves, grand=(0, 1))])[0][0], [None, None])
 
 
 class Plan(unittest.TestCase):
@@ -138,3 +166,132 @@ class Plan(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# ---- the service with [server] carry = yes: stand-in homr, two pages, the second without clef
+import textwrap  # noqa: E402
+
+try:
+    import test_service as TS  # noqa: E402
+except ImportError:                                     # pragma: no cover
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import test_service as TS  # noqa: E402
+
+ONE_STAFF = """<?xml version="1.0"?><score-partwise version="4.0"><part-list>
+<score-part id="P1"><part-name>Voice</part-name></score-part></part-list><part id="P1">
+<measure number="1"><attributes><divisions>1</divisions><key><fifths>%d</fifths></key>
+<time><beats>4</beats><beat-type>4</beat-type></time>
+<clef><sign>%s</sign><line>%d</line></clef></attributes>
+<note><pitch><step>%s</step><octave>4</octave></pitch><duration>4</duration><voice>1</voice><type>whole</type><!-- imgpos: 100, 50 --></note>
+</measure></part></score-partwise>
+"""
+FAKE_HOMR_LINES = """
+import json, os, sys
+page = sys.argv[-1]
+stem = os.path.splitext(page)[0]
+first = os.path.basename(stem).startswith("p001")
+given = sys.argv[sys.argv.index("--carry-in") + 1] if "--carry-in" in sys.argv else None
+with open(os.environ["FAKE_CALLS"], "a") as f:
+    f.write(page + (" carry-in " + given if given else "") + ("" if "--line-starts" in sys.argv else " NO-LINE-STARTS") + "\\n")
+if os.environ.get("FAKE_FAIL_SECOND") and given:
+    sys.exit("No staffs found")
+if first:
+    state, clef, key, read = "printed", ("C", 4), -1, {"clef": "C4", "clef_p": 0.999, "key": -1, "key_p": 0.999}
+else:
+    read = {"clef": "none", "clef_p": 0.995, "key": 0, "key_p": 1.0}
+    state, clef, key = ("none", ("G", 2), 0)
+    if given:
+        unit = json.load(open(given))["units"][0]
+        state, clef, key = "carried", (unit["clef"][0], int(unit["clef"][1])), unit["key"]
+# the same notehead, read with the clef in effect: A3 under the tenor clef, B4 under the guessed G clef
+with open(stem + ".musicxml", "w") as f:
+    f.write(open(os.environ["FAKE_READING"]).read() % (key, clef[0], clef[1], "A" if clef[0] == "C" else "B"))
+lines = [[[50, 30 + 10 * k], [300, 30 + 10 * k]] for k in range(5)]
+start = {"state": state, "read": read, "clef": "%s%d" % clef, "key": key, "clefs_inside": [], "keys_inside": []}
+with open(stem + ".layout.json", "w") as f:
+    json.dump({"version": 1, "sections": [{"file": os.path.basename(stem) + ".musicxml", "systems": [0]}],
+               "systems": [{"barlines": [], "staffs": [{"unit": 0, "grand": False, "space": 10.0,
+                                                        "lines": lines, "start": start}]}]}, f)
+"""
+
+
+@unittest.skipIf(TS.Image is None, "needs PIL for the ingest stage")
+class InTheService(unittest.TestCase):
+    def service(self, carry_on=True):
+        svc = TS.Service("run_job")
+        svc.setUp()
+        self.addCleanup(svc.doCleanups)
+        svc.stop()
+        t = svc.tmp.name
+        with open(os.path.join(t, "homr.py"), "w") as f:
+            f.write(textwrap.dedent(FAKE_HOMR_LINES))
+        with open(os.path.join(t, "reading.musicxml"), "w") as f:
+            f.write(ONE_STAFF)
+        if carry_on:
+            text = _text(svc.conf).replace("[server]", "[server]\ncarry = yes", 1)
+            with open(svc.conf, "w") as f:
+                f.write(text)
+        svc.start()
+        return svc
+
+    def job_dir(self, svc, job):
+        return svc.srv.store.path(job["id"])
+
+    def test_the_second_page_is_read_again_with_the_clef_of_the_first(self):
+        svc = self.service()
+        job = svc.run_job({(1, 1): TS.png(), (2, 1): TS.png()})
+        self.assertEqual((job["state"], job["error"]), ("done", ""))
+        d = self.job_dir(svc, job)
+        calls = _text(svc.calls).split("\n")
+        self.assertIn("page/p002-t1.png carry-in page/p002-t1.carry.json", calls)
+        self.assertEqual(sum(c.startswith("page/p002-t1.png") for c in calls), 2)
+        self.assertEqual(sum(c.startswith("page/p001-t1.png") for c in calls), 1)
+        self.assertFalse(any("NO-LINE-STARTS" in c for c in calls))
+        with open(os.path.join(d, "page/p002-t1.carry.json")) as f:
+            unit = json.load(f)["units"][0]
+        self.assertEqual((unit["clef"], unit["key"], unit["from"]["page"]), ("C4", -1, 1))
+        with open(os.path.join(d, "out/carry.json")) as f:
+            out = json.load(f)
+        self.assertEqual(out["reread"], [])
+        self.assertEqual(out["pages"][1]["systems"][0][0]["state"], "carried")
+        with open(os.path.join(d, "out/manifest.json")) as f:
+            bars = [b for p in json.load(f)["pages"] for b in p["bars"]]
+        self.assertEqual([(b["clef"], b["key"], b["notes"][0]["step"], "start" in b) for b in bars],
+                         [("C4", -1, "A", False), ("C4", -1, "A", True)])
+        self.assertEqual(bars[1]["start"]["from"], {"page": 1, "image": "page/p001-t1.png", "system": 0, "staff": 0})
+        self.assertFalse(glob_first(d))
+
+    def test_a_failed_second_reading_keeps_the_first(self):
+        os.environ["FAKE_FAIL_SECOND"] = "1"
+        self.addCleanup(os.environ.pop, "FAKE_FAIL_SECOND", None)
+        svc = self.service()
+        job = svc.run_job({(1, 1): TS.png(), (2, 1): TS.png()})
+        self.assertEqual(job["state"], "done")
+        d = self.job_dir(svc, job)
+        with open(os.path.join(d, "out/manifest.json")) as f:
+            bars = [b for p in json.load(f)["pages"] for b in p["bars"]]
+        # the first reading (guessed G clef) with the mark of the carried clef: the readers will differ
+        self.assertEqual((bars[1]["clef"], bars[1]["start"]["clef"]), ("G2", "C4"))
+        with open(os.path.join(d, "job.json")) as f:
+            self.assertTrue(any("second time" in p["detail"] for p in json.load(f)["problems"]))
+        self.assertFalse(glob_first(d))
+
+    def test_without_the_option_nothing_is_carried(self):
+        svc = self.service(carry_on=False)
+        job = svc.run_job({(1, 1): TS.png(), (2, 1): TS.png()})
+        d = self.job_dir(svc, job)
+        calls = [c for c in _text(svc.calls).split("\n") if c]
+        self.assertEqual(len(calls), 2)
+        self.assertTrue(all(c.endswith("NO-LINE-STARTS") for c in calls))
+        self.assertFalse(os.path.exists(os.path.join(d, "out/carry.json")))
+        with open(os.path.join(d, "out/manifest.json")) as f:
+            self.assertFalse(any("start" in b for p in json.load(f)["pages"] for b in p["bars"]))
+
+
+def _text(path):
+    with open(path, encoding="utf-8") as f:
+        return f.read()
+
+
+def glob_first(job_dir):
+    return [n for n in os.listdir(os.path.join(job_dir, "page")) if n.endswith(".first")]

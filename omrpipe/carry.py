@@ -25,7 +25,8 @@ is "none", where on the way back
     what it starts with; a second clef right after the first counts),
   - the reading claims a key signature inside a system (unless a key signature
     printed nearer to the line already settled the key),
-  - the model is not sure whether a system prints a clef,
+  - the model is not sure whether a system prints a clef, or the system that prints
+    the clef is itself in doubt (below),
   - the clef found is one the readers cannot write, or its key is not sure: the model
     must be sure of it, and where the key stands against the other staffs of its system
     (a transposing instrument, or a misreading) the reading itself must start with the
@@ -34,13 +35,19 @@ is "none", where on the way back
 "carried" has a confidence: the weakest of the model's probabilities on the way (no clef
 on each line passed, clef and key at the source).
 
+A line that prints a clef is marked "doubt" where its reading does not stand on that
+clef: the model's best reading and the clef the reading starts with differ (the model is
+unsure, says "none" below its threshold, or was overruled by the voice's other lines),
+or the reading has a second clef that repeats the one in effect (a clef change it did
+not get; on that print: an F clef followed by a C clef of the old shape).
+
 It writes
   out/carry.json   {"version": 1, "pages": [{"page", "take", "image", "carry_in": file |
                    null, "systems": [[mark | null per staff], ...]}], "reread": [page
                    numbers], "counts": {...}}; mark = {"state": "carried", "clef", "key",
                    "conf", "systems_back", "from": {"page", "image", "system", "staff"}}
-                   or {"state": "none", "why"}; null: the line prints its clef (or the
-                   model is unsure: read as before).
+                   or {"state": "none", "why"} or {"state": "doubt", "why", "clef", ...};
+                   null: the line prints its clef and is read with it.
   page/NAME.carry.json   per page whose first system continues the page before: what homr
                    --carry-in takes ({"version": 1, "units": [{"clef", "key", "conf",
                    "from"} | null per staff of the first system]}).
@@ -48,13 +55,16 @@ It writes
 again with `homr ... --line-starts --carry-in page/NAME.carry.json`, then run this stage
 once more (it then lists none) and assemble. The marks do not depend on the second
 reading: they come from the model's readings at the line starts, which stay.
+The service does all of that with `[server] carry = yes` (omrsvc/jobs.py: homr gets
+--line-starts, the pages named are read again within the stage "read"); without line
+starts in the layouts this stage writes nothing and the job is as it always was.
 
 assemble puts the mark of a bar's line into out/manifest.json ("start" of the bar, only
-on lines without clef, so the manifest of a print that repeats its clefs is unchanged).
-The map readers (inkmap-omr reader_job) turn such a staff into pitches with the carried
-clef and key, all of them the same, and leave every bar of a "none" line open ("no
-clef/key at system start"): what five readers agree on under a guessed clef or key is
-not a confirmation.
+on marked lines, so the manifest of a print that repeats its clefs is unchanged).
+The map readers (inkmap-omr reader_job) turn a "carried" staff into pitches with the
+carried clef and key, all of them the same, and leave every bar of a "none" line ("no
+clef/key at system start") and of a "doubt" line ("clef at system start in doubt") open:
+what five readers agree on under a guessed clef or key is not a confirmation.
 Deterministic: the same layouts give the same files.
 """
 import json
@@ -103,6 +113,29 @@ def _own_key(start):
     return None
 
 
+def doubt(start):
+    """The mark of a line that prints a clef (as far as the model sees) whose reading does
+    not stand on that clef, or None.  Two cases, both seen on req-bh (25 Dec 2026):
+    the clef model's best reading and the clef the line's reading starts with differ (the
+    model is not sure, says "none", or was overruled), and a second clef inside the line that
+    repeats the one in effect - a print does not do that, so there is a clef change the
+    reading did not get (an F clef followed by a C clef of the old shape).  Lines whose clef
+    the user gave, grand staffs and lines no model read get no mark."""
+    if start.get("grand") or start.get("state") not in ("printed", "unsure"):
+        return None
+    read = start.get("read") or {}
+    top, used = read.get("clef"), start.get("clef")
+    if top != used:
+        return {"state": "doubt", "why": "the clef model and the reading differ at the line's start",
+                "read": top, "conf": read.get("clef_p"), "clef": used}
+    chain = [used] + list(start.get("clefs_inside") or [])
+    for before, after in zip(chain, chain[1:]):
+        if before == after:
+            return {"state": "doubt", "why": "a clef inside the line repeats the one in effect",
+                    "clef": used}
+    return None
+
+
 def resolve(pages, p, s, j):
     """The mark of line (page index p, system s, staff j), a line without clef.
     pages: [{"page", "image", "lines": [[start]] | None}] in reading order."""
@@ -140,6 +173,8 @@ def resolve(pages, p, s, j):
             return none("the reading claims a key change inside a system on the way back")
         kind = _kind(prev)
         read = prev.get("read") or {}
+        if kind == "printed" and doubt(prev):
+            return none("the reading of the system that prints the clef does not stand on that clef")
         if kind == "unsure":
             return none("a system whose clef reading is not sure lies in between")
         if kind == "printed":
@@ -173,7 +208,7 @@ def marks(pages):
     for p, page in enumerate(pages):
         rows = []
         for s, row in enumerate(page["lines"] or []):
-            rows.append([resolve(pages, p, s, j) if _kind(start) == "none" else None
+            rows.append([resolve(pages, p, s, j) if _kind(start) == "none" else doubt(start)
                          for j, start in enumerate(row)])
         out.append(rows)
     return out
@@ -249,7 +284,8 @@ def plan(pages):
     """(what out/carry.json says, {carry-in file: content}) for the pages of a job."""
     all_marks = marks(pages)
     files, out_pages, reread = {}, [], []
-    counts = {"lines": 0, "printed_or_unsure": 0, "carried": 0, "carried_across_pages": 0, "none": 0}
+    counts = {"lines": 0, "printed_or_unsure": 0, "carried": 0, "carried_across_pages": 0, "none": 0,
+              "doubt": 0}
     why = {}
     for page, rows in zip(pages, all_marks):
         given = carry_in(page, rows)
@@ -268,7 +304,7 @@ def plan(pages):
                     counts["carried"] += 1
                     counts["carried_across_pages"] += mark["from"]["page"] != page["page"]
                 else:
-                    counts["none"] += 1
+                    counts[mark["state"]] += 1
                     why[mark["why"]] = why.get(mark["why"], 0) + 1
         out_pages.append({"page": page["page"], "take": page["take"], "image": page["image"],
                           "carry_in": name, "systems": rows})
@@ -286,15 +322,25 @@ def load(job_dir):
     return {(p["page"], p["take"]): p["systems"] for p in data.get("pages", [])}
 
 
-def main(job_dir):
+def run(job_dir):
+    """Write the job's carry files; returns what out/carry.json says (None: no layout of the
+    job has line starts, nothing written)."""
     pages = job_pages(job_dir)
     if not any(p["lines"] for p in pages):
-        print("carry: no layout of the job has line starts (homr --line-starts); nothing carried",
-              file=sys.stderr)
+        return None
     out, files = plan(pages)
     for name, given in sorted(files.items()):
         _dump(os.path.join(job_dir, name), given)
     _dump(os.path.join(job_dir, "out", "carry.json"), out)
+    return out
+
+
+def main(job_dir):
+    out = run(job_dir)
+    if out is None:
+        print("carry: no layout of the job has line starts (homr --line-starts); nothing carried",
+              file=sys.stderr)
+        return 0
     c = out["counts"]
     print(f"carry: {c['lines']} lines, {c['carried']} continue a clef from an earlier system "
           f"({c['carried_across_pages']} across a page break), {c['none']} have none; "

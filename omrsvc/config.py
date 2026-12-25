@@ -51,6 +51,10 @@ class Config:
         # the variant stage (omrpipe/variants.py): on by default; doubtful systems read again
         # from transformed images, then reviewed again with a risk model that knows their
         # signs (variant_risk_model; default the packaged omrpipe/risk_model.variants.json)
+        # clef and key carried across systems and pages (omrpipe/carry.py): homr writes the line
+        # starts into its layouts and reads the pages whose first system continues the page
+        # before a second time. Needs a homr with --line-starts and --carry-in; off by default.
+        self.carry = s.get("carry", "no").strip().lower() in ("yes", "on", "true", "1")
         self.variant_stage = s.get("variant_stage", "yes").strip().lower() in ("yes", "on", "true", "1")
         self.variant_pre = float(s.get("variant_pre", "0.02"))
         # the web service reads again only pages where the first review marks this many
