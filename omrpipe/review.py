@@ -5,7 +5,10 @@ usage: omrpipe review --job DIR      writes DIR/out/review.json and provenance.j
 
 As long as a bar has one reading and no check, it is listed as unverified: the list
 says what is not known, it does not hide it. Risks are null until a checker or a
-second reading gives a number.
+second reading gives a number. Where the readers of the vote had their word (out/reader.json
+of the farm's e11-reader), the bar says that instead: "vote.readers_agree" where the vote
+took the reading (two or more further readers have its notes and no check speaks against
+it), "vote.readers_open" where it did not; why not stands next to it (reader.*).
 
 Everything written here depends only on the inputs, the options and the engine
 versions: no times, no host names, no absolute paths, sorted keys.
@@ -18,14 +21,18 @@ import re
 import time
 import zipfile
 from collections import Counter, defaultdict
+from fractions import Fraction
 
 from . import VERSION, musicxml
 from . import risk as risk_model
-from . import ledger_ink, support
+from . import fix, ledger_ink, support
 from .adapt import hard_print
+from .assemble import CLOSING
+from .layout import Layout
 
 PIECE = re.compile(r"piece-\d+\.(musicxml|ly|pdf)")
-QUIET = ("vote.unverified", "vote.single_reading", "e11.unsure", "vote.two_readers_agree")     # no crop for these alone
+QUIET = ("vote.unverified", "vote.single_reading", "e11.unsure", "vote.two_readers_agree",
+         "vote.readers_agree", "vote.readers_open")     # no crop for these alone
 SIGN_RISK = {1: 0.1, 2: 0.3, 3: 0.6}    # without a risk model: an order by the number of signs
 STAFF_MISSING = 0.9                    # a staff only the map reader's finder sees
 # pages whose bars are not in the score at all (R2): no reading (homr crashed), or not used
@@ -88,6 +95,106 @@ def normalize_pdf(path):
     return True
 
 
+def _heads(notes, known, row):
+    """{"heads": [{"x", "y", "name", "voice"}], "ring": radius}: where the notes of the bar
+    were read on the page (pixels of the page image) and how large a notehead is there, so
+    that the browser can ring them on the crop; {} where the reading has no places. voice:
+    1 for the upper voice of the staff, 2 for the next one (by the reading's voice ids)."""
+    voices = sorted({(n.staff, len(n.voice), n.voice) for n in notes})
+    heads = sorted({(n.pos[0], n.pos[1], known.get(n.midi) or musicxml.pitch_name(n.midi),
+                     1 + [v for v in voices if v[0] == n.staff].index((n.staff, len(n.voice), n.voice)))
+                    for n in notes if n.pos})
+    if not heads:
+        return {}
+    return {"heads": [{"x": x, "y": y, "name": name, "voice": voice} for x, y, name, voice in heads],
+            "ring": row.get("space") or 12}
+
+
+CLEF_NOTE = {"G": 32, "F": 24, "C": 28}     # the note a clef names (G4, F3, C4) as 7 * octave + step, C = 0
+SEMITONE = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
+
+
+def _bottom_line(clef):
+    """The note on the bottom line of a staff with this clef ('G2', 'F4', 'G2-8' as
+    musicxml._clef writes them), as 7 * octave + step; None for a clef that has no lines."""
+    m = re.fullmatch(r"([GFC])([1-5])([+-]\d+)?", clef or "")
+    if not m:
+        return None
+    return CLEF_NOTE[m[1]] - 2 * (int(m[2]) - 1) + (7 * int(m[3]) // 8 if m[3] else 0)
+
+
+def _staff_at(lay, system, staff, x):
+    """(y of the top line, y of the bottom line) of a staff at x, from the lines the reader
+    found (they bend on a photo); None where the layout has no such staff."""
+    try:
+        lines = lay.systems[system]["staffs"][staff]["lines"]
+    except (AttributeError, IndexError, KeyError, TypeError):
+        return None
+    ys = []
+    for line in lines:
+        pts = sorted((px, py) for px, py in line)
+        if not pts:
+            return None
+        if x <= pts[0][0] or len(pts) == 1:
+            ys.append(pts[0][1])
+            continue
+        if x >= pts[-1][0]:
+            ys.append(pts[-1][1])
+            continue
+        k = next(i for i in range(1, len(pts)) if pts[i][0] >= x)
+        (xa, ya), (xb, yb) = pts[k - 1], pts[k]
+        ys.append(ya + (yb - ya) * (x - xa) / (xb - xa) if xb > xa else ya)
+    return (min(ys), max(ys)) if len(ys) >= 2 else None
+
+
+def _offer_heads(text, notes, clef, lines_at):
+    """[{"x", "y", "name"}]: where the notes of a suggested line would stand on the page,
+    for the notes the reading does not have at that time (pixels of the page image), so that
+    the browser can ring them on the crop next to the notes that were read. x is that of the
+    reading's notes at the same time (or lies between its neighbours), y follows from the
+    clef and the staff's lines there: a place worked out, not one that was seen. [] where it
+    cannot be said (no places in the reading, an unknown clef, no layout)."""
+    bottom = _bottom_line(clef)
+    xs = {}
+    for n in notes:
+        if n.pos and not n.grace:
+            xs.setdefault(n.onset, []).append(n.pos[0])
+    if bottom is None or not xs:
+        return []
+    known = sorted((t, sum(v) / len(v)) for t, v in xs.items())
+    have = {(n.onset, n.midi) for n in notes}
+
+    def x_at(t):
+        before = [k for k in known if k[0] <= t]
+        after = [k for k in known if k[0] > t]
+        if not after or before and before[-1][0] == t:
+            return before[-1][1]
+        if not before:
+            return after[0][1]
+        (t0, x0), (t1, x1) = before[-1], after[0]
+        return x0 + float((t - t0) / (t1 - t0)) * (x1 - x0)
+    try:
+        voices = fix.parse(text)
+    except ValueError:
+        return []
+    out = set()
+    for voice in voices:
+        t = Fraction(0)
+        for pitches, dur, _tied in voice:
+            for step, alter, octave in pitches if isinstance(pitches, list) else []:
+                if (t, 12 * (octave + 1) + SEMITONE[step] + alter) in have:
+                    continue
+                x = x_at(t)
+                lines = lines_at(x)
+                if not lines:
+                    return []
+                top, low = lines
+                y = low - (7 * octave + "CDEFGAB".index(step) - bottom) * (low - top) / 8
+                out.add((round(x), round(y), step + "#" * alter + "b" * -alter + str(octave)))
+            t += dur
+    return [{"x": x, "y": y, "name": name} for x, y, name in sorted(out)]
+
+
 def _crops(job_dir, job, items, margin=24):
     """Cut the place of every item that has more to say than "unverified" out of its
     page image: out/review/<id>.png. Returns the number written (0 without Pillow)."""
@@ -118,6 +225,7 @@ def _crops(job_dir, job, items, margin=24):
         crop.info.clear()
         crop.save(os.path.join(out, item["id"] + ".png"), format="PNG", compress_level=6)
         item["crop"] = f"review/{item['id']}.png"
+        item["crop_box"] = list(box)              # in pixels of the page: where "heads" lie in the crop
         n += 1
     for im in opened.values():
         im.close()
@@ -140,11 +248,15 @@ def review(job_dir):
     # a candidate model named by the job (the service's variant stage, variant_risk_model)
     model = risk_model.load(job.get("risk_model")) if job.get("risk_model") else risk_model.load()
     source = job.get("risk_source")
-    fill = risk_model.bar_fill(score) if model else {}
+    # the pieces of the score (assemble's): each has a first bar that may be an upbeat
+    starts = sorted({r["bar"] - r.get("piece_bar", r["bar"]) for r in bars["bars"]})
+    piece_first, piece_last = risk_model.edges(score, starts)
+    upbeat = risk_model.pickups(score, starts)  # {(part, bar)}: short by design, 0-based
+    fill = risk_model.bar_fill(score, starts) if model else {}
     voted = support.load(out)                   # (part, bar) -> the word of every reader of the vote
     # the shape signs (R6b; a model without weights for them scores as before)
-    marks = risk_model.notations(os.path.join(out, "score.musicxml")) if model or voted else {}
-    shape = risk_model.shape_signs(score, marks) if model else {}
+    marks = risk_model.notations(os.path.join(out, "score.musicxml"))
+    shape = risk_model.shape_signs(score, marks, starts) if model else {}
     sounding = defaultdict(list)                # every note that sounds in the bar, tied ones too
     for n in score.notes:
         if n.midi is not None and not n.grace:
@@ -154,6 +266,10 @@ def review(job_dir):
     for (part, bar), entries in ({} if support.onsets(out) else voted).items():
         voted[(part, bar)] = [support.correct(e, [(n.onset, n.midi, n.dur) for n in sounding[(part - 1, bar - 1)]
                                                   if n.staff == e["staff"]]) for e in entries]
+    # an upbeat does not fill the metre and need not: the vote's veto for that is lifted
+    for part, bar in sorted(upbeat):
+        if (part + 1, bar + 1) in voted:
+            voted[(part + 1, bar + 1)] = [support.upbeat(e) for e in voted[(part + 1, bar + 1)]]
     items = []
     for flag in job.get("problems", []) + bars["flags"]:
         kind = "bar" if "bar" in flag else "page" if "part" not in flag else "part"
@@ -163,30 +279,43 @@ def review(job_dir):
         risk = flag.get("risk")
         if risk is None and flag["code"] in PAGE_LOST:
             risk = STAFF_MISSING                 # R2: a page whose bars are not in the score
+        # what is said of one bar of one part is shown with the bar's picture
+        row = next((r for r in bars["bars"] if (r["part"], r["bar"]) == (flag.get("part"), flag.get("bar"))), None)
         items.append({"kind": kind, "page": page, "risk": risk,
+                      **({"take": row["take"], "bbox": row["bbox"]} if row and row.get("bbox") else {}),
                       **({"bar": flag["bar"]} if "bar" in flag else {}),
                       **({"part": f"P{flag['part']}", "part_name": names[flag["part"] - 1]}
                          if "part" in flag and 0 < flag["part"] <= len(names) else
                          {"part": f"P{flag['part']}"} if "part" in flag else {}),
                       "reasons": [{k: v for k, v in flag.items() if k in ("code", "detail", "count")}]})
-    last = max(score.bars, default=0)
+    # barlines other than plain ones. A repeat sign or a double barline the reader was sure
+    # of is what such a page has and is not listed (until 25 Dec 2026 each was, as "unusual":
+    # five of five on a songbook page, all of them printed there). Listed: a closing barline
+    # inside a piece, and any the reader gave less than BARLINE_SURE.
     seen = {}
     for a in score.attrs:
         # every part carries the barline; the least sure reading of it counts
-        if a.kind == "barline" and a.bar + 1 < last:
-            known = seen.setdefault((a.bar, a.value), [])
+        if a.kind == "barline" and (a.left or a.bar not in piece_last):
+            known = seen.setdefault((a.bar, a.value, a.left), [])
             if a.sure is not None:
                 known.append(a.sure)
-    for (bar, value), sure in sorted(seen.items()):
+    for (bar, value, left), sure in sorted(seen.items()):
         row = next((r for r in bars["bars"] if r["bar"] == bar + 1), {})
-        reasons = [{"code": "attr.barline_unusual",
-                    "detail": f"{value} barline before the end of the piece"}]
+        what = {"repeat-forward": "repeat sign (start)", "repeat-backward": "repeat sign (end)",
+                "light-light": "double barline"}.get(value, f"{value} barline")
+        where = "at the start of the bar" if left else "at the end of the bar"
+        reasons = []
+        if value in CLOSING and not left:
+            reasons.append({"code": "attr.barline_unusual",
+                            "detail": f"{value} barline before the end of the piece"})
         if sure and min(sure) < BARLINE_SURE:
             reasons.append({"code": "attr.barline_unsure",
-                            "detail": f"the reader gave this barline {min(sure):.2f} of 1; "
+                            "detail": f"{what} {where}: the reader gave it {min(sure):.2f} of 1; "
                                       "a plain barline is about as likely"})
-        items.append({"kind": "bar", "bar": bar + 1, "page": row.get("page"),
-                      "risk": 0.3 if len(reasons) > 1 else None, "reasons": reasons})
+        if reasons:
+            items.append({"kind": "bar", "bar": bar + 1, "page": row.get("page"),
+                          "risk": 0.3 if reasons[-1]["code"] == "attr.barline_unsure" else None,
+                          "reasons": reasons})
     # a clef whose 8 below it was seen on some lines of the part only, or not quite
     doubted = {}
     for a in score.attrs:
@@ -239,6 +368,9 @@ def review(job_dir):
         if m:
             by_bar[(int(m[1]), int(m[2]))].append(value)
     reader = risk_model.load_reader(out)        # (part, bar) -> the map reader's word
+    for part, bar in sorted(upbeat):            # of an upbeat "does not fill the metre" says nothing
+        if (part + 1, bar + 1) in reader:
+            reader[(part + 1, bar + 1)] = risk_model.upbeat_word(reader[(part + 1, bar + 1)])
     variants = risk_model.load_variants(out)    # (part, bar) -> the variant stage's words
     ink = ledger_ink.load_ink(out)              # (part, bar) -> the pixel ledger's signs (E11d)
     # the staffs the map reader's finder saw on a page and homr did not read, and the
@@ -277,7 +409,10 @@ def review(job_dir):
                 feats = risk_model.features(sounding[key], verdicts, fill.get(key, False), row)
                 scored.append((risk_model.logit(feats, model), mine))
         estimate = risk_model.reader_base(scored)
-    looked = flagged = confirmed = fixed = 0
+    looked = flagged = confirmed = fixed = by_readers = 0
+    layouts = {}                                # (page, take) -> the page's Layout, read when asked for
+    layout_files = {(p["page"], t["take"]): t.get("layout") for p in job["pages"] for t in p.get("takes", [])}
+    read_pages = {r["page"] for r in bars["bars"] if (r["part"], r["bar"]) in voted}   # pages the vote's readers read
     several = len({r.get("piece", 1) for r in bars["bars"]}) > 1
     for row in bars["bars"]:
         if not row.get("shown", True):
@@ -339,9 +474,13 @@ def review(job_dir):
             reasons.append({"code": "vote.engines_disagree",
                             "detail": "the second reader has: " + (second["reading"] or "nothing")})
         votes = voted.get((row["part"], row["bar"]))
+        # the pitches as the reading spells them in this bar: G sharp in A major, not A flat
+        known = {n["midi"]: f"{n['step']}{'#' * n['alter']}{'b' * -n['alter']}{n['midi'] // 12 - 1}"
+                 for n in marks.get((row["part"] - 1, row["bar"] - 1), []) if n["midi"] is not None}
         if votes:
             reasons += support.reasons(
-                votes, [(n.onset, n.midi, n.dur) for n in sounding[(row["part"] - 1, row["bar"] - 1)]])
+                votes, [(n.onset, n.midi, n.dur) for n in sounding[(row["part"] - 1, row["bar"] - 1)]],
+                known)
         elif row.get("reader") and not row["reader"]["agrees"]:
             reasons.append({"code": "reader.differs",
                             "detail": "the map reader has: " + row["reader"]["reading"]
@@ -397,6 +536,28 @@ def review(job_dir):
                 reasons.append({"code": "e11.unsure",
                                 "detail": "the detector itself was unsure: " + ", ".join(
                                     f"{k} x{n}" for k, n in sorted(unsure.items()))})
+        elif not votes and row["page"] in read_pages and row["notes"]:
+            # the readers of the vote read this page and none of them has a bar here
+            reasons.append({"code": "reader.no_bar",
+                            "detail": "the further readers read fewer bars on this line of the page than "
+                                      "the reading has, and none of their bars was laid on this one"})
+            reasons.append({"code": "vote.readers_open",
+                            "detail": f"0 of {len(support.READERS)} further readers have the same notes; "
+                                      "that did not confirm the bar"})
+        elif votes:
+            # the readers of the vote had their word: say what it came to
+            k = support.counts(votes)
+            if all(e.get("agrees") for e in votes):
+                by_readers += 1
+                reasons.append({"code": "vote.readers_agree",
+                                "detail": f"{k['agree']} of {len(support.READERS)} further readers have "
+                                          "the same notes"
+                                          + (" (an upbeat: it need not fill the metre)"
+                                             if any(e.get("upbeat") for e in votes) else "")})
+            else:
+                reasons.append({"code": "vote.readers_open",
+                                "detail": f"{k['agree']} of {len(support.READERS)} further readers have "
+                                          "the same notes; that did not confirm the bar"})
         else:
             reasons.append({"code": "vote.unverified",
                             "detail": "one reading, no second reader"
@@ -411,9 +572,20 @@ def review(job_dir):
             metre = risk_model._metre(risk_model._at(score.attrs, "time", *key))
             offer = support.suggestion(
                 votes, [(n.onset, n.midi, n.dur) for n in sounding[key]],
-                {n["midi"]: f"{n['step']}{'#' * n['alter']}{'b' * -n['alter']}{n['midi'] // 12 - 1}"
-                 for n in marks.get(key, []) if n["midi"] is not None},
-                job.get("layout") == "choir", metre)
+                known, job.get("layout") == "choir", metre)
+            if offer:
+                # where its notes would stand on the page (the crop is cut wide enough for them)
+                at = (row.get("page"), row.get("take"))
+                if at not in layouts:
+                    path = os.path.join(job_dir, layout_files.get(at) or "")
+                    layouts[at] = Layout(path) if os.path.isfile(path) else None
+                lay = layouts[at]
+                there = _offer_heads(
+                    offer["fix"], [n for n in sounding[(row["part"] - 1, row["bar"] - 1)] if n.staff == 1],
+                    risk_model._at(score.attrs, "clef", row["part"] - 1, row["bar"] - 1),
+                    lambda x: _staff_at(lay, row.get("system"), row.get("staff"), x))
+                if there:
+                    offer["heads"] = there
         items.append({"kind": "bar", "part": f"P{row['part']}",
                       "part_name": names[row["part"] - 1], "bar": row["bar"],
                       "page": row["page"], "take": row["take"], "bbox": row["bbox"],
@@ -421,7 +593,9 @@ def review(job_dir):
                       "risk": risk, "reasons": reasons,
                       **({"readers": support.counts(votes)} if votes else {}),
                       **({"suggestion": offer} if offer else {}),
-                      "winner": " ".join(musicxml.fmt(n.onset, n.midi, n.dur) for n in notes)})
+                      **_heads(sounding[(row["part"] - 1, row["bar"] - 1)], known, row),
+                      "winner": " ".join(musicxml.fmt(n.onset, n.midi, n.dur, known.get(n.midi))
+                                         for n in notes)})
     lyric_lines = bars.get("lyrics", [])
     for line in lyric_lines:
         reasons = []
@@ -472,7 +646,8 @@ def review(job_dir):
     items.sort(key=lambda i: (-(i["risk"] or 0), i["id"]))
     crops = _crops(job_dir, job, items)
     nbars = max((r["bar"] for r in bars["bars"]), default=0)
-    unverified = sum(1 for i in items if any(r["code"] == "vote.unverified" for r in i["reasons"]))
+    unverified = sum(1 for i in items if any(r["code"] in ("vote.unverified", "vote.readers_open")
+                                             for r in i["reasons"]))
     # hard print: the share of the bars with notes that are marked (omrpipe/adapt.py
     # HARD_PRINT, 0.30: Ricordi's engraved vocal score 11-12 %, Taize phone photos 24 %, the
     # Requiem's 1-bit scan 68 %): above it the review says so, with a 95 % interval
@@ -499,7 +674,7 @@ def review(job_dir):
                             "not probabilities"}),
         "checked_by_detector": looked, "flagged_by_detector": flagged,
         "confirmed_by_second_reader": confirmed, "fixed_by_hand": fixed,
-        **({"readers_agree": support.tally(voted),
+        **({"confirmed_by_readers": by_readers, "readers_agree": support.tally(voted),
             "suggestions": sum(1 for i in items if "suggestion" in i)} if voted else {}),
         "crops": crops,
         "passed_through_unchecked": bars["passed_through"],
@@ -516,6 +691,7 @@ def review(job_dir):
                         f"{flagged}; " if check else "")
                      + (f"a second reader has the same notes in {confirmed} part-bars; " if confirmed
                         else "")
+                     + (f"the further readers confirm {by_readers} part-bars; " if voted else "")
                      + (f"{fixed} part-bar(s) were written out by hand; " if fixed else "")
                      + f"{unverified} part-bars are unverified; "
                      f"{sum(1 for i in items if (i['risk'] or 0) >= MARK_RISK and i['kind'] == 'bar')} "

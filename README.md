@@ -285,6 +285,36 @@ What each milestone of [DESIGN.md](DESIGN.md) came to. Numbers are from the benc
   reading; verdicts are stored; a score view in the browser with the listed bars
   marked; PDFs to look at or to save; a package, a system service and a container
   (section "Installing"). The risk numbers are fitted (below).
+- **A songbook page with two songs (25 Dec 2026).** From job 3 of the running service, a
+  phone photo of two four-part songs with upbeats, repeat signs and breath marks; checked
+  against the settled truth of both songs (38 staff-bars): 36 right as read, 38 with the
+  changes below.
+  - The list says what the vote of the four further readers came to instead of "one
+    reader only": `vote.readers_agree` (30 of the 38 bars here) or `vote.readers_open`,
+    and why a reader has no word (its bars could not be laid on the reading's, it was
+    unsure of its own reading, it could not tell the voices apart); `reader.no_bar` where
+    the readers found fewer bars on the line than the reading.
+  - A piece also ends with a repeat sign at the end of a line when the next line has a
+    new key or time. The first and the last bar of every piece may be short (upbeat and
+    its rest): neither the risk model nor the vote's fill check holds that against them.
+  - A repeat starts at the left barline of its bar (homr `ours` f859183: it stood one bar
+    late). `voices.ly` writes the sign before the bar, one sign where a repeat ends and
+    the next starts, and key and `\partial` where a piece starts inside the file. Repeat
+    signs and double barlines the reader was sure of are no longer listed.
+  - homr puts a note whose own notehead lies in the other staff of the system on that
+    staff (`ours` ead260f, sign `homr.staff_moved`): the tenor note under a breath mark
+    that came out on the upper staff. Taizé photos 1,237 -> 1,241 of 1,356 staff-bars,
+    bench unchanged.
+  - Notes are named by the key in the list (G#4 in A major, not Ab4), and a line written
+    by hand that has a natural where the key has a sharp or flat is listed
+    (`fix.natural_in_key`): a line names every pitch in full.
+  - The picture of a bar has a ring on every note that was read, with its name, in the
+    colour of its voice, and one where each note of a suggestion would stand (worked out
+    from the clef and the staff lines). Four voice names for two staffs name them in
+    pairs ("T / B").
+  - Open: two of the five breath marks were read as fermatas; the brackets of first and
+    second endings are not read; map reader v4 reads notes into repeat signs, so its word
+    is withdrawn on such a line; words of the second song were laid under bars of the first.
 
 The risk of a bar is a probability from one model for all sources (`omrpipe/risk.py`,
 `omrpipe/risk_model.json`). The signs of doubt (the reader's own probabilities, what the

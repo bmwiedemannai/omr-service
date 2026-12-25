@@ -40,6 +40,7 @@ class Attr(NamedTuple):
     value: str              # "G2", "F4", "G2-8"; fifths "-2"; "3/4"; "light-heavy"
     sure: float | None = None   # the reader's probability for it, where it wrote one
     check: dict | None = None   # a clef's `check:` comment: {"octave": "-1", "seen": "1/2", "near": "0"}
+    left: bool = False          # a barline at the start of its bar (a repeat that opens there)
 
 
 def _sure(el):
@@ -147,7 +148,8 @@ def read(path):
                     if rep is not None:
                         style = f"repeat-{rep.get('direction')}"
                     if style and style != "regular":
-                        attrs.append(Attr(pi, bi, "barline", 0, style, _sure(el)))
+                        attrs.append(Attr(pi, bi, "barline", 0, style, _sure(el), None,
+                                          el.get("location") == "left"))
                 elif el.tag == "backup":
                     t -= Fraction(int(el.findtext("duration")), div)
                 elif el.tag == "forward":
@@ -227,6 +229,22 @@ def pitch_name(midi):
     return f"{NAMES[midi % 12]}{midi // 12 - 1}"
 
 
-def fmt(onset, midi, dur):
-    """'1.5:Bb4/0.5' = at 1.5 quarters into the bar, B flat 4, half a quarter long."""
-    return f"{float(onset):g}:{'r' if midi is None else pitch_name(midi)}/{float(dur):g}"
+FIFTHS = ("F", "C", "G", "D", "A", "E", "B")          # step of a place on the line of fifths, from F = -1
+
+
+def spell(midi, fifths=0, known=()):
+    """The name of a pitch, 'F#4': as the reading spells it in this bar (known: {midi: name}),
+    else by the key: from three fifths below the tonic (E flat in C) to eight above (G sharp).
+    In A major the black key above G is G#4, not the Ab4 of pitch_name."""
+    if midi in known:
+        return known[midi]
+    pos = next(p for p in range(fifths - 3, fifths + 9) if (7 * p - midi) % 12 == 0)
+    step, alter = FIFTHS[(pos + 1) % 7], (pos + 1) // 7
+    octave = (midi - alter - STEP[step]) // 12 - 1
+    return step + ("#" * alter if alter > 0 else "b" * -alter) + str(octave)
+
+
+def fmt(onset, midi, dur, name=None):
+    """'1.5:Bb4/0.5' = at 1.5 quarters into the bar, B flat 4, half a quarter long.
+    name: the pitch as the caller spells it (spell()), else pitch_name's."""
+    return f"{float(onset):g}:{'r' if midi is None else name or pitch_name(midi)}/{float(dur):g}"

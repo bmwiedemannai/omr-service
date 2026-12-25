@@ -30,7 +30,6 @@ NAMES = {"m9": "map reader", "v4": "map reader v4", "head": "head reader", "grap
 SUGGEST_MIN = 3
 SUGGEST_WITH = "graph"
 STEPS = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
-FIFTHS = ("F", "C", "G", "D", "A", "E", "B")          # step of a place on the line of fifths, from F = -1
 
 
 def events(reading):
@@ -100,6 +99,44 @@ def correct(entry, notes):
     return out
 
 
+def upbeat(entry):
+    """The entry of a bar that is an upbeat (risk.pickups): the vote left it open only because
+    it does not fill the metre ("fill_bad": the readers have the notes of the reading). An
+    upbeat need not, so the readers' agreement stands."""
+    if entry.get("why") != "fill_bad":
+        return entry
+    out = dict(entry, agrees=True, upbeat=True)
+    del out["why"]
+    return out
+
+
+# why a reader has no word on a bar (its "open" in out/reader.json)
+SILENT = {"unplaced": "its bars of this staff could not be laid on the bars of the reading",
+          "low_conf": "it was not sure of its own reading",
+          "voices_col": "it could not tell the two voices apart",
+          "voices_dir": "it could not tell the two voices apart",
+          "voices_fill": "it could not tell the two voices apart"}
+
+
+def silent(entry):
+    """{reader: why it has no word on the bar}, for the readers opinions() counts as silent."""
+    out = {}
+    for name in READERS:
+        op = entry["readers"].get(name)
+        if not op or op.get("reading") is None:
+            out[name] = "it found no bar here"
+        elif op.get("open"):
+            out[name] = SILENT.get(str(op["open"]), str(op["open"]))
+        elif op.get("homr") is None:
+            out[name] = "its bar was not compared"
+    return out
+
+
+def _silent_text(entry, none):
+    why = silent(entry)
+    return "no word from " + "; ".join(f"{NAMES[n]} ({why[n]})" if n in why else NAMES[n] for n in none)
+
+
 def opinions(entry):
     """(readers with the notes of the reading, {other notes: readers}, readers without a word)."""
     back, other, none = [], {}, []
@@ -155,15 +192,7 @@ def shift(evs, homr):
     return min(steps, key=lambda s: (abs(s), s)) if steps else None
 
 
-def spell(midi, fifths, known=()):
-    """The name of a pitch, 'F#4': as the reading spells it in this bar (known: {midi: name}),
-    else by the key: from three fifths below the tonic (E flat in C) to eight above (G sharp)."""
-    if midi in known:
-        return known[midi]
-    pos = next(p for p in range(fifths - 3, fifths + 9) if (7 * p - midi) % 12 == 0)
-    step, alter = FIFTHS[(pos + 1) % 7], (pos + 1) // 7
-    octave = (midi - alter - STEPS[step]) // 12 - 1
-    return step + ("#" * alter if alter > 0 else "b" * -alter) + str(octave)
+spell = musicxml.spell      # the name of a pitch by the key, 'G#4' in A major
 
 
 def _length(q):
@@ -236,8 +265,7 @@ def suggestion(entries, notes, names, two_voices=False, length=None):
     reading, who = found
     graph = entry["readers"][SUGGEST_WITH]            # its ties are the print's, M's and v4's are not
     evs = events(graph.get("reading_t") or reading)
-    ctx = str(graph.get("ctx") or "")
-    fifths = int(ctx.rsplit("/", 1)[1]) if re.fullmatch(r".*/-?\d+", ctx) else 0
+    fifths = _fifths(graph)
     text, guess = line(evs, fifths, names, two_voices, length)
     return {"fix": text, "read": reading, "readers": [NAMES[r] for r in who], "voices_guessed": guess}
 
@@ -247,26 +275,35 @@ def _list(names):
     return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
 
 
-def show(reading):
-    """A reader's notes as "winner" in review.json has them, '0:F4/1.5', names from the same table."""
-    return " ".join(musicxml.fmt(on, m, d) for on, m, d, _t in events(reading)) or "rests"
+def _fifths(entry):
+    """The key the readers read the staff in (the entry's "ctx": 'treble/3'), 0 if unknown."""
+    ctx = str(entry.get("ctx") or "")
+    return int(ctx.rsplit("/", 1)[1]) if re.fullmatch(r".*/-?\d+", ctx) else 0
 
 
-def reasons(entries, notes=None):
+def show(reading, fifths=0, known=()):
+    """A reader's notes as "winner" in review.json has them, '0:F4/1.5': pitches named as the
+    reading names them in this bar (known: {midi: name}), else by the key."""
+    return " ".join(musicxml.fmt(on, m, d, musicxml.spell(m, fifths, known))
+                    for on, m, d, _t in events(reading)) or "rests"
+
+
+def reasons(entries, notes=None, known=()):
     """[{"code", "detail"}] of a bar: who has other notes, and the check that left it open.
-    notes: the sounding notes of the reading [(onset, midi, dur)], to tell a shifted bar."""
+    notes: the sounding notes of the reading [(onset, midi, dur)], to tell a shifted bar;
+    known: {midi: name} as the reading spells its pitches in this bar."""
     out = []
     for entry in entries:
         back, other, none = opinions(entry)
         asked = len(back) + sum(len(w) for w in other.values())
         if other and not entry.get("agrees") or other and not back:
             said = "; ".join(
-                f"{_list(who)}: {show(text)}"
+                f"{_list(who)}: {show(text, _fifths(entry), known)}"
                 for text, who in sorted(other.items(), key=lambda x: (-len(x[1]), x[0])))
             out.append({"code": "reader.differs" if back else "reader.none_agrees",
                         "detail": (f"{len(back)} of {asked} readers have the notes of the reading; " if back
                                    else f"none of {asked} readers has the notes of the reading; ") + said
-                        + (f"; no word from {_list(none)}" if none else "")})
+                        + ("; " + _silent_text(entry, none) if none else "")})
             most, who = min(other.items(), key=lambda x: (-len(x[1]), x[0]))
             moved = shift(events(most), notes) if notes and len(entries) == 1 and len(who) > 1 else None
             if moved:
@@ -290,7 +327,7 @@ def reasons(entries, notes=None):
                                                          "bar does not fill the metre"})
         elif not other:
             out.append({"code": "reader.too_few", "detail": f"only {len(back)} of {len(READERS)} readers "
-                        "could confirm this bar" + (f"; no word from {_list(none)}" if none else "")})
+                        "could confirm this bar" + ("; " + _silent_text(entry, none) if none else "")})
     return out
 
 

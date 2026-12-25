@@ -7,7 +7,9 @@ from fractions import Fraction as F
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from omrpipe import fix, review, support  # noqa: E402
+from types import SimpleNamespace  # noqa: E402
+
+from omrpipe import fix, musicxml, review, support  # noqa: E402
 from test_assemble import BAR1, BAR2, Assemble, page  # noqa: E402
 
 HOMR, OTHER = "0:69/1 1:71/1", "0:69/1 1:72/1"
@@ -146,6 +148,88 @@ class Reasons(unittest.TestCase):
         self.assertIn("map reader, head reader and graph reader: 0:A4/1 1:C5/1", detail)
 
 
+class NoWord(unittest.TestCase):
+    def test_a_reader_without_a_word_is_named_with_its_reason(self):
+        e = entry(v4=HOMR)
+        e["readers"]["head"]["open"] = "unplaced"
+        e["readers"]["graph"]["open"] = "low_conf"
+        self.assertEqual(support.silent(e), {
+            "head": "its bars of this staff could not be laid on the bars of the reading",
+            "graph": "it was not sure of its own reading"})
+        reason = support.reasons([e])[0]
+        self.assertEqual(reason["code"], "reader.differs")
+        self.assertTrue(reason["detail"].endswith(
+            "no word from head reader (its bars of this staff could not be laid on the bars of the "
+            "reading); graph reader (it was not sure of its own reading)"), reason["detail"])
+
+    def test_a_reader_that_has_no_bar_or_could_not_tell_the_voices(self):
+        e = entry(v4=None, opened=("head",))
+        self.assertEqual(support.silent(e), {"v4": "it found no bar here",
+                                             "head": "it could not tell the two voices apart"})
+
+
+class Names(unittest.TestCase):
+    def test_the_readers_notes_are_named_by_the_key_they_read(self):
+        self.assertEqual(support.show("0:68/1 1:66/1", 3), "0:G#4/1 1:F#4/1")
+        self.assertEqual(support.show("0:68/1", -4), "0:Ab4/1")
+        self.assertEqual(support.show("0:68/1", 3, {68: "Ab4"}), "0:Ab4/1")      # as the reading spells it
+        e = dict(entry("0:68/1", "0:68/1", "0:68/1", "0:68/1"), ctx="treble/3")
+        self.assertIn("0:G#4/1", support.reasons([e])[0]["detail"])
+
+
+class Upbeat(unittest.TestCase):
+    def test_an_upbeat_that_does_not_fill_the_metre_is_not_held_against_the_readers(self):
+        same = dict(m9=HOMR, v4=HOMR, head=HOMR, graph=HOMR)
+        e = support.upbeat(entry(**same, why="fill_bad"))
+        self.assertEqual((e["agrees"], e["upbeat"], "why" in e), (True, True, False))
+        self.assertEqual(support.reasons([e]), [])
+        ledger = entry(**same, why="ledger")
+        self.assertIs(support.upbeat(ledger), ledger)
+
+
+class Rings(unittest.TestCase):
+    """Where the notes of a suggestion would stand on the page."""
+    NOTES = [musicxml.Note(0, 1, "1", 0, F(0), 69, F(1), pos=(100, 62)),
+             musicxml.Note(0, 1, "1", 0, F(1), 71, F(1), pos=(200, 57))]
+    LINES = staticmethod(lambda x: (40.0, 80.0))          # the top and the bottom line: E4 lies at 80
+
+    def test_the_bottom_line_of_a_clef(self):
+        # as 7 * octave + step: E4, G2, E3 (the 8 below the clef), F3, D3, C4
+        got = {clef: review._bottom_line(clef) for clef in ("G2", "F4", "G2-8", "C3", "C4", "C1")}
+        self.assertEqual(got, {"G2": 30, "F4": 18, "G2-8": 23, "C3": 24, "C4": 22, "C1": 28})
+        self.assertIsNone(review._bottom_line("percussion"))
+        self.assertIsNone(review._bottom_line(None))
+
+    def test_a_note_the_reading_does_not_have_stands_at_its_time_on_its_line(self):
+        # A4 on the first beat is the reading's own note; C5 instead of B4 on the second
+        self.assertEqual(review._offer_heads("A4/1 C5/1", self.NOTES, "G2", self.LINES),
+                         [{"x": 200, "y": 55, "name": "C5"}])
+        # between two notes of the reading; a rest and a gap take their time
+        self.assertEqual(review._offer_heads("r/1/2 G#4/1/2 B4/1 | s/1 E4/1", self.NOTES, "G2", self.LINES),
+                         [{"x": 150, "y": 70, "name": "G#4"}, {"x": 200, "y": 80, "name": "E4"}])
+        # in the bass clef the same staff lines carry other notes
+        self.assertEqual(review._offer_heads("G2/1", self.NOTES, "F4", self.LINES),
+                         [{"x": 100, "y": 80, "name": "G2"}])
+
+    def test_nothing_is_said_where_the_place_is_not_known(self):
+        self.assertEqual(review._offer_heads("C5/1", self.NOTES, "percussion", self.LINES), [])
+        self.assertEqual(review._offer_heads("C5/1", self.NOTES, "G2", lambda x: None), [])
+        bare = [n._replace(pos=None) for n in self.NOTES]
+        self.assertEqual(review._offer_heads("C5/1", bare, "G2", self.LINES), [])
+        self.assertEqual(review._offer_heads("C5", self.NOTES, "G2", self.LINES), [])     # no line of notes
+
+    def test_the_lines_of_a_staff_at_a_place(self):
+        # five lines that rise by 10 over 100 pixels
+        lines = [[[0, 10 * k], [100, 10 * k + 10]] for k in range(5)]
+        lay = SimpleNamespace(systems=[{"staffs": [{"lines": lines}]}])
+        self.assertEqual(review._staff_at(lay, 0, 0, 50), (5.0, 45.0))
+        self.assertEqual(review._staff_at(lay, 0, 0, -20), (0, 40))            # left of the lines: their start
+        self.assertEqual(review._staff_at(lay, 0, 0, 500), (10, 50))
+        self.assertIsNone(review._staff_at(lay, 0, 3, 50))
+        self.assertIsNone(review._staff_at(None, 0, 0, 50))
+        self.assertIsNone(review._staff_at(lay, None, None, 50))
+
+
 class Review(Assemble):
     def reviewed(self, bars, onsets=False, **options):
         self.job([page([BAR1, BAR2])], **options)
@@ -189,6 +273,45 @@ class Review(Assemble):
         self.assertTrue(support.onsets(out))
         os.remove(os.path.join(out, "reader.json"))
         self.assertFalse(support.onsets(out))
+
+    def test_the_list_says_what_the_vote_came_to(self):
+        # bar 1: the upper staff is confirmed, the lower one is not; nobody has a bar 2
+        upper, lower = "0:65/1 0:69/1 1:67/1 1:71/1", "0:53/2 0:60/1 1:62/1"
+        yes = entry(upper, upper, upper, upper, agrees=True)
+        for op in yes["readers"].values():
+            op["homr"] = True
+        no = entry(lower, "0:53/2 0:60/2", "0:53/2 0:60/2", "0:53/2 0:60/2", why="need_2_of:x")
+        no["readers"]["m9"]["homr"] = True
+        data = self.reviewed({"P1/s1/b1": yes, "P2/s1/b1": no}, onsets=True)
+        codes = lambda part, bar: [r["code"] for r in self.bar(data, part, bar)["reasons"]]
+        self.assertEqual(codes("P1", 1), ["vote.readers_agree"])
+        self.assertEqual(self.bar(data)["reasons"][0]["detail"], "4 of 4 further readers have the same notes")
+        self.assertEqual(codes("P2", 1), ["reader.differs", "vote.readers_open"])
+        self.assertEqual(self.bar(data, "P2")["reasons"][1]["detail"],
+                         "1 of 4 further readers have the same notes; that did not confirm the bar")
+        # the readers read this page and have no bar where the reading has its second one
+        self.assertEqual(codes("P1", 2), ["reader.no_bar", "vote.readers_open", "asm.shared_notehead"])
+        self.assertNotIn("vote.unverified", [c for i in data["items"] for c in [r["code"] for r in i["reasons"]]])
+        self.assertEqual((data["summary"]["confirmed_by_readers"], data["summary"]["unverified"]), (1, 3))
+        self.assertIn("the further readers confirm 1 part-bars", data["summary"]["sentence"])
+
+    def test_without_the_vote_a_bar_is_unverified_as_before(self):
+        self.job([page([BAR1, BAR2])])
+        review.review(self.tmp.name)
+        with open(os.path.join(self.tmp.name, "out", "review.json"), encoding="utf-8") as f:
+            data = json.load(f)
+        self.assertEqual({r["code"] for i in data["items"] if i["kind"] == "bar" for r in i["reasons"]
+                          if r["code"].startswith(("vote.", "reader."))}, {"vote.unverified"})
+        self.assertNotIn("confirmed_by_readers", data["summary"])
+
+    def test_the_notes_that_were_read_have_their_places_for_the_rings(self):
+        data = self.reviewed({})
+        item = self.bar(data)
+        # bar 1, upper staff: the reader gave a place for the first note of either voice
+        self.assertEqual(item["heads"], [{"x": 10, "y": 10, "name": "A4", "voice": 1},
+                                         {"x": 10, "y": 30, "name": "F4", "voice": 2}])
+        self.assertEqual(item["ring"], 12)                    # no layout: a notehead of the usual size
+        self.assertNotIn("heads", self.bar(data, "P1", 2))    # no places in bar 2
 
     def test_the_risk_is_the_same_with_and_without_the_votes(self):
         e = entry()

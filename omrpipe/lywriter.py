@@ -70,7 +70,7 @@ def _events(part, div_start=1):
     with attributes, all times in quarters. Returns (bars, problems)."""
     bars, div, problems = [], div_start, set()
     for meas in part.findall("measure"):
-        bar = {"voices": {}, "attrs": {}, "barline": None, "length": Fraction(0)}
+        bar = {"voices": {}, "attrs": {}, "barline": None, "opens": None, "length": Fraction(0)}
         t = last = Fraction(0)
         for el in meas:
             if el.tag == "attributes":
@@ -90,6 +90,10 @@ def _events(part, div_start=1):
                 t -= Fraction(int(el.findtext("duration")), div)
             elif el.tag == "forward":
                 t += Fraction(int(el.findtext("duration")), div)
+            elif el.tag == "barline" and el.get("location") == "left":
+                rep = el.find("repeat")              # a repeat that starts with this bar
+                if rep is not None and rep.get("direction") == "forward":
+                    bar["opens"] = ".|:"
             elif el.tag == "barline":
                 rep = el.find("repeat")
                 style = el.findtext("bar-style")
@@ -128,10 +132,12 @@ def _events(part, div_start=1):
     return bars, problems
 
 
-def _voice_text(bars, voice, other, german, upper, lengths):
+def _voice_text(bars, voice, other, german, upper, lengths, starts=()):
     """One voice as LilyPond bars. `other`: the second voice of the staff (or None);
     a rest only one of the two has is the staff's rest: the upper voice writes it for
-    both, the lower one a spacer."""
+    both, the lower one a spacer. starts: the bars a piece starts with; one that is
+    shorter than its metre is a pickup there too."""
+    time = (bars[0]["attrs"].get("time") if bars else None) or (4, 4)
     rel = Relative()
     lines, ok = [], True
     carry = ""
@@ -195,11 +201,26 @@ def _voice_text(bars, voice, other, german, upper, lengths):
             t = onset + dur
         fill(length)
         attrs = ""
+        if "key" in bar["attrs"] and i > 0:
+            attrs += f"\\key {_key_name(bar['attrs']['key'], german)} \\major "
         if "time" in bar["attrs"] and i > 0:
-            attrs += f"\\time {bar['attrs']['time'][0]}/{bar['attrs']['time'][1]} "
-        if upper and bar["barline"]:
+            time = bar["attrs"]["time"]
+            attrs += f"\\time {time[0]}/{time[1]} "
+        if i > 0 and i in starts and 0 < length < Fraction(4 * time[0], time[1]):
+            d = durations(length)
+            if d and len(d) == 1:
+                attrs += f"\\partial {d[0]} "
+        if upper and bar["opens"]:
+            # the repeat sign stands where the bar before ends; with a repeat ending there both
+            before = bars[i - 1]["barline"] if i else None
+            attrs += f'\\bar "{":..:" if before == ":|." else bar["opens"]}" '
+        if upper and bar["barline"] and not (bar["barline"] == ":|." and i + 1 < len(bars) and bars[i + 1]["opens"]):
             tokens.append(f'\\bar "{bar["barline"]}"')
-        lines.append("  " + carry + attrs + " ".join(tokens) + " |" + (f"  % {i + 1}" if (i + 1) % 5 == 0 else ""))
+        # the last bar of a piece that is short by its upbeat: LilyPond would count it as a
+        # bar that fails its check; the next piece sets the place in the bar anew (\partial)
+        last = i + 1 in starts or i + 1 == len(bars)
+        check = "" if last and 0 < length < Fraction(4 * time[0], time[1]) else " |"
+        lines.append("  " + carry + attrs + " ".join(tokens) + check + (f"  % {i + 1}" if (i + 1) % 5 == 0 else ""))
     return "\n".join(lines), ok
 
 
@@ -213,7 +234,7 @@ def _lyric_token(text):
     return text if re.fullmatch(r"[^\W\d_]+[,.;:!?']*", text) else '"' + text.replace('"', "'") + '"'
 
 
-def build(root, title="", header=(), german=True):
+def build(root, title="", header=(), german=True, starts=()):
     """The score (an ElementTree root of the assembled MusicXML) as LilyPond text, or
     (None, why) if it needs what this writer cannot write. Returns (text, notes):
     notes = what was left out."""
@@ -260,7 +281,7 @@ def build(root, title="", header=(), german=True):
         for vi, voice in enumerate(voices):
             name = CHOIR[si][vi] if choir else f"Part{WORDS[si % 10]}Voice{WORDS[vi]}"
             other = voices[1 - vi] if len(voices) == 2 else None
-            text, ok = _voice_text(bars, voice, other, german, vi == 0, lengths)
+            text, ok = _voice_text(bars, voice, other, german, vi == 0, lengths, starts)
             if not ok:
                 return None, ["a note value this writer cannot write"]
             partial = ""

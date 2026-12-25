@@ -148,6 +148,38 @@ class BarFill(unittest.TestCase):
         self.assertEqual(risk.bar_fill(score(notes, 3, "3/4")), {})
 
 
+class Pieces(unittest.TestCase):
+    """A score of several pieces (a songbook page): each has its own upbeat and last bar."""
+
+    def test_every_piece_has_an_upbeat_and_a_last_bar(self):
+        # two songs of three bars, each with an upbeat of a quarter and a last bar of three
+        notes = [note(0, 1), note(1, 4), note(2, 3), note(3, 1), note(4, 4), note(5, 3)]
+        sc = score(notes, 6)
+        self.assertEqual(risk.edges(sc, [0, 3]), ({0, 3}, {2, 5}))
+        self.assertEqual(risk.pickups(sc, [0, 3]), {(0, 0), (0, 2), (0, 3), (0, 5)})
+        self.assertEqual(risk.bar_fill(sc, [0, 3]), {})
+        # read as one piece the two bars in the middle are short
+        self.assertEqual(risk.edges(sc), ({0}, {5}))
+        self.assertEqual(risk.pickups(sc), {(0, 0), (0, 5)})
+        self.assertEqual(risk.bar_fill(sc), {(0, 2): True, (0, 3): True})
+
+    def test_a_short_last_bar_is_one_only_as_the_rest_of_the_upbeat(self):
+        notes = [note(0, 1), note(1, 4), note(2, 2)]
+        self.assertEqual(risk.pickups(score(notes, 3)), {(0, 0)})
+
+    def test_a_full_first_bar_is_no_upbeat(self):
+        notes = [note(0, 4), note(1, 4), note(2, 3)]
+        self.assertEqual(risk.pickups(score(notes, 3)), set())
+
+    def test_the_readers_word_on_an_upbeat(self):
+        said = {"agrees": False, "why": "fill_bad", "fill_ok": False, "conf": 0.9,
+                "risk": {"confirm": True, "fill_ok": False}}
+        self.assertEqual(risk.upbeat_word(said), {"agrees": True, "fill_ok": True, "conf": 0.9,
+                                                  "risk": {"confirm": True, "fill_ok": True}})
+        other = {"agrees": False, "why": "ledger", "fill_ok": True}
+        self.assertEqual(risk.upbeat_word(other), other)
+
+
 def rows(source, n, base, lift, seed):
     """n bars: sign "a" lifts the share of wrong bars, sign "b" says nothing."""
     out, state = [], seed

@@ -107,6 +107,19 @@ def risk_word(reader):
     return reader
 
 
+def upbeat_word(reader):
+    """load_reader's entry of a bar that is an upbeat (pickups()): that its own reading does
+    not fill the metre is no sign there, and the vote's veto for it (why "fill_bad": the
+    readers agree with the reading) is lifted."""
+    out = dict(reader, fill_ok=True)
+    if out.get("why") == "fill_bad":
+        out["agrees"] = True
+        del out["why"]
+    if out.get("risk"):
+        out["risk"] = dict(out["risk"], fill_ok=True)
+    return out
+
+
 def load_variants(out_dir):
     """The variant stage's words per bar (out/variants.json, omrpipe/variants.py):
     {(part, bar): {"homr": [words, differing], "reader": [words, differing]}}, summed over
@@ -148,10 +161,48 @@ def variant_features(v):
     return f
 
 
-def bar_fill(score):
+def edges(score, starts=None):
+    """(first bars, last bars) of the pieces in the score, 0-based: starts are the bars a
+    piece starts with (assemble's pieces; default: the score is one piece)."""
+    first = sorted(set(starts or ()) | {0})
+    last = {b - 1 for b in first if b} | {max(score.bars, default=1) - 1}
+    return set(first), last
+
+
+def pickups(score, starts=None):
+    """{(part, bar)}: the bars that are short for a reason: the first bar of a piece where
+    no voice fills the metre (an upbeat), and the last bar of a piece that is short by what
+    its upbeat has. Of such a bar "does not fill the metre" says nothing."""
+    first, last = edges(score, starts)
+    total = {}
+    for n in score.notes:
+        if n.grace or n.chord or n.whole_bar:
+            continue
+        key = (n.part, n.bar, n.staff, n.voice)
+        total[key] = total.get(key, Fraction(0)) + n.dur
+    longest = {}
+    for (part, bar, _staff, _voice), length in total.items():
+        longest[(part, bar)] = max(longest.get((part, bar), Fraction(0)), length)
+    out = set()
+    for (part, bar), length in sorted(longest.items()):
+        want = _metre(_at(score.attrs, "time", part, bar))
+        if want is None or not 0 < length < want:
+            continue
+        if bar in first:
+            out.add((part, bar))
+        elif bar in last:
+            up = longest.get((part, max(b for b in first if b <= bar)), Fraction(0))
+            if 0 < up < want and up + length == want:
+                out.add((part, bar))
+    return out
+
+
+def bar_fill(score, starts=None):
     """{(part, bar): True} for the bars in which a voice does not fill the metre.
-    Not said of the first and the last bar of a part (upbeat and its complement) and
-    of a voice that rests the whole bar."""
+    Not said of the first and the last bar of a piece (upbeat and its complement; starts:
+    the bars a piece starts with, default the score is one piece) and of a voice that
+    rests the whole bar."""
+    first, last = edges(score, starts)
     metre, at = {}, {}
     for a in score.attrs:
         if a.kind == "time" and "/" in a.value:
@@ -170,7 +221,7 @@ def bar_fill(score):
             whole.add(key)
     bad = {}
     for (part, bar, voice), length in sorted(total.items()):
-        if (part, bar, voice) in whole or bar == 0 or bar + 1 >= score.bars[part]:
+        if (part, bar, voice) in whole or bar in first or bar in last or bar + 1 >= score.bars[part]:
             continue
         want = None
         for start, value in at.get(part, []):
@@ -265,7 +316,7 @@ def enharmonic_odd(step, alter, fifths):
     return not inside(pos) and (inside(pos + 12) or inside(pos - 12))
 
 
-def shape_signs(score, marks=None):
+def shape_signs(score, marks=None, starts=None):
     """{(part, bar): {sign: 1.0}} from the reading itself (musicxml.Score; marks =
     notations() of the same file for the signs that need slurs, fermatas, spelling):
       pitch.octave_jump  the bar's mean pitch is OCTAVE_JUMP semitones above (below) both
@@ -279,8 +330,11 @@ def shape_signs(score, marks=None):
       fill.fermata_short a voice is short of the metre and its last note has a fermata
       tie.slur_same      a slur from a note to the next one of its voice on the same pitch
                          and no tie (a tie read as a slur)
-      spell.enharmonic   a note spelled against the key (enharmonic_odd)"""
+      spell.enharmonic   a note spelled against the key (enharmonic_odd)
+    starts: the bars a piece starts with (default: the score is one piece); what is said of
+    the first and last bar holds for the first and last bar of every piece."""
     out = {}
+    piece_first, piece_last = edges(score, starts)
 
     def put(key, name):
         out.setdefault(key, {})[name] = 1.0
@@ -327,15 +381,16 @@ def shape_signs(score, marks=None):
                     last_note[(part, bar, x["staff"], x["voice"])] = x
     for key, length in sorted(total.items()):
         part, bar, staff, voice = key
-        if key in whole or bar == 0 or key not in longest:
+        if key in whole or bar in piece_first or key not in longest:
             continue
         want = _metre(_at(score.attrs, "time", part, bar, staff))
         if want is None or length >= want:
             continue
-        if bar + 1 >= score.bars[part]:          # the last bar: the complement of an upbeat?
-            up = max((v for k, v in total.items() if k[:3] == (part, 0, staff) and k in longest),
+        if bar + 1 >= score.bars[part] or bar in piece_last:   # the last bar: the complement of an upbeat?
+            start = max(b for b in piece_first if b <= bar)
+            up = max((v for k, v in total.items() if k[:3] == (part, start, staff) and k in longest),
                      default=Fraction(0))          # a first bar of rests is no upbeat
-            first = _metre(_at(score.attrs, "time", part, 0, staff))
+            first = _metre(_at(score.attrs, "time", part, start, staff))
             if first == want and 0 < up < want and up + length == want:
                 continue
         deficit, big = want - length, longest[key]

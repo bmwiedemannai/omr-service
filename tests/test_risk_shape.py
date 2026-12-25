@@ -80,6 +80,13 @@ class Fill(unittest.TestCase):
         notes = [n(0, 2), n(1, 4), n(1, 4, onset=4), n(2, 6)]      # upbeat of a half in 4/2
         self.assertEqual(risk.shape_signs(score(notes, 3, "4/2")), {})
 
+    def test_the_upbeat_and_last_bar_of_every_piece_are_left_alone(self):
+        # two pieces of three bars in 3/2, each with an upbeat of a half and a last bar of a
+        # whole. Read as one piece, the whole in the middle looks like a dotted whole misread.
+        notes = [n(b + k, d) for b in (0, 3) for k, d in ((0, 2), (1, 6), (2, 4))]
+        self.assertEqual(risk.shape_signs(score(notes, 6, "3/2"), starts=[0, 3]), {})
+        self.assertEqual(risk.shape_signs(score(notes, 6, "3/2")), {(0, 2): {"fill.long_short": 1.0}})
+
     def test_a_first_bar_of_rests_is_no_upbeat(self):
         notes = [n(0, 4, midi=None), n(1, 8), n(2, 4)]
         self.assertEqual(risk.shape_signs(score(notes, 3, "4/2")), {(0, 2): {"fill.long_short": 1.0}})

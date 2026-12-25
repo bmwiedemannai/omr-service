@@ -91,6 +91,12 @@ class Assemble(unittest.TestCase):
         self.assertEqual(bars["bars"][0]["bbox"], [10, 10, 10, 30])
         self.assertEqual(bars["flags"], [])
 
+    def test_a_name_for_every_voice_of_a_choir_score_names_the_staffs_in_pairs(self):
+        score, _ = self.job([page([BAR1, BAR2])], part_names=["S", "A", "T", "B"])
+        self.assertEqual(score.names, ["S / A", "T / B"])
+        score, _ = self.job([page([BAR1, BAR2])], part_names=["S", "A", "T"])
+        self.assertEqual(score.names, ["S", "A"])
+
     def test_as_is_layout_keeps_the_part(self):
         score, _ = self.job([page([BAR1, BAR2])], layout="asis")
         self.assertEqual((score.bars, score.staves, score.names), ([2], [2], ["Piano"]))
@@ -277,7 +283,7 @@ class Takes(Assemble):
         unsure = "<!-- check: pr=0.99 pp=0.40 head=shared off=2 -->"
         q = lambda step, x: note(step, 4, 2, 1, 1, pos=(x, 50)).replace("</note>", unsure + "</note>")
         text = parts(single([q("G", 10) + q("A", 60), q("B", 110) + q("C", 160)]))
-        spec = {"title": "", "layout": "asis", "part_names": [], "fixes": {"P1:2": "D4+F4/1/2 E4/1/2 r/1 | G3/2~"},
+        spec = {"title": "", "layout": "asis", "part_names": [], "fixes": {"P1:2": "D4+F#4/1/2 E4/1/2 r/1 | G3/2~"},
                 "pages": [{"page": 1, "takes": [{"take": 1, "image": "page/p001-t1.png",
                                                  "reading": "page/p001-t1.musicxml"}]}]}
         with open(os.path.join(self.tmp.name, "page/p001-t1.musicxml"), "w", encoding="utf-8") as f:
@@ -295,24 +301,33 @@ class Takes(Assemble):
                 return musicxml.read(os.path.join(out, "score.musicxml")), json.load(f), rev
         score, bars, rev = run()
         second = [(n.voice, n.onset, n.midi, n.dur, n.chord, n.tie_start) for n in score.notes if n.bar == 1]
-        self.assertEqual(second, [("1", F(0), 62, F(1, 2), False, False), ("1", F(0), 65, F(1, 2), True, False),
+        self.assertEqual(second, [("1", F(0), 62, F(1, 2), False, False), ("1", F(0), 66, F(1, 2), True, False),
                                   ("1", F(1, 2), 64, F(1, 2), False, False), ("1", F(1), None, F(1), False, False),
                                   ("2", F(0), 55, F(2), False, True)])
         # the new notes sit where the old ones were, so a crop and lyrics still find the bar
         self.assertEqual([n.pos for n in score.notes if n.bar == 1 and n.midi], [(110, 50), (110, 50), (135, 50), (110, 50)])
         self.assertEqual([i["bar"] for i in rev["items"]], [1])           # bar 2 needs no look any more
         self.assertEqual(rev["summary"]["fixed_by_hand"], 1)
+        # the line names every pitch in full: F4 where the key has F sharp is F natural, and
+        # the list asks whether that is meant
+        spec["fixes"] = {"P1:2": "D4+F4/1/2 E4/1/2 r/1 | G3/2~"}
+        score, bars, rev = run()
+        self.assertEqual([n.midi for n in score.notes if n.bar == 1][:2], [62, 65])
+        asked = [i for i in rev["items"] if i["reasons"][0]["code"] == "fix.natural_in_key"]
+        self.assertEqual([(i["bar"], i["part"], i["risk"]) for i in asked], [(2, "P1", 0.3)])
+        self.assertIn("F4 without a sign", asked[0]["reasons"][0]["detail"])
+        self.assertIn("write F#4", asked[0]["reasons"][0]["detail"])
         # a correction that cannot be read changes nothing and says so
         spec["fixes"] = {"P1:2": "D4/1 X9/1", "P3:1": "C4/1"}
         score, bars, rev = run()
         self.assertEqual([n.midi for n in score.notes if n.bar == 1], [71, 60])
         self.assertEqual([f["code"] for f in bars["flags"]], ["asm.fix_not_applied", "asm.fix_not_applied"])
 
-    def test_a_double_barline_the_reader_was_not_sure_of_is_listed_with_a_risk(self):
+    def test_only_a_barline_the_reader_was_not_sure_of_is_listed(self):
+        """A double barline or a repeat sign the reader was sure of is what a page has."""
         q = lambda step, x: note(step, 4, 4, 1, 1, pos=(x, 50))
         line = lambda pr: f'<barline location="right"><bar-style>light-light</bar-style><!-- check: pr={pr} --></barline>'
-        for pr, codes, risk in (("0.48", ["attr.barline_unusual", "attr.barline_unsure"], 0.3),
-                                ("0.63", ["attr.barline_unusual"], None)):
+        for pr, listed in (("0.48", [(["attr.barline_unsure"], 0.3, 1)]), ("0.63", [])):
             text = parts(single([q("G", 10) + line(pr), q("A", 60), q("B", 110)]))
             with open(os.path.join(self.tmp.name, "page/p001-t1.musicxml"), "w", encoding="utf-8") as f:
                 f.write(text)
@@ -325,7 +340,16 @@ class Takes(Assemble):
                 rev = json.load(f)
             found = [i for i in rev["items"] if "part" not in i and i["kind"] == "bar"]
             self.assertEqual([([r["code"] for r in i["reasons"]], i["risk"], i["bar"]) for i in found],
-                             [(codes, risk, 1)], pr)
+                             listed, pr)
+
+    def test_a_note_the_reader_put_on_the_staff_of_its_notehead_says_so_under_its_own_name(self):
+        moved = "<!-- check: pr=0.99 pp=0.95 head=own off=0 staff=head -->"
+        q = lambda step, x: note(step, 3, 4, 1, 1, pos=(x, 50))
+        sharp = q("G", 10).replace("<octave>", "<alter>1</alter><octave>").replace("</note>", moved + "</note>")
+        _score, bars = self.job([parts(single([sharp, q("A", 60)], clef="F", line=4))], layout="asis")
+        self.assertEqual([(s["codes"], s["note"]) for s in bars["bars"][0]["signals"]],
+                         [(["homr.staff_moved"], "G#3")])
+        self.assertEqual(bars["bars"][1]["signals"], [])
 
     def test_a_clef_whose_8_was_not_seen_on_every_line_is_listed(self):
         q = lambda step, x: note(step, 4, 4, 1, 1, pos=(x, 50))
@@ -495,6 +519,30 @@ class Sections(Assemble):
         self.assertLess(calm, review.MARK_RISK)
         self.assertEqual(rev["summary"]["calibration"], "pooled")
         self.assertIn("assumed", rev["summary"]["risk_meaning"])
+
+    def test_a_repeat_sign_at_the_end_of_a_line_before_a_new_key_closes_a_piece(self):
+        """A song that is sung round and round ends with a repeat sign, not a closing barline."""
+        q = lambda step: note(step, 4, 2, 1, 1)
+        start = '<barline location="left"><repeat direction="forward"/></barline>'
+        end = '<barline location="right"><repeat direction="backward"/></barline>'
+        new_key = "<attributes><key><fifths>3</fifths></key></attributes>"
+        new_line = '<print new-system="yes"/>'
+        for lead, pieces in ((new_line + new_key, [(1, 1, 1), (2, 1, 2), (3, 2, 1), (4, 2, 2)]),
+                             (new_key, [(1, 1, 1), (2, 1, 2), (3, 1, 3), (4, 1, 4)]),       # inside a line: a new section
+                             (new_line, [(1, 1, 1), (2, 1, 2), (3, 1, 3), (4, 1, 4)])):     # the same key: the piece goes on
+            # an upbeat, a repeated bar; then the same again
+            one = parts(single([q("G"), start + q("A") + q("B") + end,
+                                lead + q("D"), start + q("E") + q("F") + end], clef="F", line=4))
+            score, bars, rev = self.sectioned_job(one, parts(single([q("D") + q("E")], clef="F", line=4)))
+            self.assertEqual([(r["bar"], r.get("piece", 1), r.get("piece_bar", r["bar"]))
+                              for r in bars["bars"]][:4], pieces, lead)
+            listed = [(i["bar"], r["code"]) for i in rev["items"] for r in i["reasons"]
+                      if r["code"].startswith(("layout.", "attr.barline"))]
+            # the repeat signs are what the page has: none of the four is listed
+            self.assertEqual(listed, [(3, "layout.new_piece")] if pieces[2][1] == 2 else [], lead)
+        left = [(a.bar, a.value, a.left) for a in score.attrs if a.kind == "barline"]
+        self.assertEqual(left[:4], [(1, "repeat-forward", True), (1, "repeat-backward", False),
+                                    (3, "repeat-forward", True), (3, "repeat-backward", False)])
 
     def test_a_closing_barline_before_a_new_key_is_reported_as_a_new_piece(self):
         q = lambda step: note(step, 4, 2, 1, 1)

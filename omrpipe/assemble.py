@@ -399,11 +399,22 @@ def _bar_place(bar, lay):
     return system, staff, lay.bar_box(system, staff, box[0], box[2]) or box
 
 
+def _space(lay, system, staff):
+    """The distance of two staff lines where the bar stands, in pixels of the page (None
+    without a layout): the size of a notehead, for whoever marks one on the page."""
+    for si, ti, _top, _bottom, _left, _right, space in (lay.staffs if lay else []):
+        if (si, ti) == (system, staff):
+            return round(space)
+    return None
+
+
 SIGNS = (("head", lambda v: v in ("shared", "none"), "homr.head_{}"),
          ("off", lambda v: v not in ("0", "-0"), "homr.pitch_off_head"),
          ("pp", lambda v: float(v) < 0.8, "homr.pitch_unsure"),
          ("pr", lambda v: float(v) < 0.8, "homr.rhythm_unsure"),
-         ("tuplet", lambda v: True, "homr.tuplet_{}"))       # made or taken away by the tuplet repair
+         ("tuplet", lambda v: True, "homr.tuplet_{}"),       # made or taken away by the tuplet repair
+         ("staff", lambda v: v == "head", "homr.staff_moved"))   # read on the other staff of the system,
+                                                                 # put on the one its notehead lies in
 
 
 def _signals(bar):
@@ -417,7 +428,10 @@ def _signals(bar):
         codes = [code.format(check[key]) for key, bad, code in SIGNS if key in check and bad(check[key])]
         if codes:
             pos = musicxml._position(e.el)[0]
-            out.append({"codes": codes, "note": musicxml.pitch_name(e.midi),
+            pitch = e.el.find("pitch")
+            alter = int(float(pitch.findtext("alter") or 0))
+            name = pitch.findtext("step") + ("#" * alter if alter > 0 else "b" * -alter) + pitch.findtext("octave")
+            out.append({"codes": codes, "note": name,
                         "x": pos[0] if pos else None, "y": pos[1] if pos else None,
                         "detail": " ".join(f"{k}={v}" for k, v in sorted(check.items()))})
     return out
@@ -646,11 +660,27 @@ def _apply_fixes(parts, rows, fixes, div, flags):
             share = float((t - t0) / (t1 - t0))
             return (round(p0[0] + share * (p1[0] - p0[0])), round(p0[1] + share * (p1[1] - p0[1])))
         try:
-            new = fix.notes(fix.parse(text), div, place)
+            written = fix.parse(text)
+            new = fix.notes(written, div, place)
         except ValueError as e:
             flags.append({"code": "asm.fix_not_applied", "part": row["part"], "bar": row["bar"],
                           "detail": f"correction '{key}': {e}; the bar stays as read"})
             continue
+        # a line names every pitch in full: G4 is G natural, also where the key signature
+        # has G sharp. Easily forgotten when the line is typed from the page.
+        signature = _state_before(parts[row["part"] - 1], row["bar"]).get(("key", None))
+        fifths = int(signature.findtext("fifths") or 0) if signature is not None else 0
+        altered = "FCGDAEB"[:fifths] if fifths > 0 else "BEADGCF"[:-fifths]
+        plain = sorted({f"{step}{octave}" for voice in written for pitches, _d, _t in voice
+                        if isinstance(pitches, list) for step, alter, octave in pitches
+                        if alter == 0 and step in altered})
+        if plain:
+            sign = "#" if fifths > 0 else "b"
+            flags.append({"code": "fix.natural_in_key", "part": row["part"], "bar": row["bar"], "risk": 0.3,
+                          "detail": f"the line written for this bar has {', '.join(plain)} without a sign, "
+                                    f"and the key signature has {', '.join(sorted({x[0] + sign for x in plain}))}: "
+                                    f"it is written as a natural. If the page has no natural sign there, "
+                                    f"write {', '.join(x[0] + sign + x[1:] for x in plain)} in the line"})
         bar.evs = [e for e in bar.evs if not e.note] + [
             Ev(t, el, 1, voice, True, dur, chord, False, 10 + i)
             for i, (t, el, voice, dur, chord) in enumerate(new)]
@@ -793,14 +823,20 @@ def _check_time(bars, piece, div, flags):
 def _piece_starts(parts):
     """Bar indices where a piece starts: after a closing barline, when the next bar
     brings a new key or time (repeated attributes were dropped before, so what is
-    left is a change)."""
+    left is a change). A song that is sung round and round ends with a repeat sign
+    instead: that closes a piece too where the new key or time stands at the start of
+    a new line (a songbook page with two songs; inside a line it is a new section)."""
     starts, bars = [0], parts[0].bars
     for i in range(len(bars) - 1):
         closing = any(el.tag == "barline" and el.findtext("bar-style") in CLOSING
                       for el in bars[i].trail)
+        repeated = any(el.tag == "barline" and el.find("repeat") is not None
+                       and el.find("repeat").get("direction") == "backward" for el in bars[i].trail)
+        new_line = any(el.tag == "print" and "yes" in (el.get("new-system"), el.get("new-page"))
+                       for el in bars[i + 1].lead)
         change = any(el.tag == "attributes" and (el.find("key") is not None or el.find("time") is not None)
                      for el in bars[i + 1].lead)
-        if closing and change:
+        if change and (closing or repeated and new_line):
             starts.append(i + 1)
     return starts
 
@@ -1068,6 +1104,7 @@ def _told_page(parts, rows, flags, sections, lay, take_no, page_no, nparts, div,
                 rows.append({"part": pi + 1, "bar": done + i + 1, "page": page_no,
                              "take": getattr(bar, "take", take_no), "system": system,
                              "staff": staff, "bbox": box,
+                             "space": _space(getattr(bar, "lay", lay), system, staff),
                              "notes": sum(1 for e in bar.evs if e.note and e.midi is not None),
                              "shared": bar.shared, "signals": _signals(bar),
                              "shown": pi in given})
@@ -1200,6 +1237,7 @@ def assemble(job, base="."):
                     rows.append({"part": pi + 1, "bar": done + i + 1, "page": page_no,
                                  "take": getattr(bar, "take", take_no), "system": system,
                                  "staff": staff, "bbox": box,
+                             "space": _space(getattr(bar, "lay", lay), system, staff),
                                  "notes": sum(1 for e in bar.evs if e.note and e.midi is not None),
                                  "shared": bar.shared, "signals": _signals(bar),
                                  "shown": pi in given,
@@ -1211,6 +1249,9 @@ def assemble(job, base="."):
     second = _second_reader(parts, rows, job, base, div, flags)
     header = roots[0]
     wanted = job.get("part_names") or []
+    if layout == "choir" and parts and len(wanted) == 2 * len(parts):
+        # a name for every voice (S, A, T, B) of a score whose staffs hold two voices each
+        wanted = [f"{upper} / {lower}" for upper, lower in zip(wanted[::2], wanted[1::2])]
     names = [wanted[i] if i < len(wanted) else part.name for i, part in enumerate(parts)]
     # what the page itself says: part names left of the first system, the title on top
     printed = {}
@@ -1240,7 +1281,7 @@ def assemble(job, base="."):
         pieces.append({"piece": n + 1, "first_bar": lo + 1, "last_bar": hi})
         if n:
             flags.append({"code": "layout.new_piece", "bar": lo + 1,
-                          "detail": f"a closing barline, then a new key or time: piece {n + 1} starts "
+                          "detail": f"a closing barline or the end of a repeat, then a new key or time: piece {n + 1} starts "
                                     f"here; it is also written on its own as piece-{n + 1}.musicxml"})
     for p in pieces:
         _check_time(parts[0].bars, p, div, flags)
@@ -1309,7 +1350,8 @@ def main(job_dir):
     score, manifest = report.pop("score"), report.pop("manifest")
     # the same score as a hand-style LilyPond file, where it can be written that way
     text, notes = lywriter.build(root, score["title"]["text"], [h["text"] for h in score["header"]],
-                                 german=str(job.get("language") or "deu").startswith("deu"))
+                                 german=str(job.get("language") or "deu").startswith("deu"),
+                                 starts=[p["first_bar"] - 1 for p in score["pieces"]])
     score["voices_ly"] = {"written": text is not None,
                           ("left_out" if text is not None else "why_not"): notes}
     if text is not None:

@@ -227,6 +227,28 @@ async function reviewList(id, lay) {
     const d = await b.eval(`(i => [i.naturalWidth, i.naturalHeight, +i.getAttribute('width'), +i.getAttribute('height')])(${q(sel)})`)
     check('list: the crop of a bar loads and has the size the page kept free', d[0] === d[2] && d[1] === d[3], d)
   }
+  // rings: every note that was read has one on the crop, at its place on the page, with its name
+  const ringed = rv.items.slice(0, 200).find(i => i.crop && i.crop_box && (i.heads || []).length)
+  if (ringed) {
+    const sel = `#it-${ringed.id}`, box = ringed.crop_box, more = (ringed.suggestion || {}).heads || []
+    await b.eval(`(${q(sel + ' img')}.scrollIntoView({ block: 'center' }), true)`)
+    await b.until(`${q(sel + ' img')}.complete && ${q(sel + ' img')}.naturalWidth > 0`, 'the crop of a bar with rings', 20)
+    const got = await b.eval(`(li => { const im = li.querySelector('.crop img').getBoundingClientRect(), k = im.width / ${box[2] - box[0]};
+      return { rings: [...li.querySelectorAll('.rings circle')].map(c => { const r = c.getBoundingClientRect(); return [(r.left + r.width / 2 - im.left) / k, (r.top + r.height / 2 - im.top) / k, c.getAttribute('class')] }),
+        names: [...li.querySelectorAll('.rings text')].map(t => t.textContent), key: (li.querySelector('.ringkey') || {}).textContent || '',
+        stroke: [...li.querySelectorAll('.rings circle')].map(c => getComputedStyle(c).stroke) } })(${q(sel)})`)
+    const want = ringed.heads.map(h => [h.x - box[0], h.y - box[1], h.voice > 1 ? 'v2' : 'v1']).concat(more.map(h => [h.x - box[0], h.y - box[1], 'sg']))
+    check(`list: the ${want.length} notes of a bar have their rings on the picture, each at its place and in the colour of its voice`,
+      got.rings.length === want.length && got.rings.every((r, n) => Math.abs(r[0] - want[n][0]) < 1.5 && Math.abs(r[1] - want[n][1]) < 1.5 && r[2] === want[n][2])
+      && new Set(got.stroke).size === new Set(want.map(w => w[2])).size, [got.rings, want])
+    check('list: each ring has the name of its note, and a line below says what the rings are',
+      got.names.join() === ringed.heads.map(h => h.name).concat(more.map(h => h.name)).join() && got.key.startsWith('Rings:'), [got.names, got.key])
+    await b.click('#frings')
+    const off = await b.eval(`[document.querySelectorAll('#items .rings').length, [...document.querySelectorAll('#items .rings')].filter(e => e.getClientRects().length).length, [...document.querySelectorAll('#items > li')].length]`)
+    await b.click('#frings')
+    const on = await b.eval(`[...document.querySelectorAll('#items .rings')].filter(e => e.getClientRects().length).length`)
+    check('list: the rings can be taken away and put back, and the list stays as it is', off[0] > 0 && off[1] === 0 && on === off[0] && off[2] === Math.min(200, rv.items.length), [off, on])
+  }
   // list -> page -> list, with the keyboard
   const item = rv.items.find(i => i.bbox && i.page != null)
   const btn = `#it-${item.id} button[data-show]`
@@ -396,7 +418,7 @@ async function removeByHand(w, built) {
 }
 
 // ---- the score, drawn in the browser by the Verovio toolkit -----------------------
-const QUIET = ['vote.unverified', 'vote.single_reading', 'e11.unsure', 'vote.two_readers_agree']
+const QUIET = ['vote.unverified', 'vote.single_reading', 'e11.unsure', 'vote.two_readers_agree', 'vote.readers_agree', 'vote.readers_open']
 const inDoubt = (i) => i.reasons.some(r => !QUIET.includes(r.code))
 const strength = (i) => i.risk == null ? +inDoubt(i) : i.risk < 0.3 ? 1 : i.risk < 0.6 ? 2 : 3
 const scorable = (i) => Number.isInteger(i.bar) && (i.kind === 'bar' || (i.kind === 'lyric_line' && /^P\d+$/.test(i.part || '') && Number.isInteger(i.verse)))
@@ -710,7 +732,8 @@ try {
   const rv0 = await b.eval(`fetch('/v1/jobs/${id}/review.json').then(r => r.json())`), sum = rv0.summary, res = await text('#result')
   check('result: the summary sentence is shown', /\d+ bars in \d+ part/.test(res) && res.includes(sum.sentence))
   check('result: it says what is known of the words, of the second reader, and what was not read', (!sum.lyrics.lines || res.includes(`Words: ${sum.lyrics.lines} line`) && res.includes(`${sum.lyrics.lines_listed} of the lines`))
-    && res.includes(sum.confirmed_by_second_reader ? `A second reader has the same notes in ${sum.confirmed_by_second_reader} of the ${sum.staff_bars} bars` : 'No bar was confirmed by a second reader.')
+    && res.includes(sum.confirmed_by_second_reader ? `A second reader has the same notes in ${sum.confirmed_by_second_reader} of the ${sum.staff_bars} bars`
+      : sum.confirmed_by_readers != null ? `Four more readers read every bar. In ${sum.confirmed_by_readers} of the ${sum.staff_bars} bars` : 'No bar was confirmed by a second reader.')
     && res.includes(`Not read at all: ${sum.not_read.join(', ')}.`), await text('#result .facts'))
   const lay = await found(id)
   await shot('job')

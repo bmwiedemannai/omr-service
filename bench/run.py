@@ -199,11 +199,13 @@ def review_summary(outdir, result):
     mark = MARK_RISK if review["summary"].get("calibration") == "pooled" else 1e-9
     risky = [i for i in review["items"] if (i.get("risk") or 0) >= mark and i["kind"] == "bar"]
     other = [i for i in review["items"] if (i.get("risk") or 0) < mark
-             and any(r["code"] != "vote.unverified" for r in i["reasons"])]
+             and any(r["code"] not in ("vote.unverified", "vote.readers_agree", "vote.readers_open")
+                     for r in i["reasons"])]
     out = {"items": len(review["items"]), "with_risk": len(risky),
            "top": [{"part": i.get("part"), "bar": i.get("bar"), "risk": i["risk"],
                     "codes": sorted({r["code"] for r in i["reasons"]}
-                                    - {"vote.unverified", "vote.single_reading", "e11.unsure"})}
+                                    - {"vote.unverified", "vote.single_reading", "e11.unsure",
+                                       "vote.readers_agree", "vote.readers_open"})}
                    for i in risky[:5]],
            "other": [{"bar": i.get("bar"), "codes": sorted({r["code"] for r in i["reasons"]})}
                      for i in other if not all(r["code"] in ("vote.single_reading", "e11.unsure")

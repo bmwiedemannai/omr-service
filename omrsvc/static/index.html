@@ -72,6 +72,17 @@ fieldset { border:1px solid var(--line); border-radius:.4rem; margin:.6rem 0; pa
 .items > li.sel { background:var(--sel); border-color:var(--fg); }
 .items .why { margin:.3rem 0; } .items .why li { margin:.3rem 0; } .items .why small { display:block; }
 .items img { display:block; max-width:100%; height:auto; margin:.4rem 0; border:1px solid var(--line); background:#e4e2da; }
+.items .crop { position:relative; display:inline-block; max-width:100%; margin:.4rem 0; border:1px solid var(--line); line-height:0; }
+.items .crop img { margin:0; border:0; }
+.items .crop svg { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+/* rings on the notes of a crop: the page is a photo, light or dark mode alike, so the colours are fixed */
+.rings circle { fill:none; stroke-width:3; vector-effect:non-scaling-stroke; }
+.rings circle.v1 { stroke:#1565c0; } .rings circle.v2 { stroke:#d84315; stroke-dasharray:7 3; } .rings circle.sg { stroke:#1b8a3a; stroke-dasharray:2 3; stroke-width:3.5; }
+.rings text { font:600 13px system-ui, sans-serif; paint-order:stroke; stroke:#fff; stroke-width:3px; stroke-linejoin:round; }
+.rings text.v1 { fill:#0d47a1; } .rings text.v2 { fill:#a63009; } .rings text.sg { fill:#0f6a2a; }
+.norings .rings { display:none; }
+.ringkey i { display:inline-block; width:.9em; height:.9em; border-radius:50%; border:3px solid; vertical-align:-.12em; margin:0 .15em 0 .5em; }
+.ringkey .v1 { border-color:#1565c0; } .ringkey .v2 { border-color:#d84315; border-style:dashed; } .ringkey .sg { border-color:#1b8a3a; border-style:dotted; }
 .filters select { max-width:14rem; }
 .items > li.v-ok { border-left:.4rem solid var(--ok); } .items > li.v-wrong { border-left:.4rem solid var(--bad); }
 .items q { font-size:1.05rem; }
@@ -119,7 +130,8 @@ const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const app = $("#app");
 const ACTIVE = ["queued", "running"], OVER = ["done", "failed", "skipped"];
-const QUIET = ["vote.unverified", "vote.single_reading", "e11.unsure", "vote.two_readers_agree"];   // not a sign of doubt on their own
+const QUIET = ["vote.unverified", "vote.single_reading", "e11.unsure", "vote.two_readers_agree",
+  "vote.readers_agree", "vote.readers_open"];   // not a sign of doubt on their own
 const STAGE = { pdf: "take the pages out of the PDF", ingest: "prepare the images", read: "read the notes", text: "read the words",
   second: "read the notes a second time", assemble: "build the score", check: "compare the bars with the page",
   reader: "let the other readers read the bars",
@@ -140,6 +152,7 @@ const WHY = {
   "homr.rhythm_unsure": "The reader was not sure of the length.",
   "homr.tuplet_made": "The reader made this note part of a triplet or other tuplet so that the bar adds up.",
   "homr.tuplet_taken": "The reader took this note out of a tuplet so that the bar adds up.",
+  "homr.staff_moved": "The reader had this note on the other staff of the system. It was put on the staff its notehead lies in.",
   "e11.missed_note": "The detector sees a notehead that was not read.",
   "e11.phantom_note": "A note was read where the detector sees no notehead.",
   "e11.missing_acc": "The pitch needs an accidental, but the detector sees none.",
@@ -160,9 +173,13 @@ const WHY = {
   "reader.heads": "The detector counts another number of noteheads in a row of equal notes.",
   "reader.fill": "The readers agree, but the bar does not have the length of the metre.",
   "reader.too_few": "Too few of the other readers could read this bar to confirm it.",
+  "reader.no_bar": "The other readers found fewer bars on this line than the first reader. None of them has a bar to compare with this one.",
   "reader.notes_in_empty": "The bar was read as rests, but another reader sees notes.",
   "vote.single_reading": "One reader only. The detector compared its notes with the page.",
   "vote.unverified": "One reader only. Nothing checked this bar.",
+  "vote.readers_agree": "Other readers read the same notes.",
+  "vote.readers_open": "The other readers do not confirm this bar.",
+  "fix.natural_in_key": "The line you wrote has a note without a sign where the key signature has a sharp or flat. It is written as a natural.",
   "vote.takes_disagree": "The photos of this page were read differently here.",
   "vote.engines_disagree": "The second reader has other notes here.",
   "vote.two_readers_agree": "A second reader has the same notes.",
@@ -174,10 +191,10 @@ const WHY = {
   "asm.fix_not_applied": "A bar that you wrote out could not be used. It stays as it was read.",
   "layout.staff_count_changes": "The number of staffs changes here. Which staff is which part is a guess.",
   "layout.barcount_mismatch": "The parts have different numbers of bars here.",
-  "layout.new_piece": "A new piece starts here. It is also given as a score of its own.",
+  "layout.new_piece": "A new piece starts here. It is also given as a score of its own. Its first bar may be an upbeat.",
   "attr.time_uncertain": "The time signature is not certain.",
-  "attr.barline_unusual": "A double or closing barline stands here, before the end of the piece.",
-  "attr.barline_unsure": "The reader was not sure of this barline. It may be a plain one.",
+  "attr.barline_unusual": "A closing barline stands here, before the end of the piece.",
+  "attr.barline_unsure": "The reader was not sure of this repeat sign or double barline. It may be a plain barline.",
   "attr.clef_uncertain": "The clef may or may not have an 8 below it. The whole part would then be an octave off.",
   "text.title_unverified": "The title was read from the page once. Nothing checked it.",
   "lyrics.syllable_count": "The number of syllables does not fit the number of notes.",
@@ -429,6 +446,7 @@ async function jobView(v) {
   // a filter builds the list again; a note or a bar typed into an item must not
   $("#review").onchange = ev => {
     if (ev.target.matches("input[data-note]")) return judge(v, ev.target);
+    if (ev.target.id === "frings") { v.norings = !ev.target.checked; $("#items").classList.toggle("norings", v.norings); return; }
     if (!ev.target.closest(".filters")) return;
     v.f = { part: $("#fpart").value, page: $("#fpage").value, doubt: $("#fdoubt").checked, fresh: $("#ffresh").checked };
     v.limit = 200; fillItems(v);
@@ -537,7 +555,8 @@ async function loadResult(v) {
   if (data.length) files.push(`<li>${data.map(a).join(" · ")} <span class="muted">the list, what was found out about the score, and what made it, for programs</span></li>`);
   const facts = [], ly = sum.lyrics, vl = score && score.voices_ly;
   if (ly && ly.lines) facts.push(`Words: ${plural(ly.lines, "line")} in ${plural(ly.verses, "verse")}. ${ly.lines_listed == null ? "" : `${+ly.lines_listed} of the lines ${ly.lines_listed === 1 ? "is" : "are"} in the list below. `}${esc(cap(ly.checked || ""))}.`);
-  if (sum.confirmed_by_second_reader != null) facts.push(sum.confirmed_by_second_reader
+  if (sum.confirmed_by_readers != null) facts.push(`Four more readers read every bar. In ${+sum.confirmed_by_readers} of the ${+sum.staff_bars} bars, counted per part, two or more of them have the same notes and no check speaks against it.`);
+  if (sum.confirmed_by_second_reader != null && (sum.confirmed_by_second_reader || sum.confirmed_by_readers == null)) facts.push(sum.confirmed_by_second_reader
     ? `A second reader has the same notes in ${+sum.confirmed_by_second_reader} of the ${+sum.staff_bars} bars, counted per part.` : `No bar was confirmed by a second reader.`);
   if (sum.fixed_by_hand) facts.push(`${plural(sum.fixed_by_hand, "bar")} ${sum.fixed_by_hand === 1 ? "was" : "were"} written out by hand. ${sum.fixed_by_hand === 1 ? "It is" : "They are"} not in the list below.`);
   if ((sum.not_read || []).length) facts.push(`Not read at all: ${esc(sum.not_read.join(", "))}.`);
@@ -563,7 +582,8 @@ async function loadResult(v) {
         <div><label for="fpage">Page</label><select id="fpage"><option value="">All pages</option>
         ${pagesIn.map(p => `<option value="${p}">Page ${p}</option>`).join("")}</select></div>
         <label class="check"><input type="checkbox" id="fdoubt"> Only bars with a sign of doubt</label>
-        <label class="check"><input type="checkbox" id="ffresh"> Only places not yet looked at</label></div>
+        <label class="check"><input type="checkbox" id="ffresh"> Only places not yet looked at</label>
+        <label class="check"><input type="checkbox" id="frings"${v.norings ? "" : " checked"}> Rings on the notes in the pictures</label></div>
       <p id="count" role="status" class="muted"></p>
       <p id="vcount"></p>
       <ol id="items" class="items"></ol><p id="morep"></p>`;
@@ -585,23 +605,48 @@ const partName = (v, key) => { const n = +String(key || "").slice(1); return n ?
 const fixKey = i => i.kind === "bar" && /^P\d{1,2}$/.test(i.part || "") && Number.isInteger(i.bar) ? `${i.part}:${i.bar}` : "";
 const saidText = d => d ? `You said: ${d.verdict === "ok" ? "right" : "wrong"}.` : "";
 
+// Rings on the crop of a bar: one on every note that was read, where the reader saw it (blue: the
+// upper voice of the staff, red and dashed: the lower one), with its name; and, green and dotted,
+// one where each note of the suggestion that was not read would stand. Two notes at one place
+// get a ring inside the other. The crop's own pixels are the units: crop_box is its place on the page.
+function rings(i) {
+  const box = i.crop_box, heads = i.heads || [], more = (i.suggestion || {}).heads || [];
+  if (!i.crop || !box || !(heads.length + more.length)) return ["", ""];
+  const w = box[2] - box[0], h = box[3] - box[1], r = (+i.ring || 12) * 0.8, at = {}, out = [], names = [];
+  const all = heads.map(n => ({ ...n, cls: n.voice > 1 ? "v2" : "v1" })).concat(more.map(n => ({ ...n, cls: "sg" })));
+  for (const n of all) {
+    const x = n.x - box[0], y = n.y - box[1], k = at[`${n.x},${n.y}`] = (at[`${n.x},${n.y}`] || 0) + 1;
+    if (!(x >= 0 && x <= w && y >= 0 && y <= h)) continue;
+    const rr = n.cls === "sg" ? r * 1.25 : r * (1 + 0.3 * (k - 1)), left = x + rr + 44 > w;
+    out.push(`<circle class="${n.cls}" cx="${x}" cy="${y}" r="${rr.toFixed(1)}"/>`);
+    names.push(`<text class="${n.cls}" x="${(left ? x - rr - 3 : x + rr + 3).toFixed(1)}" y="${(y + 4 + 14 * (k - 1)).toFixed(1)}"${left ? ' text-anchor="end"' : ""}>${esc(n.name)}</text>`);
+  }
+  if (!out.length) return ["", ""];
+  out.push(...names);          // the names lie on top of every ring
+  const two = heads.some(n => n.voice > 1);
+  return [`<svg class="rings" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true">${out.join("")}</svg>`,
+    `<p class="ringkey"><small class="muted">Rings:${heads.length ? `<i class="v1"></i>${two ? "read, upper voice<i class=\"v2\"></i>read, lower voice" : "the notes that were read"}` : ""}`
+    + `${more.length ? `<i class="sg"></i>where the suggested notes would stand` : ""}</small></p>`];
+}
+
 function fillItems(v) {
   const j = v.j, all = v.review.items.filter(i => matches(v, i)), part = all.slice(0, v.limit);
   const size = Object.fromEntries(((v.lay || {}).pages || []).map(p => [p.page, p]));
   const fixes = j.options.fixes || {}, two = j.options.layout === "choir";
+  $("#items").classList.toggle("norings", !!v.norings);
   $("#items").innerHTML = part.map(i => {
     const pg = size[i.page], id = esc(i.id), name = i.part_name || partName(v, i.part), d = v.verdicts[i.id];
     const key = i.winner != null || fixes[fixKey(i)] ? fixKey(i) : "";          // a bar that was read, or one whose line could not be used
     // the crop is the bar's box with 24 pixels around it; its size is said so that nothing moves when it loads
     const dims = i.crop && i.bbox && pg && pg.width ? ` width="${Math.min(pg.width, i.bbox[2] + 24) - Math.max(0, i.bbox[0] - 24)}" height="${Math.min(pg.height, i.bbox[3] + 24) - Math.max(0, i.bbox[1] - 24)}"` : "";
-    const words = i.kind === "lyric_line";
+    const words = i.kind === "lyric_line", [marks, ringKey] = rings(i);
     return `<li id="it-${id}" class="${i.id === v.sel ? "sel " : ""}${d ? "v-" + d.verdict : ""}">
       <div class="row"><strong>${where(i)}</strong>${name ? `<span>${esc(name)}</span>` : ""}
         <span class="muted grow">${i.page != null ? `Page ${i.page} · ` : ""}${id}</span>
         ${i.bbox && i.page != null ? `<button data-show="${id}">Show on page</button>` : ""}
         ${canScore(v) && inScore(i) ? `<button data-score="${id}">Show in score</button>` : ""}</div>
       <ul class="why">${i.reasons.map(x => `<li>${esc(why(x.code) || x.detail || x.code)} <small class="muted"><code>${esc(x.code)}</code>${x.note ? " " + esc(x.note) : ""}${why(x.code) && x.detail ? " · " + esc(x.detail) : ""}</small></li>`).join("")}</ul>
-      ${i.crop ? `<img loading="lazy"${dims} src="/v1/jobs/${j.id}/${esc(i.crop)}" alt="${where(i)} as it is on the page">` : ""}
+      ${i.crop ? `<div class="crop"><img loading="lazy"${dims} src="/v1/jobs/${j.id}/${esc(i.crop)}" alt="${where(i)} as it is on the page">${marks}</div>${ringKey}` : ""}
       ${!i.winner ? "" : words ? `<p><span class="muted">Read as</span> <q>${esc(i.winner)}</q></p>` + (i.read && i.read !== i.winner ? `<p><span class="muted">Before it was put under the notes</span> <q>${esc(i.read)}</q></p>` : "")
         : `<p><span class="muted">Read as</span> <code>${esc(i.winner)}</code></p>`}
       ${key && i.suggestion ? `<div class="offer"><p><strong>Suggested:</strong> <code>${esc(i.suggestion.fix)}</code></p>
