@@ -3,6 +3,8 @@
   omrpipe ingest IN OUT.png                      uploaded image -> upright PNG without metadata
   omrpipe text PAGE.png [--lang deu]             lyrics, title and part names -> PAGE.text.json
   omrpipe assemble --job DIR                     page readings -> out/score.musicxml, out/bars.json
+  omrpipe carry --job DIR                        clef and key carried across systems and pages
+                                                 -> out/carry.json, page/NAME.carry.json
   omrpipe reader --job DIR [--model PATH]        the map reader's word per bar -> out/reader.json
   omrpipe ink --job DIR [--det PATH]             the pixel ledger's signs per bar -> out/ink.json
   omrpipe variants plan|compare --job DIR      the variant stage (on by default) -> var/, out/variants.json
@@ -56,6 +58,8 @@ def main(argv=None):
                        ("pack", "write the result archive")):
         p = sub.add_parser(name, help=text)
         p.add_argument("--job", required=True, help="the job directory")
+    p = sub.add_parser("carry", help="clef and key carried across systems and pages (see omrpipe/carry.py)")
+    p.add_argument("--job", required=True, help="the job directory")
     p = sub.add_parser("reader", help="the map reader's word on every bar (see omrpipe/reader.py)")
     p.add_argument("--job", required=True, help="the job directory")
     p.add_argument("--model", help="reader model (default: the job's, else the script's)")
@@ -159,6 +163,9 @@ def main(argv=None):
     if a.cmd == "ink":
         from . import ledger_ink
         return ledger_ink.main(a.job, a.threads, a.cache, a.det)
+    if a.cmd == "carry":
+        from . import carry
+        return carry.main(a.job)
     if a.cmd == "reader":
         from . import reader
         return reader.main(a.job, a.model, a.threads, a.cache, a.key, a.det)

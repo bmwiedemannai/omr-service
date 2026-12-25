@@ -44,7 +44,7 @@ import xml.etree.ElementTree as ET
 from collections import Counter
 from fractions import Fraction
 
-from . import VERSION, fix, lyrics, lywriter, musicxml, vote
+from . import VERSION, carry, fix, lyrics, lywriter, musicxml, vote
 from .layout import Layout
 
 NOTE_ORDER = ("grace cue chord pitch unpitched rest duration tie instrument footnote level "
@@ -440,7 +440,7 @@ def _signals(bar):
 COPIED = 10 ** 6          # seq of notes complete_voices added: not in the engine's reading
 
 
-def _manifest(parts, rows, job, div):
+def _manifest(parts, rows, job, div, carried=None):
     """What the checker needs to look at every bar on its page image: per page the
     bars of each staff with clef, key and the notes as the reader gave them (format:
     e11_homr_check.py --manifest). Notes this stage copied into a second voice are
@@ -448,9 +448,25 @@ def _manifest(parts, rows, job, div):
     Every note has its "onset" (quarters from the start of the bar, as the reading has
     it): the reader job rebuilds the reading's bar from this file, and without onsets a
     second voice that enters inside the bar stood on its first beat there (Taize photos:
-    123 of 1,229 bars, 23 Dec 2026)."""
+    123 of 1,229 bars, 23 Dec 2026).
+    carried ({(page, take): [[mark | None per staff] per system]}, carry.load): a bar on a
+    line that prints no clef gets the line's mark as "start" (carry.py): the clef and key
+    carried from an earlier system, or that there is none. Only one-staff bars get it, and
+    lines that print their clef none, so a print that repeats its clefs has the manifest
+    it always had."""
     images = {(p["page"], t["take"]): t["image"] for p in job["pages"] for t in p.get("takes", [])}
     where = {(r["part"], r["bar"]): (r["page"], r["take"]) for r in rows if r["shown"]}
+    lines = {(r["part"], r["bar"]): (r["system"], r["staff"]) for r in rows if r["shown"]}
+
+    def start_of(place, key):
+        system, staff = lines.get(key, (None, None))
+        marks = (carried or {}).get(place)
+        if marks is None or system is None or staff is None:
+            return None
+        try:
+            return marks[system][staff]
+        except IndexError:
+            return None
     pages = {}
     for pi, part in enumerate(parts):
         clef, key = {}, 0
@@ -488,7 +504,10 @@ def _manifest(parts, rows, job, div):
             place = where.get((pi + 1, k + 1))
             if place not in images:
                 continue
+            start = start_of(place, (pi + 1, k + 1)) if len(staffs) == 1 else None
             for staff, entry in sorted(staffs.items()):
+                if start:
+                    entry["start"] = start
                 # a bar of rests only goes to "empty": the checker has nothing to look at
                 # there, the map reader does (it may read notes homr did not)
                 which = 0 if any(not n["rest"] for n in entry["notes"]) else 1
@@ -1327,7 +1346,7 @@ def assemble(job, base="."):
     report = {"parts": names, "bars": rows, "flags": flags, "divisions": div, "layout": layout,
               "passed_through": {k: v for k, v in sorted(passed.items()) if v},
               "pages": [{"page": p, "take": t} for p, t, _l in carriers], "score": score,
-              "manifest": _manifest(parts, rows, job, div), "piece_roots": piece_roots,
+              "manifest": _manifest(parts, rows, job, div, carry.load(base)), "piece_roots": piece_roots,
               "lyrics": lyric_lines}
     return root, report
 

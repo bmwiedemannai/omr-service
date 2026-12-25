@@ -1,0 +1,303 @@
+"""carry: clef and key carried across systems and pages where a print does not repeat them.
+
+usage: omrpipe carry --job DIR          (after the pages are read, before assemble)
+
+Old prints leave clef and key signature out on later systems (Breitkopf 1812, Mozart
+K. 626: printed on some systems only). homr reads one page at a time: inside a page a
+line that surely prints no clef continues the clef and key of its voice's earlier line
+(homr/clef_key_model.py), at the top of a page it has nothing to continue and reads the
+line as the transformer guesses, mostly with key 0. On that print 196 of 1,523 bars the
+vote accepted were wrong, 166 of them by the missing key (25 Dec 2026).
+
+This stage looks at the pages of the job in reading order, by what homr --line-starts
+wrote into each layout file (per staff "start": what its clef/key model read at the
+line's start, and the clefs and key signatures the reading has within the line), and
+decides for every line that surely prints no clef where its clef and key come from.
+
+The rule, for one line without clef: go back system by system, on the same staff of the
+system (counted from the top), across page breaks, until a system prints the clef. That
+clef holds, with the key signature printed with it (a key signature printed without
+clef on the line itself or on a line on the way wins). Nothing is carried, and the line
+is "none", where on the way back
+  - a system has another number of staffs, or the staff is half of a grand staff,
+  - a page of the job has no staffs (or no layout with line starts),
+  - the reading claims a clef inside a system (so what the system ends with is not
+    what it starts with; a second clef right after the first counts),
+  - the reading claims a key signature inside a system (unless a key signature
+    printed nearer to the line already settled the key),
+  - the model is not sure whether a system prints a clef,
+  - the clef found is one the readers cannot write, or its key is not sure: the model
+    must be sure of it, and where the key stands against the other staffs of its system
+    (a transposing instrument, or a misreading) the reading itself must start with the
+    same key,
+  - no clef is found within MAX_BACK systems, or the job begins without one.
+"carried" has a confidence: the weakest of the model's probabilities on the way (no clef
+on each line passed, clef and key at the source).
+
+It writes
+  out/carry.json   {"version": 1, "pages": [{"page", "take", "image", "carry_in": file |
+                   null, "systems": [[mark | null per staff], ...]}], "reread": [page
+                   numbers], "counts": {...}}; mark = {"state": "carried", "clef", "key",
+                   "conf", "systems_back", "from": {"page", "image", "system", "staff"}}
+                   or {"state": "none", "why"}; null: the line prints its clef (or the
+                   model is unsure: read as before).
+  page/NAME.carry.json   per page whose first system continues the page before: what homr
+                   --carry-in takes ({"version": 1, "units": [{"clef", "key", "conf",
+                   "from"} | null per staff of the first system]}).
+"reread" names the pages whose reading does not yet use their carry-in file: read them
+again with `homr ... --line-starts --carry-in page/NAME.carry.json`, then run this stage
+once more (it then lists none) and assemble. The marks do not depend on the second
+reading: they come from the model's readings at the line starts, which stay.
+
+assemble puts the mark of a bar's line into out/manifest.json ("start" of the bar, only
+on lines without clef, so the manifest of a print that repeats its clefs is unchanged).
+The map readers (inkmap-omr reader_job) turn such a staff into pitches with the carried
+clef and key, all of them the same, and leave every bar of a "none" line open ("no
+clef/key at system start"): what five readers agree on under a guessed clef or key is
+not a confirmation.
+Deterministic: the same layouts give the same files.
+"""
+import json
+import os
+import sys
+
+SURE = 0.98            # the clef/key model's probability that counts as sure (homr's CLEF_SURE / KEY_SURE)
+MAX_BACK = 60          # systems to go back for a printed clef
+READABLE = ("G2", "F4", "C1", "C3", "C4")   # clefs the map readers write (reader_job CLEF)
+NO_START = "no clef/key at system start"
+
+
+def _lines(layout):
+    """[[start per staff] per system] of a layout, or None where it has no line starts."""
+    if not layout or not layout.get("systems"):
+        return None
+    out = []
+    for system in layout["systems"]:
+        row = []
+        for staff in system["staffs"]:
+            start = staff.get("start")
+            if start is None:
+                return None
+            row.append(dict(start, grand=bool(staff.get("grand")), unit=staff.get("unit")))
+        out.append(row)
+    return out
+
+
+def _kind(start):
+    """printed / none / unsure: what the model says about the clef at the line's start."""
+    read = start.get("read") or {}
+    if start.get("state") in ("none", "continued", "carried"):
+        return "none"
+    if start.get("state") == "printed" and read.get("clef") not in (None, "none") and \
+            read.get("clef_p", 0) >= SURE:
+        return "printed"
+    return "unsure"
+
+
+def _own_key(start):
+    """The key signature a line without clef prints itself, or None (homr: a sure one
+    other than 0 that does not stand against its system)."""
+    read = start.get("read") or {}
+    if read.get("key") and read.get("key_p", 0) >= SURE and not start.get("key_against_system"):
+        return read["key"]
+    return None
+
+
+def resolve(pages, p, s, j):
+    """The mark of line (page index p, system s, staff j), a line without clef.
+    pages: [{"page", "image", "lines": [[start]] | None}] in reading order."""
+    line = pages[p]["lines"][s][j]
+    conf = (line.get("read") or {}).get("clef_p", 0.0)
+    key = _own_key(line)
+    if key is not None:
+        conf = min(conf, line["read"]["key_p"])
+    cp, cs = p, s
+
+    def none(why):
+        return {"state": "none", "why": why}
+
+    if line["grand"]:
+        return none("a grand staff")
+    for back in range(1, MAX_BACK + 1):
+        if cs > 0:
+            pp, ps = cp, cs - 1
+        elif cp == 0:
+            return none("the job begins without a clef on this staff")
+        else:
+            pp = cp - 1
+            if not pages[pp]["lines"]:
+                return none("a page without staffs lies in between")
+            ps = len(pages[pp]["lines"]) - 1
+        row = pages[pp]["lines"][ps]
+        if len(row) != len(pages[cp]["lines"][cs]):
+            return none("another number of staffs on the way back")
+        prev = row[j]
+        if prev["grand"]:
+            return none("a grand staff")
+        if prev.get("clefs_inside"):
+            return none("the reading claims a clef change inside a system on the way back")
+        if key is None and prev.get("keys_inside"):
+            return none("the reading claims a key change inside a system on the way back")
+        kind = _kind(prev)
+        read = prev.get("read") or {}
+        if kind == "unsure":
+            return none("a system whose clef reading is not sure lies in between")
+        if kind == "printed":
+            clef = read["clef"]
+            if clef not in READABLE:
+                return none(f"the clef {clef} is not one the readers write")
+            if key is None:
+                written = prev.get("key") or 0
+                if read.get("key_p", 0) < SURE or (prev.get("key_against_system")
+                                                    and read.get("key") != written):
+                    return none("the key at the system that prints the clef is not sure")
+                key = read["key"]
+                conf = min(conf, read["key_p"])
+            conf = min(conf, read["clef_p"])
+            return {"state": "carried", "clef": clef, "key": key, "conf": round(conf, 4),
+                    "systems_back": back,
+                    "from": {"page": pages[pp]["page"], "image": pages[pp]["image"],
+                             "system": ps, "staff": j}}
+        conf = min(conf, read.get("clef_p", 0.0))
+        if key is None:
+            key = _own_key(prev)
+            if key is not None:
+                conf = min(conf, read["key_p"])
+        cp, cs = pp, ps
+    return none(f"no system with a printed clef within {MAX_BACK} systems")
+
+
+def marks(pages):
+    """Per page [[mark | None per staff] per system] ([] for a page without line starts)."""
+    out = []
+    for p, page in enumerate(pages):
+        rows = []
+        for s, row in enumerate(page["lines"] or []):
+            rows.append([resolve(pages, p, s, j) if _kind(start) == "none" else None
+                         for j, start in enumerate(row)])
+        out.append(rows)
+    return out
+
+
+def carry_in(page, rows):
+    """What homr --carry-in takes for a page: per unit of its first system (a grand staff
+    is one unit) the clef and key carried from the page before, None where the line
+    prints its clef, continues nothing or is a grand staff. None: nothing to carry."""
+    if not rows:
+        return None
+    units = {}
+    for start, mark in zip(page["lines"][0], rows[0]):
+        entry = None
+        if mark and mark["state"] == "carried" and mark["from"]["page"] != page["page"]:
+            entry = {"clef": mark["clef"], "key": mark["key"], "conf": mark["conf"],
+                     "from": mark["from"]}
+        units.setdefault(start["unit"], []).append(entry)
+    entries = [units[u][0] if len(units[u]) == 1 else None for u in sorted(units)]
+    return {"version": 1, "units": entries} if any(entries) else None
+
+
+def _uses(page, given):
+    """Does the page's reading already use its carry-in (homr marks the lines "carried")?"""
+    first = page["lines"][0]
+    by_unit = {start["unit"]: start for start in first}
+    return all(entry is None or by_unit[u].get("state") == "carried"
+               for u, entry in zip(sorted(by_unit), given["units"]))
+
+
+def job_pages(job_dir):
+    """The pages of a job in reading order with their layouts' line starts (the first
+    take with a layout; a page without one has lines None)."""
+    with open(os.path.join(job_dir, "job.json"), encoding="utf-8") as f:
+        job = json.load(f)
+    pages = []
+    for page in job["pages"]:
+        take = next((t for t in page.get("takes", []) if t.get("layout")), None) or \
+            next(iter(page.get("takes", [])), {})
+        layout = None
+        if take.get("layout"):
+            try:
+                with open(os.path.join(job_dir, take["layout"]), encoding="utf-8") as f:
+                    layout = json.load(f)
+            except (OSError, ValueError):
+                layout = None
+        pages.append({"page": page["page"], "take": take.get("take"), "image": take.get("image"),
+                      "layout": take.get("layout"), "lines": _lines(layout)})
+    return pages
+
+
+def carry_file(page):
+    """The page's carry-in file, relative to the job directory."""
+    base = page["layout"][:-len(".layout.json")] if (page["layout"] or "").endswith(".layout.json") \
+        else os.path.splitext(page["image"])[0]
+    return base + ".carry.json"
+
+
+def _dump(path, data):
+    text = json.dumps(data, indent=1, sort_keys=True) + "\n"
+    try:
+        with open(path, encoding="utf-8") as f:
+            if f.read() == text:
+                return
+    except OSError:
+        pass
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(text)
+
+
+def plan(pages):
+    """(what out/carry.json says, {carry-in file: content}) for the pages of a job."""
+    all_marks = marks(pages)
+    files, out_pages, reread = {}, [], []
+    counts = {"lines": 0, "printed_or_unsure": 0, "carried": 0, "carried_across_pages": 0, "none": 0}
+    why = {}
+    for page, rows in zip(pages, all_marks):
+        given = carry_in(page, rows)
+        name = None
+        if given:
+            name = carry_file(page)
+            files[name] = given
+            if not _uses(page, given):
+                reread.append(page["page"])
+        for row in rows:
+            for mark in row:
+                counts["lines"] += 1
+                if mark is None:
+                    counts["printed_or_unsure"] += 1
+                elif mark["state"] == "carried":
+                    counts["carried"] += 1
+                    counts["carried_across_pages"] += mark["from"]["page"] != page["page"]
+                else:
+                    counts["none"] += 1
+                    why[mark["why"]] = why.get(mark["why"], 0) + 1
+        out_pages.append({"page": page["page"], "take": page["take"], "image": page["image"],
+                          "carry_in": name, "systems": rows})
+    counts["none_why"] = dict(sorted(why.items()))
+    return {"version": 1, "pages": out_pages, "reread": reread, "counts": counts}, files
+
+
+def load(job_dir):
+    """{(page, take): [[mark | None]]} of out/carry.json, {} without the file."""
+    try:
+        with open(os.path.join(job_dir, "out", "carry.json"), encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, ValueError):
+        return {}
+    return {(p["page"], p["take"]): p["systems"] for p in data.get("pages", [])}
+
+
+def main(job_dir):
+    pages = job_pages(job_dir)
+    if not any(p["lines"] for p in pages):
+        print("carry: no layout of the job has line starts (homr --line-starts); nothing carried",
+              file=sys.stderr)
+    out, files = plan(pages)
+    for name, given in sorted(files.items()):
+        _dump(os.path.join(job_dir, name), given)
+    _dump(os.path.join(job_dir, "out", "carry.json"), out)
+    c = out["counts"]
+    print(f"carry: {c['lines']} lines, {c['carried']} continue a clef from an earlier system "
+          f"({c['carried_across_pages']} across a page break), {c['none']} have none; "
+          f"{len(out['reread'])} pages to read again with their carry-in"
+          + (": " + " ".join(str(n) for n in out["reread"]) if out["reread"] else ""))
+    return 0
