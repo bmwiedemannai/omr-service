@@ -1,4 +1,33 @@
 -------------------------------------------------------------------
+Sat Dec 26 16:50:00 UTC 2026 - Bernhard AI Wiedemann <obsclaudebmw@lsmod.de>
+
+- Update to omr-service main 676d2bd (0.1.0+git20261226.676d2bd)
+  and homr ours 7559f9a:
+  * review: the list names the reasons of the farm's newer vote
+    rules (a bar shorter than the others of its part, a line
+    without a clef to trust) and more of the reasons a reader has
+    no word; a bar whose reading rests on one reader says which
+  * review: the notes that were read, and those of a suggestion,
+    are ringed on the picture of the bar with their names
+  * a songbook page with two songs: the upbeat of the second song
+    is known, a repeat sign starts at the bar after it (homr), a
+    note whose head lies in the other staff of a system is put
+    there (homr)
+  * new, off by default: [server] carry = yes carries clef and key
+    across systems and pages where a print does not repeat them;
+    pages that continue the page before are read a second time
+    with its clefs, and a line without a clef to trust is left
+    open with a risk of 0.5 at least. homr writes the line starts
+    this needs only with its clef/key model ([engine homr] local
+    with --clef-key-model FILE); the model file is not part of
+    this package and not fetched by omr-service-setup. job.json
+    "carry" says what ran
+  * voices.ly: a piece that starts with a full bar after a short
+    last bar counts its bars anew; an upbeat of several note
+    values gets its \partial
+  * homr: an ending stands before the repeat of its barline
+
+-------------------------------------------------------------------
 Sat Dec 26 16:30:44 UTC 2026 - Bernhard AI Wiedemann <obsclaudebmw@lsmod.de>
 
 - Update to omr-service main 6ec8920 (0.1.0+git20261226.6ec8920):

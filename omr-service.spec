@@ -12,14 +12,14 @@
 
 # the commit of the homr branch in Source1, the revision _service fetches (make obs
 # checks that they agree)
-%define homr_rev f84b410c82
+%define homr_rev 7559f9aa6c
 # the Verovio toolkit of the score view: one file of the npm package in Source2, checked
 # against the hash `make verovio` checks
 %define verovio_version 6.4.1
 %define verovio_sha256 682b0917fa3b1a4977ed69cc19615816c21a95a71334be261e64d0aa5fa8a584
 
 Name:           omr-service
-Version:        0.1.0+git20261226.6ec8920
+Version:        0.1.0+git20261226.676d2bd
 Release:        0
 Summary:        Web service that reads photos of sheet music into MusicXML and LilyPond
 # omr-service and homr: AGPL-3.0-or-later / AGPL-3.0-only; the Verovio toolkit of the
