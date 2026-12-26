@@ -508,6 +508,14 @@ class Service(unittest.TestCase):
             answer = conn.getresponse()
             self.assertEqual((answer.status, json.loads(answer.read())["ok"]), (200, True), (method, path))
 
+    def test_a_burst_of_connections_waits_for_a_busy_server(self):
+        import socket
+        self.srv.shutdown()                          # nobody accepts: as busy as a server gets
+        conns = []
+        self.addCleanup(lambda: [c.close() for c in conns])
+        for _ in range(50):                          # a page with 50 images, through a proxy
+            conns.append(socket.create_connection(self.srv.server_address, timeout=3))
+
 
 class Helpers(unittest.TestCase):
     def test_png_size_reads_the_header_only(self):

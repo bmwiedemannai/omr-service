@@ -552,6 +552,9 @@ def _make_preview(src, dst):
 class Server(ThreadingHTTPServer):
     daemon_threads = True
     allow_reuse_address = True
+    # a proxy in front sends the images of a page at once, each on its own connection;
+    # of such a burst the default of 5 waiting connections drops what comes too early
+    request_queue_size = 128
 
     def __init__(self, cfg, verbose=False):
         super().__init__((cfg.bind, cfg.port), Handler)
