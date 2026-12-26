@@ -1,4 +1,18 @@
 -------------------------------------------------------------------
+Sat Dec 26 19:05:00 UTC 2026 - Bernhard AI Wiedemann <obsclaudebmw@lsmod.de>
+
+- Update to omr-service main 00fc525 (0.1.0+git20261226.00fc525)
+  and homr ours 4b9d0db:
+  * review: fewer marks on bars the readers confirm. An upbeat is
+    no doubt in the variant stage; where three or four of the
+    further readers have the reading's notes, the doubt of homr
+    or of one reader alone does not mark the bar (reason
+    vote.strong)
+  * homr: two voices on one pitch share their notehead; the second
+    one took a head of the other staff, so the readers could not
+    lay such a bar ("0 of 4 further readers")
+
+-------------------------------------------------------------------
 Sat Dec 26 16:50:00 UTC 2026 - Bernhard AI Wiedemann <obsclaudebmw@lsmod.de>
 
 - Update to omr-service main 676d2bd (0.1.0+git20261226.676d2bd)
