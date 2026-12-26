@@ -21,9 +21,14 @@ AGPL too.
 | `tests/` | Unit tests and an end-to-end test of the service with stand-in engines; `tests/ui/walk.mjs` drives the web UI in headless Chromium against a running instance. |
 
 The engines live next to this repository: `../homr`, `../audiveris`,
-`../partitur/BWV248/gemeinfrei/scripts/e11_homr_check.py`. Engine changes for this
-project are on the branch `omr-service` of each; for homr that branch is checked out in
-`../homr-omr-service`, so the main checkout and its farm deployment stay as they are.
+`../partitur/BWV248/gemeinfrei/scripts/e11_homr_check.py`. homr's changes for this
+project are on its branch `ours`, checked out in `../homr-ours` and published at
+https://github.com/bmwiedemannai/homr (AGPL-3.0). The package pins one commit of it
+(`_service`, `homr_rev` in the spec) and carries that source as `homr-REV.tar.xz`
+beside the service's own; a running service names the commit as its homr version, and
+the page's "Source" link (`source_url`) should lead to where both are, for omr.zq1.de
+the OBS package. Whatever homr commit is put on a public instance is pushed to that
+branch first.
 
 ## Installing
 
@@ -171,7 +176,7 @@ Known limits:
 ## Bench
 
 ```sh
-HOMR_SRC=../homr-omr-service ../work/venv/bin/python -I bench/run.py          # all cases, homr alone
+HOMR_SRC=../homr-ours ../work/venv/bin/python -I bench/run.py          # all cases, homr alone
 ../work/venv/bin/python -I bench/run.py --engine pipeline                     # homr with layout + assemble + review
 ../work/venv/bin/python -I bench/run.py aennchen                              # one case, nothing recorded
 ../work/venv/bin/python -I bench/lyrics.py                                    # the lyrics measure
