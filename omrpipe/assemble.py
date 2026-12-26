@@ -365,12 +365,8 @@ def _flatten(parts):
     out = []
     for part in parts:
         if part.nstaves > 1:
-            for bars in split_staves(part.bars, part.nstaves):
-                for new, old in zip(bars, part.bars):
-                    for name in ("take", "lay", "takes"):
-                        if hasattr(old, name) and not hasattr(new, name):
-                            setattr(new, name, getattr(old, name))
-                out.append(Part(bars))
+            # split_staves copies each bar: its take, layout and takes go with every staff
+            out += [Part(bars) for bars in split_staves(part.bars, part.nstaves)]
         else:
             out.append(part)
     return out
@@ -378,29 +374,44 @@ def _flatten(parts):
 
 def _split_rows(rows, flags, before, after):
     """The rows (and flags) of the bars placed so far, after _flatten made one part per staff of the parts:
-    they name parts by number, and a part with two staffs moves every part below it."""
+    they name parts by number, and a part with two staffs moves every part below it.
+
+    A row of a part with two staffs becomes one row per staff. A staff that the bar's reading does not
+    have is not shown there (a page that printed the part on one staff: the lower staff has no row with
+    "shown", or the page would count a bar that is not on it).
+    A flag on such a part is said once per staff, in the order of the staffs: what it says (bars
+    missing and filled with rests, bars that are not where they belong) holds for each of them, and
+    whoever reads flags looks a part up by its one number."""
     base, n = [], 0
     for part in before:
         base.append(n)
         n += max(1, part.nstaves)
+    moved = []
     for f in flags:
-        if "part" in f:
-            f["part"] = base[f["part"] - 1] + 1
+        if "part" not in f:
+            moved.append(f)
+            continue
+        old = before[f["part"] - 1]
+        f["part"] = base[f["part"] - 1] + 1
+        moved.append(f)
+        moved += [{**f, "part": f["part"] + s} for s in range(1, max(1, old.nstaves))]
+    flags[:] = moved
     out = []
     for r in rows:
         old = before[r["part"] - 1]
         if old.nstaves <= 1:
             out.append({**r, "part": base[r["part"] - 1] + 1})
             continue
-        for s in range(old.nstaves):
-            k = base[r["part"] - 1] + s
-            bar = after[k].bars[r["bar"] - 1]
+        staffs = [after[base[r["part"] - 1] + s].bars[r["bar"] - 1] for s in range(old.nstaves)]
+        read = [bool(bar.evs) for bar in staffs]
+        for s, bar in enumerate(staffs):
             lay = getattr(bar, "lay", None)
             system, staff, box = _bar_place(bar, lay)
-            out.append({**r, "part": k + 1, "system": system, "staff": staff, "bbox": box,
+            out.append({**r, "part": base[r["part"] - 1] + s + 1, "system": system, "staff": staff, "bbox": box,
                         "space": _space(lay, system, staff),
                         "notes": sum(1 for e in bar.evs if e.note and e.midi is not None),
-                        "shared": bar.shared, "signals": _signals(bar)})
+                        "shared": bar.shared, "signals": _signals(bar),
+                        "shown": bool(r["shown"]) and (read[s] or not any(read))})
     rows[:] = out
 
 

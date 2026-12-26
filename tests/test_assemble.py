@@ -440,16 +440,16 @@ def parts(*bodies):
 
 
 class Sections(Assemble):
-    def sectioned_job(self, first, second, **options):
-        """One page that homr read in two sections with different staff counts."""
+    def sectioned_job(self, first, second, *more, **options):
+        """One page that homr read in two (or more) sections with different staff counts."""
         page_dir = os.path.join(self.tmp.name, "page")
-        for name, text in (("p001-t1.musicxml", first), ("p001-t1.2.musicxml", second)):
+        names = ["p001-t1.musicxml"] + [f"p001-t1.{k}.musicxml" for k in range(2, 3 + len(more))]
+        for name, text in zip(names, (first, second, *more)):
             with open(os.path.join(page_dir, name), "w", encoding="utf-8") as f:
                 f.write(text)
         with open(os.path.join(page_dir, "p001-t1.layout.json"), "w", encoding="utf-8") as f:
-            json.dump({"version": 1, "systems": [], "sections": [
-                {"file": "p001-t1.musicxml", "systems": []},
-                {"file": "p001-t1.2.musicxml", "systems": []}]}, f)
+            json.dump({"version": 1, "systems": [],
+                       "sections": [{"file": name, "systems": []} for name in names]}, f)
         spec = {"title": "", "layout": "asis", "part_names": [], "pages": [{"page": 1, "takes": [
             {"take": 1, "image": "page/p001-t1.png", "reading": "page/p001-t1.musicxml",
              "layout": "page/p001-t1.layout.json", "sha256": "cd" * 32}]}]}
@@ -510,6 +510,44 @@ class Sections(Assemble):
         _score, bars, _rev = self.sectioned_job(two, three)
         self.assertEqual([(f["code"], f.get("part")) for f in bars["flags"]],
                          [("layout.barcount_mismatch", 3), ("layout.staff_count_changes", None)])
+
+    def test_a_flag_on_a_part_of_two_staffs_is_said_for_both(self):
+        # a part of two staffs with one bar beside a staff with two: the flag names part 1. Four single
+        # staffs follow: the part becomes parts 1 and 2 and both were filled with rests, so both are named
+        # (and the single staff, part 2 before, is part 3, then part 4 among the four)
+        q = lambda step, octave: note(step, octave, 2 * D, 1, 1, pos=(10, 10))
+        head = ('<attributes><divisions>2</divisions><key><fifths>-2</fifths></key><time><beats>2</beats>'
+                '<beat-type>4</beat-type></time><staves>2</staves><clef number="1"><sign>G</sign><line>2</line>'
+                '</clef><clef number="2"><sign>F</sign><line>4</line></clef></attributes>')
+        first = parts(f'<measure number="1">{head}{BAR1}</measure>', single([q("G", 4), q("A", 4)]))
+        four = parts(*(single([q(step, 4)]) for step in "CDEF"))
+        _score, bars, _rev = self.sectioned_job(first, four)
+        flags = [(f["code"], f.get("part")) for f in bars["flags"]]
+        self.assertEqual(flags, [("layout.barcount_mismatch", 1), ("layout.barcount_mismatch", 2),
+                                 ("layout.staff_count_changes", None)])
+        self.assertEqual(sorted({r["part"] for r in bars["bars"] if r["bar"] == 1 and r["notes"]}), [1, 2, 4])
+
+    def test_a_staff_the_page_did_not_print_is_not_shown(self):
+        # a part of two staffs, then the same part read with one staff, then three single staffs: when the
+        # part becomes two parts, the lower one has nothing in the second bar. Its row there must not say
+        # "shown" (the page would count a bar it does not have; shown with no notes is an empty bar read)
+        one = parts(single([note("C", 5, 2 * D, 1, 1, pos=(10, 10))]))
+        three = parts(*(single([note(step, 4, 2 * D, 1, 1, pos=(10, y))]) for step, y in (("C", 10), ("D", 50), ("E", 90))))
+        _score, bars, _rev = self.sectioned_job(page([BAR1]), one, three)
+        rows = {(r["part"], r["bar"]): r for r in bars["bars"]}
+        self.assertEqual(sorted(rows), [(1, 1), (1, 2), (1, 3), (2, 3), (3, 1), (3, 2), (3, 3)])
+        self.assertEqual([(rows[k]["shown"], rows[k]["notes"]) for k in ((1, 2), (3, 2))], [(True, 1), (False, 0)])
+        self.assertEqual([(rows[k]["shown"], rows[k]["notes"]) for k in ((1, 1), (3, 1))], [(True, 4), (True, 3)])
+        ids = self.manifest_ids()
+        self.assertEqual(ids["P1/s1/b2"], [("C", 5)])
+        self.assertNotIn("P3/s1/b2", {k for k, v in ids.items() if v})
+
+    def test_take_and_layout_stay_with_both_staffs(self):
+        # _flatten copies the bars (split_staves): the take of a bar is on the row of either staff
+        three = parts(*(single([note(step, 4, 2 * D, 1, 1)]) for step in "CDE"))
+        _score, bars, _rev = self.sectioned_job(page([BAR1]), three)
+        self.assertEqual([(r["part"], r["take"], r["page"]) for r in bars["bars"] if r["bar"] == 1 and r["shown"]],
+                         [(1, 1, 1), (3, 1, 1)])
 
     def test_sections_with_different_staff_counts_are_joined_and_flagged(self):
         q = lambda step, octave, voice=1: note(step, octave, D, voice, 1)
@@ -639,6 +677,12 @@ class ToldStaves(Assemble):
             {"page": 1, "takes": [{"take": 1, "image": "page/p001-t1.png",
                                    "reading": "page/p001-t1.musicxml",
                                    "layout": "page/p001-t1.layout.json", "sha256": "ef" * 32}]}]}
+        then = options.pop("then", None)
+        if then is not None:               # a second page that the job does not name the staffs of
+            with open(os.path.join(page_dir, "p002-t1.musicxml"), "w", encoding="utf-8") as f:
+                f.write(then)
+            spec["pages"].append({"page": 2, "takes": [{"take": 1, "image": "page/p002-t1.png",
+                                                        "reading": "page/p002-t1.musicxml", "sha256": "ab" * 32}]})
         spec.update(options)
         with open(os.path.join(self.tmp.name, "job.json"), "w", encoding="utf-8") as f:
             json.dump(spec, f)
@@ -667,6 +711,33 @@ class ToldStaves(Assemble):
         self.assertEqual([n.midi for n in score.notes if n.part == 2], [48, 50, 52, 52])
         self.assertEqual(bars["flags"], [])
         self.assertEqual([r["shown"] for r in bars["bars"] if r["part"] == 1], [False, False])
+
+    def test_a_told_page_and_then_a_page_with_more_staffs(self):
+        # page 1: the job names its staffs (S, B; the oboe rests), B has one bar where S has two. Page 2 is
+        # not told and has four staffs: the three parts get places among four (outer stay outer), and the
+        # rows and flags of page 1 follow: B is part 4 everywhere
+        q = self.q
+        two = parts(single([q("G", 4) + q("A", 4), q("B", 4) + q("B", 4)]),
+                    single([q("C", 3) + q("D", 3)], clef="F", line=4))
+        four = parts(*(single([q(step, octave) + q(step, octave)]) for step, octave in
+                       (("C", 6), ("D", 5), ("E", 4), ("F", 3))))
+        score, bars, rev = self.told_job([(two, [0])], [2], staves={"1": [[1, 2]]}, then=four)
+        self.assertEqual(score.bars, [3, 3, 3, 3])
+        rows = {(r["part"], r["bar"]): r for r in bars["bars"]}
+        self.assertEqual([(k, rows[k]["shown"], rows[k]["notes"]) for k in sorted(rows) if k[1] == 1],
+                         [((1, 1), False, 0), ((2, 1), True, 2), ((4, 1), True, 2)])
+        self.assertEqual([(f["code"], f.get("part"), f.get("bar")) for f in bars["flags"]],
+                         [("layout.barcount_mismatch", 4, None), ("layout.bar_misplaced", 4, 1),
+                          ("layout.bar_misplaced", 4, 2), ("layout.staff_count_changes", None, 3)])
+        with open(os.path.join(self.tmp.name, "out", "manifest.json"), encoding="utf-8") as f:
+            man = json.load(f)
+        ids = {b["id"]: sorted((n["step"], n["octave"]) for n in b["notes"] if not n["rest"])
+               for key in ("pages", "empty") for pg in man.get(key, []) for b in pg["bars"]}
+        self.assertEqual(ids["P2/s1/b1"], [("A", 4), ("G", 4)])
+        self.assertEqual(ids["P4/s1/b1"], [("C", 3), ("D", 3)])
+        self.assertEqual(ids["P4/s1/b3"], [("F", 3), ("F", 3)])
+        risky = {(i["part"], i["bar"]) for i in rev["items"] if i.get("risk") == 0.9}
+        self.assertEqual(risky, {("P4", 1), ("P4", 2)})
 
     def test_a_page_whose_staffs_do_not_add_up_is_not_used_and_every_bar_is_listed(self):
         q = self.q
