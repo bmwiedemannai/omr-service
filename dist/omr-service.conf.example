@@ -32,6 +32,13 @@ variant_pre = 0.02
 # `omrpipe work run` reads every page with a doubtful bar)
 variant_min_marked = 5
 # variant_risk_model =
+# clef and key carried across systems and pages where a print does not repeat them, and
+# homr's line starts for the readers' clef check (omrpipe/carry.py): homr writes into its
+# layout what every line starts with, pages whose first system continues the page before
+# are read a second time, and bars on a line without a trusted clef stay open in the vote.
+# Needs homr's clef/key model: [engine homr] with --clef-key-model FILE (below). Without
+# the model homr writes no line starts and this does nothing; job.json "carry" says so.
+carry = no
 
 [users]
 # name = token (at least 16 characters; e.g. `python3 -c "import secrets; print(secrets.token_urlsafe(24))"`)
@@ -52,6 +59,9 @@ version = git -C ~/git/music/omr-service rev-parse --short=10 HEAD
 # fixes and the N9 round-A transformer; homr-svc is the shipped transformer, kept for comparison):
 #   run = farm
 #   farm_name = homr-n9a
+# --clef-key-model FILE (ck5h.onnx, sha256 2c60dc04...; not in git and not fetched by
+# omr-service-setup): homr reads the clef and key at the start of every line again and, with
+# [server] carry = yes, says in its layout what each line starts with. Append it to `local`.
 [engine homr]
 run = local
 local = ~/git/music/work/venv/bin/python -I -c "import os, sys; sys.path.insert(0, os.path.expanduser('~/git/music/homr-n9a')); from homr.main import main; main()" --split-braces-from 7

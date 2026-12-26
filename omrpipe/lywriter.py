@@ -141,6 +141,7 @@ def _voice_text(bars, voice, other, german, upper, lengths, starts=()):
     rel = Relative()
     lines, ok = [], True
     carry = ""
+    short_before = False                         # the bar before was written without its bar check
     for i, bar in enumerate(bars):
         mine = bar["voices"].get(voice, [])
         theirs = bar["voices"].get(other, []) if other else []
@@ -208,8 +209,14 @@ def _voice_text(bars, voice, other, german, upper, lengths, starts=()):
             attrs += f"\\time {time[0]}/{time[1]} "
         if i > 0 and i in starts and 0 < length < Fraction(4 * time[0], time[1]):
             d = durations(length)
+            whole = length / 4                   # an upbeat of several note values: \partial 8*5
             if d and len(d) == 1:
                 attrs += f"\\partial {d[0]} "
+            elif whole.denominator & (whole.denominator - 1) == 0:
+                attrs += f"\\partial {whole.denominator}*{whole.numerator} "
+        elif i > 0 and i in starts and short_before:
+            # the piece before ended on a short bar without its bar check: this one counts anew
+            attrs += "\\set Timing.measurePosition = #ZERO-MOMENT "
         if upper and bar["opens"]:
             # the repeat sign stands where the bar before ends; with a repeat ending there both
             before = bars[i - 1]["barline"] if i else None
@@ -220,6 +227,7 @@ def _voice_text(bars, voice, other, german, upper, lengths, starts=()):
         # bar that fails its check; the next piece sets the place in the bar anew (\partial)
         last = i + 1 in starts or i + 1 == len(bars)
         check = "" if last and 0 < length < Fraction(4 * time[0], time[1]) else " |"
+        short_before = not check
         lines.append("  " + carry + attrs + " ".join(tokens) + check + (f"  % {i + 1}" if (i + 1) % 5 == 0 else ""))
     return "\n".join(lines), ok
 

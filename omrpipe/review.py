@@ -254,6 +254,7 @@ def review(job_dir):
     upbeat = risk_model.pickups(score, starts)  # {(part, bar)}: short by design, 0-based
     fill = risk_model.bar_fill(score, starts) if model else {}
     voted = support.load(out)                   # (part, bar) -> the word of every reader of the vote
+    no_clef = support.starts(out)               # (part, bar) -> a line without a clef to trust
     # the shape signs (R6b; a model without weights for them scores as before)
     marks = risk_model.notations(os.path.join(out, "score.musicxml"))
     shape = risk_model.shape_signs(score, marks, starts) if model else {}
@@ -519,50 +520,61 @@ def review(job_dir):
                                       f"gives this part {wrong_clef[1]}: every note of the staff "
                                       "may be read on the wrong lines"})
             risk = max(risk or 0, CLEF_RISK)
+        no_start = no_clef.get((row["part"], row["bar"])) if notes else None
+        if no_start and not any(r["code"] in ("reader.no_clef", "reader.clef_doubt") for r in reasons):
+            reasons.append(support.start_reason(no_start))       # also where no reader ran
+        if any(r["code"] in ("reader.no_clef", "reader.clef_doubt") for r in reasons):
+            # every reader stands on the same guessed or doubtful clef: what they agree on
+            # confirms nothing, and every note of the line may be on the wrong lines
+            risk = max(risk or 0, CLEF_RISK)
         if second and second["agrees"]:
             confirmed += 1
             if not reasons:
                 continue                      # two readers agree and nothing speaks against it
             reasons.append({"code": "vote.two_readers_agree",
                             "detail": "the second reader has the same notes"})
-        elif verdicts and all(v.get("checked") for v in verdicts):
-            looked += 1
-            left = sorted({x for v in verdicts for x in v.get("not_checked", [])})
-            unsure = Counter(x["reason"] for v in verdicts for x in v.get("review", []))
-            reasons.append({"code": "vote.single_reading",
-                            "detail": "one reading; the detector compared its notes with the page"
-                                      + ("; not checked: " + ", ".join(left) if left else "")})
-            if unsure:
-                reasons.append({"code": "e11.unsure",
-                                "detail": "the detector itself was unsure: " + ", ".join(
-                                    f"{k} x{n}" for k, n in sorted(unsure.items()))})
-        elif not votes and row["page"] in read_pages and row["notes"]:
-            # the readers of the vote read this page and none of them has a bar here
-            reasons.append({"code": "reader.no_bar",
-                            "detail": "the further readers read fewer bars on this line of the page than "
-                                      "the reading has, and none of their bars was laid on this one"})
-            reasons.append({"code": "vote.readers_open",
-                            "detail": f"0 of {len(support.READERS)} further readers have the same notes; "
-                                      "that did not confirm the bar"})
-        elif votes:
-            # the readers of the vote had their word: say what it came to
-            k = support.counts(votes)
-            if all(e.get("agrees") for e in votes):
-                by_readers += 1
-                reasons.append({"code": "vote.readers_agree",
-                                "detail": f"{k['agree']} of {len(support.READERS)} further readers have "
-                                          "the same notes"
-                                          + (" (an upbeat: it need not fill the metre)"
-                                             if any(e.get("upbeat") for e in votes) else "")})
-            else:
-                reasons.append({"code": "vote.readers_open",
-                                "detail": f"{k['agree']} of {len(support.READERS)} further readers have "
-                                          "the same notes; that did not confirm the bar"})
         else:
-            reasons.append({"code": "vote.unverified",
-                            "detail": "one reading, no second reader"
-                                      + ("" if check else " and no checker")
-                                      + (", and the checker could not check this bar" if check else "")})
+            checked = bool(verdicts) and all(v.get("checked") for v in verdicts)
+            has_vote = bool(votes) or (row["page"] in read_pages and bool(row["notes"]))
+            if checked:
+                looked += 1
+                left = sorted({x for v in verdicts for x in v.get("not_checked", [])})
+                unsure = Counter(x["reason"] for v in verdicts for x in v.get("review", []))
+                if not has_vote:              # beside the vote's readers it is not the one reading
+                    reasons.append({"code": "vote.single_reading",
+                                    "detail": "one reading; the detector compared its notes with the page"
+                                              + ("; not checked: " + ", ".join(left) if left else "")})
+                if unsure:
+                    reasons.append({"code": "e11.unsure",
+                                    "detail": "the detector itself was unsure: " + ", ".join(
+                                        f"{k} x{n}" for k, n in sorted(unsure.items()))})
+            if not votes and row["page"] in read_pages and row["notes"]:
+                # the readers of the vote read this page and none of them has a bar here
+                reasons.append({"code": "reader.no_bar",
+                                "detail": "the further readers read fewer bars on this line of the page than "
+                                          "the reading has, and none of their bars was laid on this one"})
+                reasons.append({"code": "vote.readers_open",
+                                "detail": f"0 of {len(support.READERS)} further readers have the same notes; "
+                                          "that did not confirm the bar"})
+            elif votes:
+                # the readers of the vote had their word: say what it came to
+                k = support.counts(votes)
+                if all(e.get("agrees") for e in votes):
+                    by_readers += 1
+                    reasons.append({"code": "vote.readers_agree",
+                                    "detail": f"{k['agree']} of {len(support.READERS)} further readers have "
+                                              "the same notes"
+                                              + (" (an upbeat: it need not fill the metre)"
+                                                 if any(e.get("upbeat") for e in votes) else "")})
+                else:
+                    reasons.append({"code": "vote.readers_open",
+                                    "detail": f"{k['agree']} of {len(support.READERS)} further readers have "
+                                              "the same notes; that did not confirm the bar"})
+            elif not checked:
+                reasons.append({"code": "vote.unverified",
+                                "detail": "one reading, no second reader"
+                                          + ("" if check else " and no checker")
+                                          + (", and the checker could not check this bar" if check else "")})
         if row["shared"]:
             reasons.append({"code": "asm.shared_notehead", "count": row["shared"],
                             "detail": "a note one voice had alone was given to both voices"})

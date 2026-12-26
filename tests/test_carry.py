@@ -132,8 +132,46 @@ class Plan(unittest.TestCase):
         self.assertEqual(out["counts"]["carried_across_pages"], 2)
 
     def test_a_page_read_with_its_carry_in_is_not_read_again(self):
-        pages = [page(1, [printed("G2", -2)]), page(2, [none("carried")])]
-        self.assertEqual(carry.plan(pages)[0]["reread"], [])
+        pages = [page(1, [printed("G2", -2)]), page(2, [dict(none("carried"), key=-2)])]
+        out = carry.plan(pages)[0]
+        self.assertEqual((out["reread"], out["reread_images"]), ([], []))
+
+    def test_a_page_read_with_another_carry_in_is_read_again(self):
+        """The page before got a new take with another key: the old carried reading is stale."""
+        pages = [page(1, [printed("G2", -2)]), page(2, [dict(none("carried"), key=1)])]
+        out = carry.plan(pages)[0]
+        self.assertEqual((out["reread"], out["reread_images"]), ([2], ["page/p002.png"]))
+
+    def test_every_take_of_a_page_has_its_marks_and_its_carry_in(self):
+        """assemble takes the take the reader doubts least: a second take must not come without marks."""
+        second = dict(page(2, [none()], [none()]), take=2, image="page/p002-t2.png", layout="page/p002-t2.layout.json")
+        pages = [page(1, [printed("C4", -1)]), dict(page(2, [dict(none("carried"), key=-1, clef="C4")]), others=[second])]
+        out, files = carry.plan(pages)
+        self.assertEqual([(p["page"], p["take"]) for p in out["pages"]], [(1, 1), (2, 1), (2, 2)])
+        self.assertEqual([[m["state"] for row in out["pages"][2]["systems"] for m in row]], [["carried", "carried"]])
+        self.assertEqual(sorted(files), ["page/p002-t2.carry.json", "page/p002.carry.json"])
+        self.assertEqual(files["page/p002-t2.carry.json"]["units"][0]["clef"], "C4")
+        # the first take is read with its carry-in already, the second not yet
+        self.assertEqual((out["reread"], out["reread_images"]), ([2], ["page/p002-t2.png"]))
+        self.assertEqual(out["counts"]["lines"], 2)          # the lines of the print, counted once
+
+    def test_a_page_stands_in_the_chain_with_its_first_take_that_has_line_starts(self):
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, "page"))
+            staff = lambda start: {"systems": [{"staffs": [{"grand": False, "unit": 0, **start}]}]}
+            for name, lay in (("p001-t1", staff({})), ("p001-t2", staff({"start": printed("C4", -1)})),
+                              ("p002-t1", staff({"start": none()}))):
+                with open(os.path.join(d, "page", name + ".layout.json"), "w") as f:
+                    json.dump(lay, f)
+            take = lambda p, t: {"take": t, "image": f"page/p{p:03d}-t{t}.png", "layout": f"page/p{p:03d}-t{t}.layout.json"}
+            with open(os.path.join(d, "job.json"), "w") as f:
+                json.dump({"pages": [{"page": 1, "takes": [take(1, 1), take(1, 2)]},
+                                     {"page": 2, "takes": [take(2, 1)]}]}, f)
+            pages = carry.job_pages(d)
+            self.assertEqual([(p["page"], p["take"], bool(p["lines"]), len(p["others"])) for p in pages],
+                             [(1, 2, True, 0), (2, 1, True, 0)])
+            out = carry.run(d)
+            self.assertEqual((out["counts"]["carried_across_pages"], out["reread_images"]), (1, ["page/p002-t1.png"]))
 
     def test_a_print_with_all_clefs_has_nothing_to_carry(self):
         out, files = carry.plan([page(1, [printed()], [printed()]), page(2, [printed()])])
@@ -208,10 +246,12 @@ with open(stem + ".musicxml", "w") as f:
     f.write(open(os.environ["FAKE_READING"]).read() % (key, clef[0], clef[1], "A" if clef[0] == "C" else "B"))
 lines = [[[50, 30 + 10 * k], [300, 30 + 10 * k]] for k in range(5)]
 start = {"state": state, "read": read, "clef": "%s%d" % clef, "key": key, "clefs_inside": [], "keys_inside": []}
+staff = {"unit": 0, "grand": False, "space": 10.0, "lines": lines, "start": start}
+if os.environ.get("FAKE_NO_STARTS"):         # a homr without the clef/key model
+    del staff["start"]
 with open(stem + ".layout.json", "w") as f:
     json.dump({"version": 1, "sections": [{"file": os.path.basename(stem) + ".musicxml", "systems": [0]}],
-               "systems": [{"barlines": [], "staffs": [{"unit": 0, "grand": False, "space": 10.0,
-                                                        "lines": lines, "start": start}]}]}, f)
+               "systems": [{"barlines": [], "staffs": [staff]}]}, f)
 """
 
 
@@ -260,6 +300,9 @@ class InTheService(unittest.TestCase):
                          [("C4", -1, "A", False), ("C4", -1, "A", True)])
         self.assertEqual(bars[1]["start"]["from"], {"page": 1, "image": "page/p001-t1.png", "system": 0, "staff": 0})
         self.assertFalse(glob_first(d))
+        with open(os.path.join(d, "job.json")) as f:
+            self.assertEqual(json.load(f)["carry"], {"ran": True, "lines": 2, "carried": 1, "carried_across_pages": 1,
+                                                     "none": 0, "doubt": 0, "read_with_carry_in": [2]})
 
     def test_a_failed_second_reading_keeps_the_first(self):
         os.environ["FAKE_FAIL_SECOND"] = "1"
@@ -273,8 +316,24 @@ class InTheService(unittest.TestCase):
         # the first reading (guessed G clef) with the mark of the carried clef: the readers will differ
         self.assertEqual((bars[1]["clef"], bars[1]["start"]["clef"]), ("G2", "C4"))
         with open(os.path.join(d, "job.json")) as f:
-            self.assertTrue(any("second time" in p["detail"] for p in json.load(f)["problems"]))
+            spec = json.load(f)
+        self.assertTrue(any("second time" in p["detail"] for p in spec["problems"]))
+        self.assertEqual(spec["carry"]["read_with_carry_in"], [])
         self.assertFalse(glob_first(d))
+
+    def test_a_homr_that_writes_no_line_starts_is_named(self):
+        """carry = yes with a homr that lacks the clef/key model: nothing happens, and job.json says why."""
+        os.environ["FAKE_NO_STARTS"] = "1"
+        self.addCleanup(os.environ.pop, "FAKE_NO_STARTS", None)
+        svc = self.service()
+        job = svc.run_job({(1, 1): TS.png(), (2, 1): TS.png()})
+        self.assertEqual((job["state"], job["error"]), ("done", ""))
+        d = self.job_dir(svc, job)
+        self.assertFalse(os.path.exists(os.path.join(d, "out/carry.json")))
+        with open(os.path.join(d, "job.json")) as f:
+            note = json.load(f)["carry"]
+        self.assertFalse(note["ran"])
+        self.assertIn("--clef-key-model", note["reason"])
 
     def test_without_the_option_nothing_is_carried(self):
         svc = self.service(carry_on=False)

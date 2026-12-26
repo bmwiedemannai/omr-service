@@ -55,6 +55,11 @@ It writes
 again with `homr ... --line-starts --carry-in page/NAME.carry.json`, then run this stage
 once more (it then lists none) and assemble. The marks do not depend on the second
 reading: they come from the model's readings at the line starts, which stay.
+A page with several takes: the first take with a layout stands for the page where a later
+page looks back, and every further take with line starts has its own entry in "pages",
+its own carry-in file and, where its reading does not use it yet, its image in
+"reread_images" (the images to read again, all takes), since assemble takes the take
+into the score that the reader doubts least.
 The service does all of that with `[server] carry = yes` (omrsvc/jobs.py: homr gets
 --line-starts, the pages named are read again within the stage "read"); without line
 starts in the layouts this stage writes nothing and the job is as it always was.
@@ -202,16 +207,15 @@ def resolve(pages, p, s, j):
     return none(f"no system with a printed clef within {MAX_BACK} systems")
 
 
+def page_marks(pages, p):
+    """[[mark | None per staff] per system] of page p ([] for a page without line starts)."""
+    return [[resolve(pages, p, s, j) if _kind(start) == "none" else doubt(start)
+             for j, start in enumerate(row)] for s, row in enumerate(pages[p]["lines"] or [])]
+
+
 def marks(pages):
     """Per page [[mark | None per staff] per system] ([] for a page without line starts)."""
-    out = []
-    for p, page in enumerate(pages):
-        rows = []
-        for s, row in enumerate(page["lines"] or []):
-            rows.append([resolve(pages, p, s, j) if _kind(start) == "none" else doubt(start)
-                         for j, start in enumerate(row)])
-        out.append(rows)
-    return out
+    return [page_marks(pages, p) for p in range(len(pages))]
 
 
 def carry_in(page, rows):
@@ -232,31 +236,43 @@ def carry_in(page, rows):
 
 
 def _uses(page, given):
-    """Does the page's reading already use its carry-in (homr marks the lines "carried")?"""
+    """Does the page's reading already use this carry-in? homr marks the lines "carried" and
+    its reading starts with the clef and key given; a reading made with another carry-in
+    (the page before has changed since) does not count."""
     first = page["lines"][0]
     by_unit = {start["unit"]: start for start in first}
-    return all(entry is None or by_unit[u].get("state") == "carried"
+    return all(entry is None or (by_unit[u].get("state") == "carried"
+                                 and (by_unit[u].get("clef"), by_unit[u].get("key")) == (entry["clef"], entry["key"]))
                for u, entry in zip(sorted(by_unit), given["units"]))
 
 
 def job_pages(job_dir):
     """The pages of a job in reading order with their layouts' line starts (the first
-    take with a layout; a page without one has lines None)."""
+    take with a layout; a page without one has lines None). "others": the page's further
+    takes that have line starts: assemble may take any of them into the score, so each
+    gets its own marks and carry-in, as if it stood in the first take's place."""
     with open(os.path.join(job_dir, "job.json"), encoding="utf-8") as f:
         job = json.load(f)
+
+    def lines_of(take):
+        if not take.get("layout"):
+            return None
+        try:
+            with open(os.path.join(job_dir, take["layout"]), encoding="utf-8") as f:
+                return _lines(json.load(f))
+        except (OSError, ValueError):
+            return None
     pages = []
     for page in job["pages"]:
-        take = next((t for t in page.get("takes", []) if t.get("layout")), None) or \
-            next(iter(page.get("takes", [])), {})
-        layout = None
-        if take.get("layout"):
-            try:
-                with open(os.path.join(job_dir, take["layout"]), encoding="utf-8") as f:
-                    layout = json.load(f)
-            except (OSError, ValueError):
-                layout = None
-        pages.append({"page": page["page"], "take": take.get("take"), "image": take.get("image"),
-                      "layout": take.get("layout"), "lines": _lines(layout)})
+        read = [(t, lines_of(t)) for t in page.get("takes", [])]
+        # the page's place in the chain: its first take with line starts, else the first
+        # with a layout (a page without staffs), else the first
+        take = next((t for t, lines in read if lines), None) or \
+            next((t for t, _lines in read if t.get("layout")), None) or next((t for t, _lines in read), {})
+        entry = lambda t, lines: {"page": page["page"], "take": t.get("take"), "image": t.get("image"),
+                                  "layout": t.get("layout"), "lines": lines}
+        pages.append(dict(entry(take, next((lines for t, lines in read if t is take), None)),
+                          others=[entry(t, lines) for t, lines in read if lines and t is not take]))
     return pages
 
 
@@ -283,19 +299,26 @@ def _dump(path, data):
 def plan(pages):
     """(what out/carry.json says, {carry-in file: content}) for the pages of a job."""
     all_marks = marks(pages)
-    files, out_pages, reread = {}, [], []
+    files, out_pages, reread, images = {}, [], [], []
     counts = {"lines": 0, "printed_or_unsure": 0, "carried": 0, "carried_across_pages": 0, "none": 0,
               "doubt": 0}
     why = {}
-    for page, rows in zip(pages, all_marks):
+    takes = []                                   # (page as marks() takes it, its marks, counted)
+    for i, (page, rows) in enumerate(zip(pages, all_marks)):
+        takes.append((page, rows, True))
+        for other in page.get("others", ()):     # a further take, in the place of the first
+            takes.append((other, page_marks(pages[:i] + [other] + pages[i + 1:], i), False))
+    for page, rows, counted in takes:
         given = carry_in(page, rows)
         name = None
         if given:
             name = carry_file(page)
             files[name] = given
             if not _uses(page, given):
-                reread.append(page["page"])
-        for row in rows:
+                images.append(page["image"])
+                if page["page"] not in reread:
+                    reread.append(page["page"])
+        for row in rows if counted else ():
             for mark in row:
                 counts["lines"] += 1
                 if mark is None:
@@ -308,8 +331,9 @@ def plan(pages):
                     why[mark["why"]] = why.get(mark["why"], 0) + 1
         out_pages.append({"page": page["page"], "take": page["take"], "image": page["image"],
                           "carry_in": name, "systems": rows})
-    counts["none_why"] = dict(sorted(why.items()))
-    return {"version": 1, "pages": out_pages, "reread": reread, "counts": counts}, files
+    counts["none_why"] = dict(sorted(why.items()))       # of the lines marked none or doubt
+    return {"version": 1, "pages": out_pages, "reread": reread, "reread_images": images,
+            "counts": counts}, files
 
 
 def load(job_dir):

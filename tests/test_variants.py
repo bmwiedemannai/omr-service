@@ -144,6 +144,27 @@ class Plan(unittest.TestCase):
             self.assertEqual(v["bars"], {"P1/s1/b2": {"homr": [0, 0], "reader": [1, 1]}})
 
 
+    def test_homr_variants_have_no_word_on_a_line_without_its_own_clef(self):
+        """A carried line (manifest "start"): the variant's system is read alone, on a guessed clef."""
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as d:
+            self.job(d)
+            variants.plan(d, 0.02)
+            seen = []
+            with mock.patch.object(variants, "_variant_bars", return_value=[]), \
+                    mock.patch.object(variants, "compare_page",
+                                      side_effect=lambda bars, *a: seen.append([b["id"] for b in bars]) or {}):
+                variants.compare(d)
+                self.assertEqual(set(map(tuple, seen)), {("P1/s1/b2",)})
+                path = os.path.join(d, "out", "manifest.json")
+                man = json.load(open(path))
+                man["pages"][0]["bars"][1]["start"] = {"state": "carried", "clef": "C4", "key": -1}
+                json.dump(man, open(path, "w"))
+                del seen[:]
+                variants.compare(d)
+                self.assertEqual(set(map(tuple, seen)), {()})
+
+
 class FakeCfg:
     def __init__(self, engines=("omrpipe", "homr", "e11-reader"), model=""):
         self.engines = {e: None for e in engines}

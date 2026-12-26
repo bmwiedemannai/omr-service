@@ -373,7 +373,9 @@ def compare(job_dir):
         if pg is None:
             continue
         kept = set(p["bars"])
-        bars = [b for b in pg["bars"] if b["id"] in kept]
+        # a bar on a line without a clef of its own (the "start" omrpipe carry gives it): homr
+        # reads the variant's system alone, on a guessed clef, so its notes say nothing here
+        bars = [b for b in pg["bars"] if b["id"] in kept and "start" not in b]
         sp = staff_space(pg["bars"])
         for name in sorted(p["homr"]):
             v = p["homr"][name]

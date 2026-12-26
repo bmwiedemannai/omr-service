@@ -502,10 +502,10 @@ class Pipeline:
         A page homr fails on the second time keeps its first reading; its lines stay marked,
         so their bars stand on the carried clef for the readers and differ from the reading."""
         out = map_carry.run(self.dir)
-        if not out or not out["reread"]:
+        items = (out or {}).get("reread_images") or []
+        if not items:
+            self._carry_note(spec, out)
             return
-        images = {p["page"]: p["image"] for p in out["pages"]}
-        items = [images[n] for n in out["reread"]]
         first = {}
         for item in items:
             stem = os.path.join(self.dir, item[:-4])
@@ -513,29 +513,49 @@ class Pipeline:
                            if p.endswith((".musicxml", ".layout.json"))]
             for path in first[item]:
                 os.replace(path, path + ".first")
-        bad = self.stage("carry", "homr", ["--no-title"] + HOMR_OPTIONS
-                         + ["--line-starts", "--carry-in", "{path_stem}.carry.json", "{}"], items,
-                         ["page/{stem}.musicxml", "page/{stem}.layout.json"], stage_name="read")
-        for item in items:
-            if item in bad:
-                stem = os.path.join(self.dir, item[:-4])
-                for path in glob.glob(glob.escape(stem) + ".*"):
-                    if path.endswith((".musicxml", ".layout.json")):
-                        os.remove(path)
-                for path in first[item]:
-                    os.replace(path + ".first", path)
-                m = TAKE.search(item)
-                self.problems.append({"code": "engine.failed", "page": int(m[1]), "take": int(m[2]),
-                                      "detail": "homr could not read this take a second time with the "
-                                                f"clefs of the page before ({bad[item]}); the first "
-                                                "reading is used"})
-            else:
-                for path in first[item]:
-                    os.remove(path + ".first")
+        bad = dict.fromkeys(items, "not read")       # what holds if the stage does not come back
+        try:
+            bad = self.stage("carry", "homr", ["--no-title"] + HOMR_OPTIONS
+                             + ["--line-starts", "--carry-in", "{path_stem}.carry.json", "{}"], items,
+                             ["page/{stem}.musicxml", "page/{stem}.layout.json"], stage_name="read")
+        finally:
+            # a take without a second reading (failed, or the job was cancelled) keeps its first
+            for item in items:
+                if item in bad:
+                    stem = os.path.join(self.dir, item[:-4])
+                    for path in glob.glob(glob.escape(stem) + ".*"):
+                        if path.endswith((".musicxml", ".layout.json")):
+                            os.remove(path)
+                    for path in first[item]:
+                        os.replace(path + ".first", path)
+                else:
+                    for path in first[item]:
+                        os.remove(path + ".first")
+        for item in sorted(bad):
+            m = TAKE.search(item)
+            self.problems.append({"code": "engine.failed", "page": int(m[1]), "take": int(m[2]),
+                                  "detail": "homr could not read this take a second time with the "
+                                            f"clefs of the page before ({bad[item]}); the first "
+                                            "reading is used"})
         if bad:
             spec["problems"] = self.problems
-            self._write_json("job.json", spec)
-        map_carry.run(self.dir)
+        self._carry_note(spec, map_carry.run(self.dir))
+
+    def _carry_note(self, spec, out):
+        """job.json "carry": what the stage did, or why it did nothing. out: carry.run()'s
+        word (None: no layout has line starts)."""
+        if out is None:
+            spec["carry"] = {"ran": False, "reason": "homr wrote no line starts into its layouts "
+                                                     "(it needs its clef/key model, --clef-key-model)"}
+        else:
+            c = out["counts"]
+            # the pages whose reading stands on what the page before left them with
+            given = sorted({p["page"] for p in out["pages"]
+                            if p["carry_in"] and p["image"] not in out["reread_images"]})
+            spec["carry"] = {"ran": True, "lines": c["lines"], "carried": c["carried"],
+                             "carried_across_pages": c["carried_across_pages"],
+                             "none": c["none"], "doubt": c["doubt"], "read_with_carry_in": given}
+        self._write_json("job.json", spec)
 
     def _variants(self, spec):
         """The variant stage (on by default, [server] variant_stage; omrpipe/variants.py):

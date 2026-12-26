@@ -434,7 +434,8 @@ const sheetNow = () => b.eval(`(() => {
   const nav = !${q('#scorenav')}.hidden
   return { sheet: nav ? ${q('#spage')}.textContent : '', next: nav && !${q('#snext')}.disabled, systems: box.querySelectorAll('g.system').length, focus: document.activeElement.id,
     bars: [...box.querySelectorAll('g.measure')].map(m => { const staffs = [...m.querySelectorAll(':scope > g.staff')]
-      return { staffs: staffs.map(g => around([...g.querySelectorAll(':scope > path')].map(rect))), end: around([...m.querySelectorAll(':scope > g.barLine path')].map(rect)), words: [...m.querySelectorAll('g.verse')].map(g => [staffs.indexOf(g.closest('g.staff')), +g.dataset.n, rect(g)]) } }),
+      return { staffs: staffs.map(g => around([...g.querySelectorAll(':scope > path')].map(rect))), end: around([...m.querySelectorAll(':scope > g.barLine path')].map(rect)), // the place of a syllable is its text: the dash after it can run on past the end of a short last system
+        words: [...m.querySelectorAll('g.verse')].map(g => [staffs.indexOf(g.closest('g.staff')), +g.dataset.n, rect(g.querySelector('text') || g)]) } }),
     marks: [...box.querySelectorAll('.vm')].map(e => ({ id: e.dataset.id || '', key: e.dataset.key || '', cls: e.getAttribute('class').replace('vm ', ''), tab: e.getAttribute('tabindex'), role: e.getAttribute('role'),
       label: e.getAttribute('aria-label') || '', box: rect(e), width: parseFloat(getComputedStyle(e).strokeWidth), dash: getComputedStyle(e).strokeDasharray })),
     badges: [...box.querySelectorAll('.marks text')].map(t => t.textContent) }

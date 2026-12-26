@@ -142,6 +142,26 @@ class Reasons(unittest.TestCase):
         self.assertEqual(self.codes(entry(m9=HOMR, v4=None, head=None, graph=None, why="need_2_of:x")),
                          ["reader.too_few"])
 
+    def test_the_reasons_of_the_newer_vote_rules_are_named(self):
+        """+fill (homr's bar is short, a reader has a full one) and the two refusals for a line
+        without a trusted clef, where every reader may have homr's notes."""
+        same = dict(m9=HOMR, v4=HOMR, head=HOMR, graph=HOMR)
+        short = support.reasons([entry(v4=HOMR, head=HOMR, graph=HOMR, why="homr_fill:m9")])
+        self.assertEqual([r["code"] for r in short], ["reader.differs", "reader.short"])
+        self.assertIn("map reader reads a full bar", short[1]["detail"])
+        self.assertIn("map reader and map reader v4 read a full bar",
+                      support.reasons([entry(head=HOMR, graph=HOMR, why="homr_fill:m9,v4")])[1]["detail"])
+        self.assertEqual(self.codes(entry(**same, why=support.NO_START)), ["reader.no_clef"])
+        self.assertEqual(self.codes(entry(**same, why=support.DOUBT_START)), ["reader.clef_doubt"])
+
+    def test_a_reader_without_a_word_says_why(self):
+        e = entry(m9=HOMR, v4=HOMR)
+        for why, text in (("fill", "does not fill the bar"), ("stemless", "without a stem"),
+                          ("voices_stem", "two voices"), ("hollow_beamed", "under a beam"),
+                          ("clef_change", "clef inside a line")):
+            e["readers"]["graph"] = {"reading": "n", "homr": None, "open": why}
+            self.assertIn(text, support.silent(e)["graph"])
+
     def test_the_detail_names_the_readers_and_their_notes(self):
         detail = support.reasons([entry(v4=HOMR)])[0]["detail"]
         self.assertIn("1 of 4 readers", detail)
@@ -294,6 +314,64 @@ class Review(Assemble):
         self.assertNotIn("vote.unverified", [c for i in data["items"] for c in [r["code"] for r in i["reasons"]]])
         self.assertEqual((data["summary"]["confirmed_by_readers"], data["summary"]["unverified"]), (1, 3))
         self.assertIn("the further readers confirm 1 part-bars", data["summary"]["sentence"])
+
+    def test_beside_the_checker_the_vote_still_has_its_word(self):
+        """A job with both the checker and the vote's readers: the bar is not "one reading"."""
+        self.job([page([BAR1, BAR2])])
+        out = os.path.join(self.tmp.name, "out")
+        upper = "0:65/1 0:69/1 1:67/1 1:71/1"
+        yes = entry(upper, upper, upper, upper, agrees=True)
+        for op in yes["readers"].values():
+            op["homr"] = True
+        with open(os.path.join(out, "manifest.json"), encoding="utf-8") as f:
+            ids = [b["id"] for p in json.load(f)["pages"] for b in p["bars"]]
+        with open(os.path.join(out, "check.json"), "w", encoding="utf-8") as f:
+            json.dump({"bars": {i: {"checked": True, "flags": [], "review": []} for i in ids}}, f)
+        with open(os.path.join(out, "reader.json"), "w", encoding="utf-8") as f:
+            json.dump({"version": 1, "pages": [], "bars": {"P1/s1/b1": yes}, "onsets": "manifest"}, f)
+        review.review(self.tmp.name)
+        with open(os.path.join(out, "review.json"), encoding="utf-8") as f:
+            data = json.load(f)
+        codes = [r["code"] for r in self.bar(data)["reasons"]]
+        self.assertIn("vote.readers_agree", codes)
+        self.assertNotIn("vote.single_reading", codes)
+        self.assertEqual(data["summary"]["confirmed_by_readers"], 1)
+        # the lower staff has no word of the vote's readers: there the checker's word stands alone
+        self.assertNotIn("vote.single_reading", [r["code"] for r in self.bar(data, "P1", 2)["reasons"]])
+
+    def test_a_line_without_a_trusted_clef_is_marked_whatever_the_readers_agree_on(self):
+        upper = "0:65/1 0:69/1 1:67/1 1:71/1"
+        for why, code in ((support.NO_START, "reader.no_clef"), (support.DOUBT_START, "reader.clef_doubt")):
+            e = entry(upper, upper, upper, upper, why=why)
+            for op in e["readers"].values():
+                op["homr"] = True
+            item = self.bar(self.reviewed({"P1/s1/b1": e}, onsets=True))
+            self.assertIn(code, [r["code"] for r in item["reasons"]])
+            self.assertIn("vote.readers_open", [r["code"] for r in item["reasons"]])
+            self.assertGreaterEqual(item["risk"], review.CLEF_RISK)
+
+    def test_a_line_without_a_trusted_clef_is_marked_where_no_reader_ran_too(self):
+        """The mark is in the manifest (carry): a failed reader stage must not hide it."""
+        for state, code in (("none", "reader.no_clef"), ("doubt", "reader.clef_doubt")):
+            self.job([page([BAR1, BAR2])])
+            path = os.path.join(self.tmp.name, "out", "manifest.json")
+            with open(path, encoding="utf-8") as f:
+                man = json.load(f)
+            bars = [b for pg in man["pages"] + man.get("empty", []) for b in pg["bars"]]
+            for b in bars:
+                if b["id"].startswith("P1/") and b["id"].endswith("/b1"):
+                    b["start"] = {"state": state, "clef": "G2", "key": None}
+            self.assertEqual(support.starts(os.path.dirname(path)), {})   # as assembled: no mark
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump(man, f)
+            self.assertEqual(support.starts(os.path.dirname(path)), {(1, 1): state})
+            review.review(self.tmp.name)
+            with open(os.path.join(self.tmp.name, "out", "review.json"), encoding="utf-8") as f:
+                data = json.load(f)
+            item = self.bar(data)
+            self.assertEqual([r["code"] for r in item["reasons"] if r["code"].startswith("reader.")], [code])
+            self.assertGreaterEqual(item["risk"], review.CLEF_RISK)
+            self.assertNotIn("reader.", " ".join(r["code"] for r in self.bar(data, "P1", 2)["reasons"]))
 
     def test_without_the_vote_a_bar_is_unverified_as_before(self):
         self.job([page([BAR1, BAR2])])

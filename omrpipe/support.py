@@ -65,6 +65,37 @@ def load(out_dir):
     return out
 
 
+def starts(out_dir):
+    """{(part, bar): "none" | "doubt"} for the bars of a line without a trusted clef (the
+    "start" omrpipe carry gives a bar in out/manifest.json), 1-based like bars.json. It
+    holds whether or not a reader ran."""
+    try:
+        with open(os.path.join(out_dir, "manifest.json"), encoding="utf-8") as f:
+            man = json.load(f)
+    except (OSError, ValueError):
+        return {}
+    out = {}
+    for page in man.get("pages", []) + man.get("empty", []):
+        for bar in page.get("bars", []):
+            m = re.fullmatch(r"P(\d+)/s(\d+)/b(\d+)", bar.get("id", ""))
+            state = (bar.get("start") or {}).get("state")
+            if m and state in ("none", "doubt"):
+                key = (int(m[1]), int(m[3]))
+                out[key] = "none" if "none" in (state, out.get(key)) else "doubt"
+    return out
+
+
+def start_reason(state):
+    """The reason of a bar on a line without a clef to trust ("none") or with one in doubt."""
+    if state == "none":
+        return {"code": "reader.no_clef", "detail": "this line prints no clef, and none could "
+                "be carried over from the lines before it: every reader stands on a guessed "
+                "clef and key here"}
+    return {"code": "reader.clef_doubt", "detail": "the notes of this line were not read "
+            "in the clef that the line prints, or a second clef was seen: every reader "
+            "stands on a doubtful clef here"}
+
+
 def onsets(out_dir):
     """True where the reader job compared the reading with its own onsets (out/reader.json
     "onsets": "manifest": a manifest of 23 Dec 2026 or later and a reader job that takes them).
@@ -115,7 +146,18 @@ SILENT = {"unplaced": "its bars of this staff could not be laid on the bars of t
           "low_conf": "it was not sure of its own reading",
           "voices_col": "it could not tell the two voices apart",
           "voices_dir": "it could not tell the two voices apart",
-          "voices_fill": "it could not tell the two voices apart"}
+          "voices_fill": "it could not tell the two voices apart",
+          "voices_stem": "it could not tell the two voices apart",
+          "fill": "its own reading does not fill the bar",
+          "stemless": "it saw a filled notehead without a stem",
+          "hollow_beamed": "it saw a hollow notehead under a beam",
+          "pos_clash": "it saw two noteheads in one place",
+          "clef_change": "it does not read a clef inside a line",
+          "key_change": "it does not read a key signature inside a line"}
+# the vote's word for a bar on a line without a trusted clef (inkmap-omr reader_job, from the
+# "start" omrpipe carry puts on such bars): the readers all stand on the same clef and key there
+NO_START = "no clef/key at system start"
+DOUBT_START = "clef at system start in doubt"
 
 
 def silent(entry):
@@ -325,6 +367,13 @@ def reasons(entries, notes=None, known=()):
         elif why == "fill_bad":
             out.append({"code": "reader.fill", "detail": "the readers agree with the reading, but the "
                                                          "bar does not fill the metre"})
+        elif why.startswith("homr_fill:"):
+            who = [n for n in why.split(":", 1)[1].split(",") if n in NAMES]
+            out.append({"code": "reader.short", "detail": "the bar is shorter than the other bars of "
+                        "this part" + (f", and {_list(who)} read{'s' if len(who) == 1 else ''} a full "
+                                       "bar here" if who else "")})
+        elif why in (NO_START, DOUBT_START):
+            out.append(start_reason("none" if why == NO_START else "doubt"))
         elif not other:
             out.append({"code": "reader.too_few", "detail": f"only {len(back)} of {len(READERS)} readers "
                         "could confirm this bar" + ("; " + _silent_text(entry, none) if none else "")})

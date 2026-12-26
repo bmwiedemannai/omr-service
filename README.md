@@ -315,6 +315,47 @@ What each milestone of [DESIGN.md](DESIGN.md) came to. Numbers are from the benc
   - Open: two of the five breath marks were read as fermatas; the brackets of first and
     second endings are not read; map reader v4 reads notes into repeat signs, so its word
     is withdrawn on such a line; words of the second song were laid under bars of the first.
+- **The farm's newer vote rules, the clef check and carried clefs (26 Dec 2026).** The
+  reader stage asks the farm for `e11-reader` by name, so it reads with the rule the farm
+  has (`r6c+tie+fill+hrange+lfit+tieg`, clef option `confirmed`) without a change here.
+  What the service adds:
+  - `[server] carry = yes` (`omrpipe/carry.py`): homr writes into its layout what every
+    line starts with (`--line-starts`), pages whose first system continues the page before
+    are read a second time with the clefs of that page (`--carry-in`), the bars of a line
+    without a clef get the carried clef and key as their `start` in the manifest, and the
+    readers leave a line without a trusted clef open. homr writes line starts only with
+    its clef/key model: `[engine homr]` needs `--clef-key-model FILE` (ck5h.onnx, 10 MB,
+    not in git and not fetched by `omr-service-setup`); without it nothing happens and
+    job.json `carry` says so. Every take of a page gets its own marks.
+  - The list names the newer reasons: `reader.short` (the bar is shorter than the others
+    of its part and a reader has a full one), `reader.no_clef`, `reader.clef_doubt` (both
+    with a risk of 0.5 at least: what the readers agree on under a guessed clef confirms
+    nothing), and more of the reasons a reader gives for having no word. Beside the
+    checker the vote's word is still shown.
+  - Measured on the 80 Taizé photo songs (1,283 bars with a truth partner; the farm's
+    vote on jobs built from each reading; `accepted` = the vote confirms the bar):
+
+    | homr reading | bars right | accepted right | accepted wrong | marked | wrong, not marked |
+    |---|---|---|---|---|---|
+    | service until now (f84b410) | 1,210 | 656 | 4 | 135 | 42 |
+    | `ours` 7559f9a, no clef/key model | 1,214 | 658 | 4 | 134 | 41 |
+    | the same with ck5h, line starts and carry | 1,214 | 686 | 4 (the same) | 133 | 41 |
+    | the farm's homr-n9a options (hb0 + ck5h) | 1,210 | 684 | 4 | 135 | 46 |
+
+    With ck5h 87 of the 89 MusicXML files of the Taizé and bench pages are byte for byte
+    those without it (the NBA page gets a clef right); 28 more right bars are accepted,
+    no accepted bar is lost and no wrong one added. The round-B transformer hb0 gains nothing on this material
+    (bench 1,521 against 1,522 noteheads), so the service keeps homr's own transformer.
+    Job 3's photo through the whole service with this configuration: 38 of 38 staff-bars
+    right, 32 confirmed by the readers, 7 bars marked.
+  - `voices.ly`: a piece that starts with a full bar after a short last bar counts anew,
+    and an upbeat of several note values gets its `\partial` too. Ring names grow with
+    the picture. homr 7559f9a: an ending stands before the repeat of its barline.
+  - Open: the variant stage reads a system alone, so its homr readings have no word on a
+    carried line (they are left out there); a second reading with the carry-in is shown
+    as stage "read" and can cover an earlier failure of that stage in the progress view
+    (the problem stays in job.json); `staff_of_head` can move a note into a voice that
+    has a rest at that place.
 
 The risk of a bar is a probability from one model for all sources (`omrpipe/risk.py`,
 `omrpipe/risk_model.json`). The signs of doubt (the reader's own probabilities, what the

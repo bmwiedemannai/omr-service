@@ -55,6 +55,21 @@ class Pieces(unittest.TestCase):
                                "\\key a \\major \\partial 4 c,4 |", '\\bar ".|:" f2. |  % 5',
                                'a2 \\bar ":|."'])
 
+    def test_a_full_bar_after_a_short_last_bar_counts_anew(self):
+        """No upbeat to set the place in the bar: without a reset every barline of the piece is off."""
+        got = voice([HEAD + n("D"), n("E", 3), n("G", 2), NEW_KEY + n("F", 3), n("A", 3)], starts=[0, 3])
+        self.assertEqual(got[3:5], ["g2", "\\key a \\major \\set Timing.measurePosition = #ZERO-MOMENT f2. |"])
+        # a piece that follows a full last bar needs nothing
+        got = voice([HEAD + n("E", 3), n("G", 3), NEW_KEY + n("F", 3), n("A", 3)], starts=[0, 2])
+        self.assertEqual(got[1:3], ["g2. |", "\\key a \\major f2. |"])
+
+    def test_an_upbeat_of_several_note_values_is_a_partial_too(self):
+        head = HEAD.replace("<divisions>1</divisions>", "<divisions>2</divisions>")
+        long = lambda step, dur: (f"<note><pitch><step>{step}</step><octave>4</octave></pitch>"
+                                  f"<duration>{dur}</duration><voice>1</voice></note>")
+        got = voice([head + long("E", 6), NEW_KEY + long("F", 5), long("A", 6)], starts=[0, 1])
+        self.assertTrue(got[1].startswith("\\key a \\major \\partial 8*5 "), got[1])
+
     def test_as_one_piece_the_key_changes_and_the_short_bars_are_checked(self):
         got = voice(self.MEASURES)
         self.assertEqual(got[3:5], ['g2 \\bar ":|." |', "\\key a \\major c,4 |"])
