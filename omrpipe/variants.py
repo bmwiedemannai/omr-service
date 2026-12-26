@@ -367,7 +367,9 @@ def compare(job_dir):
         man = json.load(f)
     by_img = {os.path.normpath(os.path.join("out", pg["image"])).replace(os.sep, "/"): pg
               for pg in man.get("pages", []) + man.get("empty", [])}
-    res = defaultdict(lambda: {"homr": [0, 0], "reader": [0, 0]})
+    # "fill_bad": of the reader's differing words, those that are only "the bar does not fill
+    # its metre" while the readers have the notes of the reading: no doubt on an upbeat
+    res = defaultdict(lambda: {"homr": [0, 0], "reader": [0, 0], "fill_bad": 0})
     for p in pl["pages"]:
         pg = by_img.get(p["image"])
         if pg is None:
@@ -396,6 +398,7 @@ def compare(job_dir):
                 continue
             res[bid]["reader"][0] += 1
             res[bid]["reader"][1] += not v.get("agrees")
+            res[bid]["fill_bad"] += not v.get("agrees") and v.get("why") == "fill_bad"
     _dump({"version": 1, "pre": pl["pre"], "bars": {k: res[k] for k in sorted(res)}},
           os.path.join(job_dir, "out", "variants.json"))
     print(f"variants: {len(res)} bars with a word")

@@ -300,6 +300,7 @@ class Review(Assemble):
         yes = entry(upper, upper, upper, upper, agrees=True)
         for op in yes["readers"].values():
             op["homr"] = True
+        yes["confirm"] = True                     # v4's own word, as its "homr" says
         no = entry(lower, "0:53/2 0:60/2", "0:53/2 0:60/2", "0:53/2 0:60/2", why="need_2_of:x")
         no["readers"]["m9"]["homr"] = True
         data = self.reviewed({"P1/s1/b1": yes, "P2/s1/b1": no}, onsets=True)
@@ -372,6 +373,88 @@ class Review(Assemble):
             self.assertEqual([r["code"] for r in item["reasons"] if r["code"].startswith("reader.")], [code])
             self.assertGreaterEqual(item["risk"], review.CLEF_RISK)
             self.assertNotIn("reader.", " ".join(r["code"] for r in self.bar(data, "P1", 2)["reasons"]))
+
+    def test_three_readers_with_the_reading_outweigh_the_doubt_of_one(self):
+        """v4 alone differs (the sign the risk model knows): with three of four readers on the
+        reading's side that does not mark the bar; with two, or an open vote, it counts as before."""
+        upper = "0:65/1 0:69/1 1:67/1 1:71/1"
+
+        def bar(with_reading, agrees=True, **more):
+            e = entry(*[upper if name in with_reading else "0:60/2" for name in ("m9", "v4", "head", "graph")],
+                      agrees=agrees, **more)
+            for name, op in e["readers"].items():
+                op["homr"] = name in with_reading
+            e["confirm"] = "v4" in with_reading
+            return self.bar(self.reviewed({"P1/s1/b1": e}, onsets=True))
+        two = bar(("m9", "head"))
+        self.assertGreater(two["risk"], review.VOTE_CAP)
+        self.assertNotIn("vote.strong", [r["code"] for r in two["reasons"]])
+        three = bar(("m9", "head", "graph"))
+        self.assertEqual(three["risk"], review.VOTE_CAP)
+        strong = [r for r in three["reasons"] if r["code"] == "vote.strong"]
+        self.assertEqual([r["was"] for r in strong], [two["risk"]])
+        self.assertIn("3 of 4", strong[0]["detail"])
+        # a veto leaves the bar open: three readers with the same notes do not lift it
+        vetoed = bar(("m9", "head", "graph"), agrees=False, why="tie")
+        self.assertEqual(vetoed["risk"], two["risk"])
+        self.assertNotIn("vote.strong", [r["code"] for r in vetoed["reasons"]])
+
+    def strong(self, before_review):
+        """Bar 1 of P1 with three of four readers on the reading's side, reviewed after
+        before_review(out directory) changed the job's files."""
+        upper = "0:65/1 0:69/1 1:67/1 1:71/1"
+        e = entry(upper, "0:60/2", upper, upper, agrees=True)
+        for name, op in e["readers"].items():
+            op["homr"] = name != "v4"
+        e["confirm"] = False
+        self.job([page([BAR1, BAR2])])
+        out = os.path.join(self.tmp.name, "out")
+        with open(os.path.join(out, "reader.json"), "w", encoding="utf-8") as f:
+            json.dump({"version": 1, "pages": [], "bars": {"P1/s1/b1": e}, "onsets": "manifest"}, f)
+        before_review(out)
+        review.review(self.tmp.name)
+        with open(os.path.join(out, "review.json"), encoding="utf-8") as f:
+            return self.bar(json.load(f))
+
+    def test_the_strong_vote_alone_is_no_sign_of_doubt(self):
+        item = self.strong(lambda out: None)
+        self.assertEqual(item["risk"], review.VOTE_CAP)
+        self.assertIn("vote.strong", review.QUIET)
+        self.assertNotIn("crop", item)            # nothing but quiet reasons: no picture of the bar
+
+    def test_a_line_without_a_trusted_clef_is_marked_whatever_three_readers_say(self):
+        def doubt(out):
+            path = os.path.join(out, "manifest.json")
+            with open(path, encoding="utf-8") as f:
+                man = json.load(f)
+            for b in (b for pg in man["pages"] + man.get("empty", []) for b in pg["bars"]):
+                if b["id"].startswith("P1/") and b["id"].endswith("/b1"):
+                    b["start"] = {"state": "doubt", "clef": "G2", "key": None}
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump(man, f)
+        item = self.strong(doubt)
+        self.assertEqual(item["risk"], review.CLEF_RISK)
+        codes = [r["code"] for r in item["reasons"]]
+        self.assertIn("reader.clef_doubt", codes)
+        self.assertNotIn("vote.strong", codes)
+
+    def test_variant_readings_that_differ_keep_their_weight(self):
+        """Not counted on a truth set yet: the strong vote does not outweigh them."""
+        def variants(words):
+            def write(out):
+                with open(os.path.join(out, "variants.json"), "w", encoding="utf-8") as f:
+                    json.dump({"version": 1, "bars": {"P1/s1/b1": words}}, f)
+                path = os.path.join(self.tmp.name, "job.json")      # the stage's own model
+                with open(path, encoding="utf-8") as f:
+                    job = json.load(f)
+                with open(path, "w", encoding="utf-8") as f:
+                    json.dump(dict(job, risk_model="variants"), f)
+            return write
+        agree = self.strong(variants({"homr": [4, 0], "reader": [2, 0]}))
+        self.assertLessEqual(agree["risk"], review.VOTE_CAP)
+        for words in ({"homr": [4, 0], "reader": [2, 2]}, {"homr": [4, 2], "reader": [2, 0]}):
+            item = self.strong(variants(words))
+            self.assertNotIn("vote.strong", [r["code"] for r in item["reasons"]])
 
     def test_without_the_vote_a_bar_is_unverified_as_before(self):
         self.job([page([BAR1, BAR2])])

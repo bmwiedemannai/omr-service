@@ -122,8 +122,9 @@ def upbeat_word(reader):
 
 def load_variants(out_dir):
     """The variant stage's words per bar (out/variants.json, omrpipe/variants.py):
-    {(part, bar): {"homr": [words, differing], "reader": [words, differing]}}, summed over
-    the staffs of a part. {} when the stage did not run."""
+    {(part, bar): {"homr": [words, differing], "reader": [words, differing], "fill_bad": n}},
+    summed over the staffs of a part; fill_bad: the differing reader words that say only
+    "does not fill the metre" (upbeat_variants). {} when the stage did not run."""
     path = os.path.join(out_dir, "variants.json")
     if not os.path.exists(path):
         return {}
@@ -133,11 +134,20 @@ def load_variants(out_dir):
     for key, value in sorted(data.get("bars", {}).items()):
         part, _staff, bar = key.split("/")
         k = (int(part[1:]), int(bar[1:]))
-        mine = out.setdefault(k, {"homr": [0, 0], "reader": [0, 0]})
+        mine = out.setdefault(k, {"homr": [0, 0], "reader": [0, 0], "fill_bad": 0})
         for kind in ("homr", "reader"):
             for i in (0, 1):
                 mine[kind][i] += value.get(kind, [0, 0])[i]
+        mine["fill_bad"] += value.get("fill_bad", 0)
     return out
+
+
+def upbeat_variants(v):
+    """load_variants' entry of a bar that is an upbeat (pickups()): a reader variant that left
+    the bar open only because it does not fill the metre agrees with the reading, as the
+    vote of the first reading does there (upbeat_word)."""
+    n, d = v["reader"]
+    return dict(v, reader=[n, max(0, d - v.get("fill_bad", 0))])
 
 
 def variant_features(v):

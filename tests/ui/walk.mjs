@@ -418,7 +418,7 @@ async function removeByHand(w, built) {
 }
 
 // ---- the score, drawn in the browser by the Verovio toolkit -----------------------
-const QUIET = ['vote.unverified', 'vote.single_reading', 'e11.unsure', 'vote.two_readers_agree', 'vote.readers_agree', 'vote.readers_open']
+const QUIET = ['vote.unverified', 'vote.single_reading', 'e11.unsure', 'vote.two_readers_agree', 'vote.readers_agree', 'vote.readers_open', 'vote.strong']
 const inDoubt = (i) => i.reasons.some(r => !QUIET.includes(r.code))
 const strength = (i) => i.risk == null ? +inDoubt(i) : i.risk < 0.3 ? 1 : i.risk < 0.6 ? 2 : 3
 const scorable = (i) => Number.isInteger(i.bar) && (i.kind === 'bar' || (i.kind === 'lyric_line' && /^P\d+$/.test(i.part || '') && Number.isInteger(i.verse)))

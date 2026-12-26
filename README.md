@@ -348,6 +348,27 @@ What each milestone of [DESIGN.md](DESIGN.md) came to. Numbers are from the benc
     (bench 1,521 against 1,522 noteheads), so the service keeps homr's own transformer.
     Job 3's photo through the whole service with this configuration: 38 of 38 staff-bars
     right, 32 confirmed by the readers, 7 bars marked.
+  - Fewer marks on bars the readers confirm (same day, after job 4 of the live service:
+    7 of 19 bars marked, all 38 staff-bars right). Two causes, both in the review:
+    - An upbeat does not fill its metre; the vote of a *variant* reading leaves it open
+      for that (`fill_bad`), which counted as "the reader variants differ" (`rvx.differs`,
+      +2.09). The first review lifts that veto for upbeats, the variant stage now does
+      too (`out/variants.json` `fill_bad`, `risk.upbeat_variants`).
+    - The risk model knows one reader's word, v4's (`reader.differs`), and v4 reads past
+      a short bar. Where the vote confirms a bar and three or four of the four further
+      readers have the reading's notes, the doubt of homr or of one reader alone no
+      longer marks it: its risk is 0.05 at most (`review.py` `STRONG_VOTE`, `VOTE_CAP`;
+      reason `vote.strong` with the risk it had, no sign of doubt by itself). A bar that
+      does not fill its metre, a checker's flag, a second engine or take that differs,
+      the clef signs and variant readings that differ keep their weight (the last are
+      not counted on a truth set yet), and every staff of the bar needs the vote's word. On the seven truth sets of the farm's vote
+      rule (26 Dec) the bars accepted with 3 or 4 readers are wrong in 5 of 5,954
+      cases (0.08 %), with 2 readers in 6 of 533, the open ones in 544 of 2,279.
+    - Measured: job 4's page 7 -> 4 marked bars (first review 13 -> 5), 38 of 38 right;
+      the 80 Taizé songs at the base rate of an unknown source, first review: 407 -> 374
+      of 1,283 bars marked, the 54 wrong bars that were marked all still are (69 wrong
+      in all). Not measured: the 80 songs after the variant stage, and prints other
+      than through the vote's own numbers above.
   - `voices.ly`: a piece that starts with a full bar after a short last bar counts anew,
     and an upbeat of several note values gets its `\partial` too. Ring names grow with
     the picture. homr 7559f9a: an ending stands before the repeat of its barline.

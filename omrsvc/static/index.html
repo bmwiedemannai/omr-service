@@ -131,7 +131,7 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 const app = $("#app");
 const ACTIVE = ["queued", "running"], OVER = ["done", "failed", "skipped"];
 const QUIET = ["vote.unverified", "vote.single_reading", "e11.unsure", "vote.two_readers_agree",
-  "vote.readers_agree", "vote.readers_open"];   // not a sign of doubt on their own
+  "vote.readers_agree", "vote.readers_open", "vote.strong"];   // not a sign of doubt on their own
 const STAGE = { pdf: "take the pages out of the PDF", ingest: "prepare the images", read: "read the notes", text: "read the words",
   second: "read the notes a second time", assemble: "build the score", check: "compare the bars with the page",
   reader: "let the other readers read the bars",
@@ -174,6 +174,7 @@ const WHY = {
   "reader.fill": "The readers agree, but the bar does not have the length of the metre.",
   "reader.too_few": "Too few of the other readers could read this bar to confirm it.",
   "reader.short": "The bar is shorter than the other bars of this part, and another reader sees a full bar: a dot or a note may be missing.",
+  "vote.strong": "Three or four of the other readers have the same notes. What the first reader or one reader alone doubts here does not mark the bar.",
   "reader.no_clef": "This line prints no clef, and none could be carried over from the lines before. The notes may all be a few steps too high or too low.",
   "reader.clef_doubt": "The clef at the start of this line is in doubt. The notes may all be a few steps too high or too low.",
   "reader.no_bar": "The other readers found fewer bars on this line than the first reader. None of them has a bar to compare with this one.",

@@ -32,7 +32,7 @@ from .layout import Layout
 
 PIECE = re.compile(r"piece-\d+\.(musicxml|ly|pdf)")
 QUIET = ("vote.unverified", "vote.single_reading", "e11.unsure", "vote.two_readers_agree",
-         "vote.readers_agree", "vote.readers_open")     # no crop for these alone
+         "vote.readers_agree", "vote.readers_open", "vote.strong")     # no crop for these alone
 SIGN_RISK = {1: 0.1, 2: 0.3, 3: 0.6}    # without a risk model: an order by the number of signs
 STAFF_MISSING = 0.9                    # a staff only the map reader's finder sees
 # pages whose bars are not in the score at all (R2): no reading (homr crashed), or not used
@@ -43,6 +43,18 @@ STAFF_EXTRA = 0.05                     # a staff of the reading the finder does 
                                        # not marked (the finder misses staffs of rests only)
 DISAGREE = 0.5                         # two readers or takes differ and the model has no weight for it
 CLEF_RISK = 0.5                        # the clef read is not the clef the manifest gives the part
+# The vote confirms a bar and at least STRONG_VOTE of its four further readers have homr's
+# notes: the bar is not marked on the doubt of homr itself or of one reader alone (OWN_DOUBT, of
+# the signs the model weighs); its risk is VOTE_CAP at most. On the seven truth sets of the vote
+# (26 Dec 2026, the farm's rule) such bars are wrong in 5 of 5,954 cases (0.08 %; with two
+# readers 6 of 533), far below the mark. Signs that the readers share with homr or cannot
+# see keep their weight: a bar that does not fill its metre (missed dots, a breve read as a
+# whole note are the wrong bars every reader agrees on), the checker, a second engine or
+# take that differs, the clef, and the variant stage's readings that differ (not counted
+# on a truth set yet). Every staff of the bar that has notes must have the vote's word.
+STRONG_VOTE = 3
+VOTE_CAP = 0.05
+OWN_DOUBT = ("homr.", "reader.", "asm.", "second.agrees", "rvx.agrees")
 MARK_RISK = risk_model.MARK_RISK       # from this risk on a bar is marked for review
 BARLINE_SURE = 0.55                    # below it a double barline or repeat is doubted (the bench has
                                        # one wrong one at 0.48 and right ones from 0.63)
@@ -373,6 +385,9 @@ def review(job_dir):
         if (part + 1, bar + 1) in reader:
             reader[(part + 1, bar + 1)] = risk_model.upbeat_word(reader[(part + 1, bar + 1)])
     variants = risk_model.load_variants(out)    # (part, bar) -> the variant stage's words
+    for part, bar in sorted(upbeat):            # ... and neither does it in a variant's vote
+        if (part + 1, bar + 1) in variants:
+            variants[(part + 1, bar + 1)] = risk_model.upbeat_variants(variants[(part + 1, bar + 1)])
     ink = ledger_ink.load_ink(out)              # (part, bar) -> the pixel ledger's signs (E11d)
     # the staffs the map reader's finder saw on a page and homr did not read, and the
     # other way round (out/reader.json "pages"): a part of a page nobody looked at
@@ -502,6 +517,15 @@ def review(job_dir):
                 # a sign the model has no weight for yet (no source with a truth shows it)
                 if any(k in feats and k not in model["weights"] for k in ("second.differs", "takes.differ")):
                     risk = max(risk, DISAGREE)
+                if risk > VOTE_CAP and not found and votes and all(e.get("agrees") for e in votes) \
+                        and support.counts(votes)["agree"] >= STRONG_VOTE \
+                        and {n.staff for n in sounding[key]} <= {e["staff"] for e in votes} \
+                        and all(k.startswith(OWN_DOUBT) for k in feats if k in model["weights"]):
+                    reasons.append({"code": "vote.strong", "was": risk,
+                                    "detail": f"{support.counts(votes)['agree']} of {len(support.READERS)} "
+                                              "further readers have the same notes: the doubt of homr or "
+                                              "of one reader alone does not mark the bar"})
+                    risk = VOTE_CAP
             else:
                 risk = None
         mine = row.get("reader")
@@ -527,9 +551,12 @@ def review(job_dir):
             # every reader stands on the same guessed or doubtful clef: what they agree on
             # confirms nothing, and every note of the line may be on the wrong lines
             risk = max(risk or 0, CLEF_RISK)
+        if risk is not None and risk > VOTE_CAP:
+            # a clef sign marks the bar after all: the vote's word is not the last one
+            reasons = [r for r in reasons if r["code"] != "vote.strong"]
         if second and second["agrees"]:
             confirmed += 1
-            if not reasons:
+            if all(r["code"] == "vote.strong" for r in reasons):
                 continue                      # two readers agree and nothing speaks against it
             reasons.append({"code": "vote.two_readers_agree",
                             "detail": "the second reader has the same notes"})

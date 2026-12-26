@@ -82,7 +82,7 @@ class Signs(unittest.TestCase):
             with open(os.path.join(d, "variants.json"), "w") as f:
                 json.dump({"bars": {"P1/s1/b3": {"homr": [4, 1], "reader": [2, 0]},
                                     "P1/s2/b3": {"homr": [4, 0], "reader": [2, 1]}}}, f)
-            self.assertEqual(risk.load_variants(d), {(1, 3): {"homr": [8, 1], "reader": [4, 1]}})
+            self.assertEqual(risk.load_variants(d), {(1, 3): {"homr": [8, 1], "reader": [4, 1], "fill_bad": 0}})
             self.assertEqual(risk.load_variants(os.path.join(d, "nothing")), {})
 
 
@@ -141,7 +141,27 @@ class Plan(unittest.TestCase):
                 json.dump({"bars": {"P1/s1/b2": {"agrees": False}, "P1/s1/b1": {"agrees": True}}}, f)
             variants.compare(d)
             v = json.load(open(os.path.join(d, "out", "variants.json")))
-            self.assertEqual(v["bars"], {"P1/s1/b2": {"homr": [0, 0], "reader": [1, 1]}})
+            self.assertEqual(v["bars"], {"P1/s1/b2": {"homr": [0, 0], "reader": [1, 1], "fill_bad": 0}})
+
+    def test_a_variant_that_only_misses_the_metre_is_no_doubt_on_an_upbeat(self):
+        """The vote of a variant leaves an upbeat open as "fill_bad" (the readers have the notes
+        of the reading): counted apart, and taken off the differing words of an upbeat."""
+        with tempfile.TemporaryDirectory() as d:
+            self.job(d)
+            variants.plan(d, 0.02)
+            for name, why in (("r-sc085", "fill_bad"), ("r-rp10", "need_2_of:m9_differs")):
+                os.makedirs(os.path.join(d, "var", name), exist_ok=True)
+                with open(os.path.join(d, "var", name, "manifest.json"), "a"):
+                    pass
+                with open(os.path.join(d, "var", name, "reader.json"), "w") as f:
+                    json.dump({"bars": {"P1/s1/b2": {"agrees": False, "why": why}}}, f)
+            variants.compare(d)
+            v = json.load(open(os.path.join(d, "out", "variants.json")))
+            self.assertEqual(v["bars"], {"P1/s1/b2": {"homr": [0, 0], "reader": [2, 2], "fill_bad": 1}})
+            word = risk.load_variants(os.path.join(d, "out"))[(1, 2)]
+            self.assertEqual(risk.variant_features(word), {"rvx.differs": 1.0})
+            self.assertEqual(risk.variant_features(risk.upbeat_variants(word)),
+                             {"rvx.differs": 0.5, "rvx.agrees": 0.5})
 
 
     def test_homr_variants_have_no_word_on_a_line_without_its_own_clef(self):
