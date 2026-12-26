@@ -1,4 +1,14 @@
 -------------------------------------------------------------------
+Sat Dec 26 16:30:44 UTC 2026 - Bernhard AI Wiedemann <obsclaudebmw@lsmod.de>
+
+- Update to omr-service main 6ec8920 (0.1.0+git20261226.6ec8920):
+  * the server listens with a queue of 128 waiting connections
+    instead of 5: a proxy in front sends the images of a job page at
+    once, each on a connection of its own, and of 50 or more at once
+    the kernel dropped connection attempts, which a busy server
+    answers a second late
+
+-------------------------------------------------------------------
 Thu Dec 24 08:55:37 UTC 2026 - Bernhard AI Wiedemann <obsclaudebmw@lsmod.de>
 
 - Update to omr-service main 77f3382 (0.1.0+git20261224.77f3382):
