@@ -361,14 +361,27 @@ What each milestone of [DESIGN.md](DESIGN.md) came to. Numbers are from the benc
       reason `vote.strong` with the risk it had, no sign of doubt by itself). A bar that
       does not fill its metre, a checker's flag, a second engine or take that differs,
       the clef signs and variant readings that differ keep their weight (the last are
-      not counted on a truth set yet), and every staff of the bar needs the vote's word. On the seven truth sets of the farm's vote
-      rule (26 Dec) the bars accepted with 3 or 4 readers are wrong in 5 of 5,954
+      not counted on a truth set yet), and every staff of the bar needs the vote's word.
+      On the seven truth sets of the farm's vote rule (26 Dec) the bars accepted with 3
+      or 4 readers are wrong in 5 of 5,954
       cases (0.08 %), with 2 readers in 6 of 533, the open ones in 544 of 2,279.
     - Measured: job 4's page 7 -> 4 marked bars (first review 13 -> 5), 38 of 38 right;
       the 80 Taizé songs at the base rate of an unknown source, first review: 407 -> 374
       of 1,283 bars marked, the 54 wrong bars that were marked all still are (69 wrong
       in all). Not measured: the 80 songs after the variant stage, and prints other
       than through the vote's own numbers above.
+    - A third cause was in homr (`ours` 4b9d0db): the second voice of a unison took the
+      next free notehead of its column, in a system of two staffs one of the other
+      staff, so the bar had a note at the wrong staff in the manifest, the readers
+      could not lay it ("0 of 4 further readers") and the signs `homr.head_shared` and
+      `homr.pitch_off_head` stood on right notes. Unisons now share their head and homr
+      says `head=unison`, which is no sign. The readings do not change, only the
+      positions. The 80 songs with it: staff-bars without a reader entry 53 -> 42,
+      accepted 690 -> 693 (689 right, the same 4 wrong), marked 374 -> 364; of the 69
+      wrong bars 53 are marked (two open bars lost the mark the false signs gave them,
+      0.07 and 0.08 now; one gained it). The photo of job 4: 3 of 19 bars marked; with
+      fewer than `variant_min_marked` (5) marked bars the variant stage does not run
+      on such a page any more (with it: 2 marked).
   - `voices.ly`: a piece that starts with a full bar after a short last bar counts anew,
     and an upbeat of several note values gets its `\partial` too. Ring names grow with
     the picture. homr 7559f9a: an ending stands before the repeat of its barline.

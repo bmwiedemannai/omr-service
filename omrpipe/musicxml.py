@@ -93,7 +93,9 @@ def _position(note):
 
 def self_check(note):
     """The reader's own signs of doubt for a note, from homr's `check:` comment:
-    {"head": "shared", "off": "2", "pp": "0.507", "pr": "0.998"}; empty if none."""
+    {"head": "shared", "off": "2", "pp": "0.507", "pr": "0.998"}; empty if none.
+    head is own, unison (two voices on one pitch of the staff, one printed head: no sign
+    of doubt), shared or none."""
     for child in note:
         if child.tag is ET.Comment and (child.text or "").strip().startswith("check:"):
             return dict(kv.split("=", 1) for kv in child.text.split()[1:] if "=" in kv)

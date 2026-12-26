@@ -29,6 +29,13 @@ class Features(unittest.TestCase):
         self.assertEqual(f["homr.pr"], 0.1054)
         self.assertEqual((f["homr.pp_n"], f["homr.head"], f["homr.off"]), (1.0, 1.0, 1.0))
 
+    def test_a_unison_on_one_head_is_no_sign(self):
+        """Two voices on one pitch are printed as one head: homr says head=unison."""
+        f = risk.features([note(1, 2, check={"pp": "0.99", "pr": "0.99", "head": "unison", "off": "0"}),
+                           note(1, 2, check={"pp": "0.99", "pr": "0.99", "head": "unison", "off": "0"})],
+                          [], False)
+        self.assertNotIn("homr.head", f)
+
     def test_the_checkers_flags_and_reasons_are_signs(self):
         f = risk.features([note(1, 4)], [{"checked": True, "flags": ["rhythm"],
                                           "review": [{"reason": "dot_amb"}]}], True)
