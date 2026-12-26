@@ -365,10 +365,43 @@ def _flatten(parts):
     out = []
     for part in parts:
         if part.nstaves > 1:
-            out += [Part(bars) for bars in split_staves(part.bars, part.nstaves)]
+            for bars in split_staves(part.bars, part.nstaves):
+                for new, old in zip(bars, part.bars):
+                    for name in ("take", "lay", "takes"):
+                        if hasattr(old, name) and not hasattr(new, name):
+                            setattr(new, name, getattr(old, name))
+                out.append(Part(bars))
         else:
             out.append(part)
     return out
+
+
+def _split_rows(rows, flags, before, after):
+    """The rows (and flags) of the bars placed so far, after _flatten made one part per staff of the parts:
+    they name parts by number, and a part with two staffs moves every part below it."""
+    base, n = [], 0
+    for part in before:
+        base.append(n)
+        n += max(1, part.nstaves)
+    for f in flags:
+        if "part" in f:
+            f["part"] = base[f["part"] - 1] + 1
+    out = []
+    for r in rows:
+        old = before[r["part"] - 1]
+        if old.nstaves <= 1:
+            out.append({**r, "part": base[r["part"] - 1] + 1})
+            continue
+        for s in range(old.nstaves):
+            k = base[r["part"] - 1] + s
+            bar = after[k].bars[r["bar"] - 1]
+            lay = getattr(bar, "lay", None)
+            system, staff, box = _bar_place(bar, lay)
+            out.append({**r, "part": k + 1, "system": system, "staff": staff, "bbox": box,
+                        "space": _space(lay, system, staff),
+                        "notes": sum(1 for e in bar.evs if e.note and e.midi is not None),
+                        "shared": bar.shared, "signals": _signals(bar)})
+    rows[:] = out
 
 
 def _slots(small, large):
@@ -1208,7 +1241,9 @@ def assemble(job, base="."):
             page_roots = sections
             if parts and len(block) != len(parts):
                 # a different number of parts: compare staff by staff
+                before = parts
                 block, parts = _flatten(block), _flatten(parts)
+                _split_rows(rows, flags, before, parts)
             done = len(parts[0].bars) if parts else 0
             slots = list(range(len(block)))
             if not parts:
@@ -1234,6 +1269,8 @@ def assemble(job, base="."):
                     grown = [None] * large
                     for old, slot in zip(parts, chosen):
                         grown[slot] = old
+                    for r in rows + [f for f in flags if "part" in f]:
+                        r["part"] = chosen[r["part"] - 1] + 1      # they name parts by number
                     ref = parts[0].bars
                     parts = [p or Part([_rest_bar(ref[i].length) for i in range(done)]) for p in grown]
                 else:

@@ -464,6 +464,53 @@ class Sections(Assemble):
         with open(os.path.join(out, "review.json"), encoding="utf-8") as f:
             return musicxml.read(os.path.join(out, "score.musicxml")), bars, json.load(f)
 
+    def manifest_ids(self):
+        with open(os.path.join(self.tmp.name, "out", "manifest.json"), encoding="utf-8") as f:
+            man = json.load(f)
+        return {b["id"]: sorted((n["step"], n["octave"]) for n in b["notes"] if not n["rest"])
+                for key in ("pages", "empty") for pg in man.get(key, []) for b in pg["bars"]}
+
+    def test_rows_move_with_the_parts_when_a_later_section_has_more_staffs(self):
+        # two staffs, then three: the second staff becomes part 3 (outer staffs stay outer). The rows of
+        # the bars placed before name parts by number and must follow, or the manifest loses the bar of
+        # part 3 (hay-pfs: 883 bars that were read, 26 Dec 2026)
+        q = lambda step, octave, pos: note(step, octave, 2 * D, 1, 1, pos=pos)
+        two = parts(single([q("G", 4, (10, 10))]), single([q("C", 3, (10, 90))], clef="F", line=4))
+        three = parts(single([q("A", 4, (10, 210))]), single([q("E", 4, (10, 250))]),
+                      single([q("D", 3, (10, 290))], clef="F", line=4))
+        _score, bars, _rev = self.sectioned_job(two, three)
+        self.assertEqual([(r["part"], r["bar"], r["shown"], r["notes"]) for r in bars["bars"]],
+                         [(1, 1, True, 1), (1, 2, True, 1), (2, 2, True, 1), (3, 1, True, 1), (3, 2, True, 1)])
+        self.assertEqual(self.manifest_ids(), {
+            "P1/s1/b1": [("G", 4)], "P3/s1/b1": [("C", 3)],
+            "P1/s1/b2": [("A", 4)], "P2/s1/b2": [("E", 4)], "P3/s1/b2": [("D", 3)]})
+
+    def test_rows_are_split_with_a_two_staff_part(self):
+        # a part of two staffs, then three single staffs: the part becomes two parts (and the lower one
+        # part 3); its row becomes one row per staff, each with its own notes and place
+        three = parts(*(single([note(step, octave, 2 * D, 1, 1, pos=(10, y))], clef=clef, line=line)
+                        for step, octave, y, clef, line in (("A", 5, 210, "G", 2), ("E", 4, 250, "G", 2),
+                                                             ("D", 3, 290, "F", 4))))
+        _score, bars, _rev = self.sectioned_job(page([BAR1]), three)
+        rows = {(r["part"], r["bar"]): r for r in bars["bars"]}
+        self.assertEqual(sorted(rows), [(1, 1), (1, 2), (2, 2), (3, 1), (3, 2)])
+        self.assertEqual([rows[k]["notes"] for k in ((1, 1), (3, 1))], [4, 3])
+        self.assertEqual([rows[k]["bbox"] for k in ((1, 1), (3, 1))], [[10, 10, 10, 30], [10, 90, 12, 110]])
+        ids = self.manifest_ids()
+        self.assertEqual(ids["P1/s1/b1"], [("A", 4), ("B", 4), ("F", 4), ("G", 4)])
+        self.assertEqual(ids["P3/s1/b1"], [("C", 4), ("D", 4), ("F", 3)])
+        self.assertEqual(len(ids), 5)
+
+    def test_flags_move_with_the_parts(self):
+        # the second staff has one bar where the first has two: the flag names part 2, which is part 3
+        # once the three-staff section came
+        q = lambda step, octave: note(step, octave, 2 * D, 1, 1, pos=(10, 10))
+        two = parts(single([q("G", 4), q("A", 4)]), single([q("C", 3)], clef="F", line=4))
+        three = parts(single([q("A", 4)]), single([q("E", 4)]), single([q("D", 3)], clef="F", line=4))
+        _score, bars, _rev = self.sectioned_job(two, three)
+        self.assertEqual([(f["code"], f.get("part")) for f in bars["flags"]],
+                         [("layout.barcount_mismatch", 3), ("layout.staff_count_changes", None)])
+
     def test_sections_with_different_staff_counts_are_joined_and_flagged(self):
         q = lambda step, octave, voice=1: note(step, octave, D, voice, 1)
         three = parts(single([q("G", 4) + q("A", 4)]), single([q("E", 4) + q("E", 4)]),
