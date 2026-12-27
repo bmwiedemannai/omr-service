@@ -1,4 +1,23 @@
 -------------------------------------------------------------------
+Sun Dec 27 06:30:00 UTC 2026 - Bernhard AI Wiedemann <obsclaudebmw@lsmod.de>
+
+- Update to omr-service main 172f034 (0.1.0+git20261227.172f034)
+  and homr ours 7e185f1:
+  * homr: a note moves to the other staff of its part only if its
+    notehead lies within that staff's lines. Low notes under the
+    upper staff of a part read with two staffs had outnumbered the
+    notes inside it, and right notes were moved to the staff below
+  * homr: a split brace pair is read from its own strip; a system
+    line beside a thick bracket joins its staffs (full scores
+    whose systems were cut into pieces), and only where the same
+    columns are dark from staff to staff
+  * assemble: where pages print a part with a different number of
+    staffs, the rows and flags of the bars placed so far move with
+    the parts; a flag on a two-staff part names both staffs; a
+    staff is not shown only where the bar was read with fewer
+    staffs
+
+-------------------------------------------------------------------
 Sat Dec 26 19:05:00 UTC 2026 - Bernhard AI Wiedemann <obsclaudebmw@lsmod.de>
 
 - Update to omr-service main 00fc525 (0.1.0+git20261226.00fc525)
