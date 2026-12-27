@@ -542,6 +542,28 @@ class Sections(Assemble):
         self.assertEqual(ids["P1/s1/b2"], [("C", 5)])
         self.assertNotIn("P3/s1/b2", {k for k, v in ids.items() if v})
 
+    def test_a_printed_staff_without_notes_stays_shown(self):
+        # the part was read with two staffs and the engine wrote nothing for the lower one in bar 2: the
+        # staff is on the page, so its row is an empty bar read (shown, no notes), not a bar the page lacks
+        upper_only = note("C", 5, 2 * D, 1, 1, pos=(10, 10))
+        three = parts(*(single([note(step, 4, 2 * D, 1, 1, pos=(10, y))]) for step, y in (("C", 10), ("D", 50), ("E", 90))))
+        _score, bars, _rev = self.sectioned_job(page([BAR1, upper_only]), three)
+        rows = {(r["part"], r["bar"]): r for r in bars["bars"]}
+        self.assertEqual([(rows[k]["shown"], rows[k]["notes"]) for k in ((1, 2), (3, 2))], [(True, 1), (True, 0)])
+
+    def test_a_filled_bar_is_shown_alike_on_both_staffs(self):
+        # a part of two staffs one bar short of its neighbour is filled with a rest; when it becomes two
+        # parts, the filled bar says the same for either staff (there is no reading to tell them apart)
+        q = lambda step, octave: note(step, octave, 2 * D, 1, 1, pos=(10, 10))
+        head = ('<attributes><divisions>2</divisions><key><fifths>-2</fifths></key><time><beats>2</beats>'
+                '<beat-type>4</beat-type></time><staves>2</staves><clef number="1"><sign>G</sign><line>2</line>'
+                '</clef><clef number="2"><sign>F</sign><line>4</line></clef></attributes>')
+        first = parts(f'<measure number="1">{head}{BAR1}</measure>', single([q("G", 4), q("A", 4)]))
+        four = parts(*(single([q(step, 4)]) for step in "CDEF"))
+        _score, bars, _rev = self.sectioned_job(first, four)
+        rows = {(r["part"], r["bar"]): r for r in bars["bars"]}
+        self.assertEqual((rows[(1, 2)]["shown"], rows[(2, 2)]["shown"]), (True, True))
+
     def test_take_and_layout_stay_with_both_staffs(self):
         # _flatten copies the bars (split_staves): the take of a bar is on the row of either staff
         three = parts(*(single([note(step, 4, 2 * D, 1, 1)]) for step in "CDE"))

@@ -378,7 +378,10 @@ def _split_rows(rows, flags, before, after):
 
     A row of a part with two staffs becomes one row per staff. A staff that the bar's reading does not
     have is not shown there (a page that printed the part on one staff: the lower staff has no row with
-    "shown", or the page would count a bar that is not on it).
+    "shown", or the page would count a bar that is not on it). What the reading has is the number of
+    staffs its part was read with (bar.staffs), not whether the staff holds notes: a printed staff for
+    which the engine wrote nothing is an empty bar read, and stays open to whoever looks at the rows.
+    A bar that filled a part up has no reading; its rows say for either staff what the row said.
     A flag on such a part is said once per staff, in the order of the staffs: what it says (bars
     missing and filled with rests, bars that are not where they belong) holds for each of them, and
     whoever reads flags looks a part up by its one number."""
@@ -403,7 +406,7 @@ def _split_rows(rows, flags, before, after):
             out.append({**r, "part": base[r["part"] - 1] + 1})
             continue
         staffs = [after[base[r["part"] - 1] + s].bars[r["bar"] - 1] for s in range(old.nstaves)]
-        read = [bool(bar.evs) for bar in staffs]
+        printed = getattr(staffs[0], "staffs", old.nstaves)
         for s, bar in enumerate(staffs):
             lay = getattr(bar, "lay", None)
             system, staff, box = _bar_place(bar, lay)
@@ -411,7 +414,7 @@ def _split_rows(rows, flags, before, after):
                         "space": _space(lay, system, staff),
                         "notes": sum(1 for e in bar.evs if e.note and e.midi is not None),
                         "shared": bar.shared, "signals": _signals(bar),
-                        "shown": bool(r["shown"]) and (read[s] or not any(read))})
+                        "shown": bool(r["shown"]) and s < printed})
     rows[:] = out
 
 
@@ -1229,7 +1232,7 @@ def assemble(job, base="."):
                     unclear = sum(complete_voices(part.bars)[1] for part in block)
                 for part in block:
                     for bar in part.bars:
-                        bar.take, bar.lay = t["take"], lay
+                        bar.take, bar.lay, bar.staffs = t["take"], lay, part.nstaves
                 sections.append((block, unclear))
             doubt = sum(len(sig["codes"]) for block, _u in sections for part in block
                         for bar in part.bars for sig in _signals(bar))
