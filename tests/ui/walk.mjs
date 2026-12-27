@@ -216,7 +216,7 @@ async function reviewList(id, lay) {
   await b.click('#fdoubt')
   check('list: without filters all are back', (await shown()).length === Math.min(200, rv.items.length))
   // every reason in plain words; lines of words; a line to start from for every bar
-  const named = ['vote.takes_disagree', 'vote.engines_disagree', 'vote.two_readers_agree', 'layout.new_piece', 'attr.time_uncertain',
+  const named = ['vote.takes_disagree', 'vote.engines_disagree', 'vote.two_readers_agree', 'layout.new_piece', 'attr.time_uncertain', 'bar.length',
     'text.title_unverified', 'engine.gated_out', 'lyrics.syllable_count', 'lyrics.unknown_word', 'lyrics.low_ocr_confidence']
   const codes = [...new Set(rv.items.flatMap(i => i.reasons.map(r => r.code)).concat(named))]
   const plain = await b.eval(`({ none: ${JSON.stringify(codes)}.filter(c => !WHY[c]), group: ['e11.new', 'homr.new', 'lyrics.new'].filter(c => !why(c)),
