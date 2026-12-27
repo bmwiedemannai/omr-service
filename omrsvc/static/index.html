@@ -452,6 +452,7 @@ async function jobView(v) {
     if (ev.target.matches("input[data-note]")) return judge(v, ev.target);
     if (ev.target.id === "frings") { v.norings = !ev.target.checked; $("#items").classList.toggle("norings", v.norings); return; }
     if (!ev.target.closest(".filters")) return;
+    if (ev.target.id === "fdoubt") v.alldoubt = !ev.target.checked;
     v.f = { part: $("#fpart").value, page: $("#fpage").value, doubt: $("#fdoubt").checked, fresh: $("#ffresh").checked };
     v.limit = 200; fillItems(v);
   };
@@ -576,7 +577,8 @@ async function loadResult(v) {
     const items = review.items, pagesIn = [...new Set(items.map(i => i.page).filter(p => p != null))].sort((a, b) => a - b);
     const nb = items.filter(i => i.kind === "bar").length, nw = items.filter(i => i.kind === "lyric_line").length, rest = items.length - nb - nw;
     const doubt = items.filter(i => i.kind === "bar" && isDoubt(i)).length;
-    v.f = { part: "", page: "", doubt: false, fresh: false }; v.limit = 200; v.sel = null;
+    // the list starts with the bars that carry a sign of doubt, where there are any; who unticks that keeps all places when the list is built again
+    v.f = { part: "", page: "", doubt: doubt > 0 && !v.alldoubt, fresh: false }; v.limit = 200; v.sel = null;
     rev.innerHTML = `<h2 id="revtop" tabindex="-1">To double-check</h2>
       <p>${plural(items.length, "place")} in all: ${plural(nb, "bar")}${nw ? `, ${plural(nw, "line")} of words` : ""}${rest ? `, ${rest} about a page or a part` : ""}.
         ${doubt} of the bars ${doubt === 1 ? "carries" : "carry"} a sign of doubt. What needs a look most comes first.</p>
@@ -585,7 +587,7 @@ async function loadResult(v) {
         ${(sum.parts || []).map((n, i) => `<option value="P${i + 1}">${i + 1}: ${esc(n)}</option>`).join("")}</select></div>
         <div><label for="fpage">Page</label><select id="fpage"><option value="">All pages</option>
         ${pagesIn.map(p => `<option value="${p}">Page ${p}</option>`).join("")}</select></div>
-        <label class="check"><input type="checkbox" id="fdoubt"> Only bars with a sign of doubt</label>
+        <label class="check"><input type="checkbox" id="fdoubt"${v.f.doubt ? " checked" : ""}> Only bars with a sign of doubt</label>
         <label class="check"><input type="checkbox" id="ffresh"> Only places not yet looked at</label>
         <label class="check"><input type="checkbox" id="frings"${v.norings ? "" : " checked"}> Rings on the notes in the pictures</label></div>
       <p id="count" role="status" class="muted"></p>

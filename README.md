@@ -319,6 +319,10 @@ What each milestone of [DESIGN.md](DESIGN.md) came to. Numbers are from the benc
     pairs ("T / B"). A note that the reader saw at a place outside the picture gets no
     ring; the line below the picture names it (27 Dec 2026: the picture looked as if the
     note had not been read).
+  - The list starts with "Only bars with a sign of doubt" ticked where a bar carries
+    one; the line below the filters says how many places match. Lines of words and what
+    is said about a page or a part show once the box is unticked, and it stays unticked
+    when the job runs again (not when the page is loaded anew).
   - Open: two of the five breath marks were read as fermatas; the brackets of first and
     second endings are not read; map reader v4 reads notes into repeat signs, so its word
     is withdrawn on such a line; words of the second song were laid under bars of the first.

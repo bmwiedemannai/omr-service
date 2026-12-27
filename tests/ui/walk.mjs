@@ -178,10 +178,23 @@ const isBarOfPart = (i) => i.kind === 'bar' && i.part && Number.isInteger(i.bar)
 const press = async (sel) => { await b.eval(`(${q(sel)}.focus(), true)`); await b.key('Enter') }
 const retype = async (sel, value) => { await b.eval(`(i => { i.focus(); i.select(); return true })(${q(sel)})`); await b.type(value) }
 
+// The list starts with the bars that carry a sign of doubt; a page that was loaded anew is
+// asked for all places before the walk goes on.
+const allPlaces = async () => {
+  await b.until(q('#fdoubt'), 'the filters of the list', 30)
+  if (await b.eval(`${q('#fdoubt')}.checked`)) await b.click('#fdoubt')
+}
+
 async function reviewList(id, lay) {
   const rv = await b.eval(`fetch('/v1/jobs/${id}/review.json').then(r => r.json())`)
   const doubt = inDoubt
   const shown = () => b.eval(`[...document.querySelectorAll('#items > li')].map(li => li.id.slice(3))`)
+  // the list starts with the bars that carry a sign of doubt, where there are any
+  const first = rv.items.filter(i => i.kind === 'bar' && doubt(i)).map(i => i.id), ticked = await b.eval(`${q('#fdoubt')}.checked`)
+  check(`list: it starts with ${first.length ? `the ${first.length} bars with a sign of doubt, the box ticked` : 'all places, as no bar carries a sign of doubt'}`,
+    ticked === first.length > 0 && (await shown()).join() === (first.length ? first : rv.items.map(i => i.id)).slice(0, 200).join()
+    && (await text('#count')).startsWith(first.length && first.length < rv.items.length ? `${first.length} of ${rv.items.length} match.` : `All ${rv.items.length} shown.`), [ticked, (await shown()).length, await text('#count')])
+  if (ticked) await b.click('#fdoubt')
   check('list: all items are there', (await shown()).length === Math.min(200, rv.items.length), (await shown()).length)
   check('list: it is in the order of review.json', (await shown()).join() === rv.items.slice(0, 200).map(i => i.id).join())
   // filters: the part through the select, the toggle with a real click
@@ -299,6 +312,7 @@ async function verdict(id, rv) {
     focus: document.activeElement.dataset.v, count: ${q('#vcount')}.textContent }))(${q(li)})`)
   await b.eval(`fetch('/v1/jobs/${id}/review/${it.id}', { method: 'POST', body: '{"verdict": ""}' }).then(r => r.ok)`)
   await b.reload()
+  await allPlaces()
   await b.until(q(li), 'the list after loading the page again', 30)
   let s = await state()
   check('verdict: every place has Right and Wrong, and none is given yet', await b.eval(`[...document.querySelectorAll('#items > li')].every(li => li.querySelectorAll('button[data-v][aria-pressed]').length === 2 && li.querySelector('input[data-note]'))`)
@@ -329,6 +343,7 @@ async function verdict(id, rv) {
     && (await text('#count')).startsWith(`${n - 1} of ${n} match.`), await text('#count'))
   await b.click('#ffresh')
   await b.reload()
+  await allPlaces()
   await b.until(q(li), 'the list after loading the page again', 30)
   s = await state()
   check('verdict: after loading the page again it is still shown', s.wrong === 'true' && s.ok === 'false' && s.back && s.note === 'an octave too low' && s.said === 'You said: wrong.'
@@ -393,6 +408,7 @@ async function writeOut(id, rv) {
 async function builtByHand(id, w) {
   const rv = await b.eval(`fetch('/v1/jobs/${id}/review.json').then(r => r.json())`)
   await b.until(`!${q('#review')}.inert && ${q('#items > li')} && /In the score|Could not/.test(${q('#fixlist')}.textContent)`, 'the list of the run with the bar', 30)
+  check('list: built again, it still shows all places, as the box was unticked', await b.eval(`!${q('#fdoubt')}.checked && document.querySelectorAll('#items > li').length === ${Math.min(200, rv.items.length)}`))
   check('by hand: after "Run again" the bar is in the score and no longer in the list', rv.summary.fixed_by_hand === 1 && !rv.items.some(i => isBarOfPart(i) && `${i.part}:${i.bar}` === w.key)
     && await b.eval(`!${q(`#items form[data-key="${w.key}"]`)}`) && (await text('#fixlist')).includes('In the score.') && (await text('#fixsay')) === 'The score was built with this bar.', [rv.summary.fixed_by_hand, await text('#fixlist'), await text('#fixsay')])
   if (await b.eval(`${q('#scoreopen')}.getAttribute('aria-expanded') === 'true'`)) {
@@ -514,6 +530,7 @@ async function scoreView(id) {
   if (!installed) return note('this service has no score view (make verovio): the rest of it is not walked')
   await b.eval(`(info.score_view = ${JSON.stringify(installed)}, route(), true)`)
   await b.until(`${q('#items button[data-score]')} && ${q('#scoreoff')}.hidden && ${q('#scoreopen')}.getClientRects().length`, 'the job page with the score view', 30)
+  await allPlaces()
   check('score: the toolkit is not fetched before the view is opened', await b.eval(`typeof verovio === 'undefined'`) && !b.requests.some(r => r.url.includes('/vendor/')))
   check(`score: each of the ${listed.length} bars and lines of words in the list has "Show in score"`, await b.eval(`[...document.querySelectorAll('#items button[data-score]')].map(x => x.dataset.score).join()`) === listed.map(i => i.id).join())
   // ---- the toolkit cannot be fetched: it is said, and the button stays to try again
