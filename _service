@@ -7,7 +7,7 @@
   <service name="tar_scm" mode="manual">
     <param name="scm">git</param>
     <param name="url">https://github.com/bmwiedemannai/omr-service.git</param>
-    <param name="revision">172f0342ddc8d8bfd641e9dca33e2b75f179bdd5</param>
+    <param name="revision">1086acfed34514eab616edd030b9f73e25981606</param>
     <param name="versionformat">0.1.0+git%cd.%h</param>
     <param name="filename">omr-service</param>
   </service>
@@ -16,8 +16,8 @@
   <service name="tar_scm" mode="manual">
     <param name="scm">git</param>
     <param name="url">https://github.com/bmwiedemannai/homr.git</param>
-    <param name="revision">7e185f122bbd006b5ec2bec379b07682b295ba6f</param>
-    <param name="version">7e185f122b</param>
+    <param name="revision">247996de7aa55b7a66433fa6aa0dcbb98e63ba4c</param>
+    <param name="version">247996de7a</param>
     <param name="filename">homr</param>
     <param name="include-re">(?:homr(?:/.*)?|LICENSE|README\.md|pyproject\.toml)$</param>
   </service>

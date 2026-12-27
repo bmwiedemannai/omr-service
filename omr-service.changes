@@ -1,4 +1,19 @@
 -------------------------------------------------------------------
+Sun Dec 27 09:54:20 UTC 2026 - Bernhard AI Wiedemann <obsclaudebmw@lsmod.de>
+
+- Update to omr-service main 1086acf (0.1.0+git20261227.1086acf)
+  and homr ours 247996d:
+  * homr: the notes of a chord take their noteheads in the order
+    of the print (the highest note the highest head, staff by
+    staff) and no longer each the free head nearest to the place
+    the reader looked at. In a chord over both staffs of a part
+    the right pitches had been tied to each other's heads; the
+    review page then drew a ring on the wrong note or none, and
+    the bar was marked for a pitch that did not fit its head
+  * review page: a note the reader saw at a place outside the
+    picture of the bar is named below the picture
+
+-------------------------------------------------------------------
 Sun Dec 27 06:30:00 UTC 2026 - Bernhard AI Wiedemann <obsclaudebmw@lsmod.de>
 
 - Update to omr-service main 172f034 (0.1.0+git20261227.172f034)
