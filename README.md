@@ -316,7 +316,9 @@ What each milestone of [DESIGN.md](DESIGN.md) came to. Numbers are from the benc
   - The picture of a bar has a ring on every note that was read, with its name, in the
     colour of its voice, and one where each note of a suggestion would stand (worked out
     from the clef and the staff lines). Four voice names for two staffs name them in
-    pairs ("T / B").
+    pairs ("T / B"). A note that the reader saw at a place outside the picture gets no
+    ring; the line below the picture names it (27 Dec 2026: the picture looked as if the
+    note had not been read).
   - Open: two of the five breath marks were read as fermatas; the brackets of first and
     second endings are not read; map reader v4 reads notes into repeat signs, so its word
     is withdrawn on such a line; words of the second song were laid under bars of the first.

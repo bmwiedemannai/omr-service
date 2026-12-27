@@ -228,7 +228,10 @@ async function reviewList(id, lay) {
     check('list: the crop of a bar loads and has the size the page kept free', d[0] === d[2] && d[1] === d[3], d)
   }
   // rings: every note that was read has one on the crop, at its place on the page, with its name
-  const ringed = rv.items.slice(0, 200).find(i => i.crop && i.crop_box && (i.heads || []).length)
+  // a bar with a note outside its picture, where the job has one: there the line below matters
+  const outside = i => i.heads.some(h => h.x < i.crop_box[0] || h.x > i.crop_box[2] || h.y < i.crop_box[1] || h.y > i.crop_box[3])
+  const withRings = rv.items.slice(0, 200).filter(i => i.crop && i.crop_box && (i.heads || []).length)
+  const ringed = withRings.find(outside) || withRings[0]
   if (ringed) {
     const sel = `#it-${ringed.id}`, box = ringed.crop_box, more = (ringed.suggestion || {}).heads || []
     await b.eval(`(${q(sel + ' img')}.scrollIntoView({ block: 'center' }), true)`)
@@ -237,12 +240,16 @@ async function reviewList(id, lay) {
       return { rings: [...li.querySelectorAll('.rings circle')].map(c => { const r = c.getBoundingClientRect(); return [(r.left + r.width / 2 - im.left) / k, (r.top + r.height / 2 - im.top) / k, c.getAttribute('class')] }),
         names: [...li.querySelectorAll('.rings text')].map(t => t.textContent), key: (li.querySelector('.ringkey') || {}).textContent || '',
         stroke: [...li.querySelectorAll('.rings circle')].map(c => getComputedStyle(c).stroke) } })(${q(sel)})`)
-    const want = ringed.heads.map(h => [h.x - box[0], h.y - box[1], h.voice > 1 ? 'v2' : 'v1']).concat(more.map(h => [h.x - box[0], h.y - box[1], 'sg']))
+    // a note that was read at a place outside the picture has no ring; the line below names it
+    const inside = h => h.x >= box[0] && h.x <= box[2] && h.y >= box[1] && h.y <= box[3]
+    const lost = ringed.heads.filter(h => !inside(h)).map(h => h.name)
+    const want = ringed.heads.filter(inside).map(h => [h.x - box[0], h.y - box[1], h.voice > 1 ? 'v2' : 'v1']).concat(more.filter(inside).map(h => [h.x - box[0], h.y - box[1], 'sg']))
     check(`list: the ${want.length} notes of a bar have their rings on the picture, each at its place and in the colour of its voice`,
       got.rings.length === want.length && got.rings.every((r, n) => Math.abs(r[0] - want[n][0]) < 1.5 && Math.abs(r[1] - want[n][1]) < 1.5 && r[2] === want[n][2])
       && new Set(got.stroke).size === new Set(want.map(w => w[2])).size, [got.rings, want])
     check('list: each ring has the name of its note, and a line below says what the rings are',
-      got.names.join() === ringed.heads.map(h => h.name).concat(more.map(h => h.name)).join() && got.key.startsWith('Rings:'), [got.names, got.key])
+      got.names.join() === ringed.heads.filter(inside).map(h => h.name).concat(more.filter(inside).map(h => h.name)).join() && got.key.startsWith('Rings:')
+      && (lost.length ? got.key.includes(`No ring for ${lost.join(', ')}:`) : !got.key.includes('No ring')), [got.names, got.key, lost])
     await b.click('#frings')
     const off = await b.eval(`[document.querySelectorAll('#items .rings').length, [...document.querySelectorAll('#items .rings')].filter(e => e.getClientRects().length).length, [...document.querySelectorAll('#items > li')].length]`)
     await b.click('#frings')

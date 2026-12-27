@@ -613,26 +613,30 @@ const saidText = d => d ? `You said: ${d.verdict === "ok" ? "right" : "wrong"}.`
 // upper voice of the staff, red and dashed: the lower one), with its name; and, green and dotted,
 // one where each note of the suggestion that was not read would stand. Two notes at one place
 // get a ring inside the other. The crop's own pixels are the units: crop_box is its place on the page.
+// A note whose place lies outside the picture (the reader put it on a notehead of another staff)
+// gets no ring, and the line below the picture names it: the picture must not look as if the
+// note had not been read.
 function rings(i) {
   const box = i.crop_box, heads = i.heads || [], more = (i.suggestion || {}).heads || [];
   if (!i.crop || !box || !(heads.length + more.length)) return ["", ""];
-  const w = box[2] - box[0], h = box[3] - box[1], r = (+i.ring || 12) * 0.8, at = {}, out = [], names = [];
+  const w = box[2] - box[0], h = box[3] - box[1], r = (+i.ring || 12) * 0.8, at = {}, out = [], names = [], lost = [];
   // the names in the picture's own pixels: as tall as half a staff space, and not tiny where a wide picture is shown narrow
   const f = Math.max(13, (+i.ring || 25) * 0.52, w / 75);
   const all = heads.map(n => ({ ...n, cls: n.voice > 1 ? "v2" : "v1" })).concat(more.map(n => ({ ...n, cls: "sg" })));
   for (const n of all) {
     const x = n.x - box[0], y = n.y - box[1], k = at[`${n.x},${n.y}`] = (at[`${n.x},${n.y}`] || 0) + 1;
-    if (!(x >= 0 && x <= w && y >= 0 && y <= h)) continue;
+    if (!(x >= 0 && x <= w && y >= 0 && y <= h)) { if (n.cls !== "sg") lost.push(n.name); continue; }
     const rr = n.cls === "sg" ? r * 1.25 : r * (1 + 0.3 * (k - 1)), left = x + rr + 3.4 * f > w;
     out.push(`<circle class="${n.cls}" cx="${x}" cy="${y}" r="${rr.toFixed(1)}"/>`);
     names.push(`<text class="${n.cls}" x="${(left ? x - rr - 0.25 * f : x + rr + 0.25 * f).toFixed(1)}" y="${(y + 0.31 * f + 1.08 * f * (k - 1)).toFixed(1)}"${left ? ' text-anchor="end"' : ""}>${esc(n.name)}</text>`);
   }
-  if (!out.length) return ["", ""];
+  if (!out.length && !lost.length) return ["", ""];
   out.push(...names);          // the names lie on top of every ring
-  const two = heads.some(n => n.voice > 1);
-  return [`<svg class="rings" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true" style="font-size:${f.toFixed(1)}px">${out.join("")}</svg>`,
-    `<p class="ringkey"><small class="muted">Rings:${heads.length ? `<i class="v1"></i>${two ? "read, upper voice<i class=\"v2\"></i>read, lower voice" : "the notes that were read"}` : ""}`
-    + `${more.length ? `<i class="sg"></i>where the suggested notes would stand` : ""}</small></p>`];
+  const two = heads.some(n => n.voice > 1), ringed = heads.length > lost.length;
+  const noRing = lost.length ? ` No ring for ${esc(lost.join(", "))}: the reader saw ${lost.length > 1 ? "them" : "it"} at a place outside this picture.` : "";
+  return [out.length ? `<svg class="rings" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true" style="font-size:${f.toFixed(1)}px">${out.join("")}</svg>` : "",
+    `<p class="ringkey"><small class="muted">Rings:${ringed ? `<i class="v1"></i>${two ? "read, upper voice<i class=\"v2\"></i>read, lower voice" : "the notes that were read"}` : ""}`
+    + `${more.length ? `<i class="sg"></i>where the suggested notes would stand` : ""}${ringed || more.length ? "." : ""}${noRing}</small></p>`];
 }
 
 function fillItems(v) {
