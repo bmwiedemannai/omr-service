@@ -96,6 +96,31 @@ class Rule(unittest.TestCase):
         line = dict(printed("C3"), state="unsure", read={"clef": "C3", "clef_p": 0.73, "key": -2, "key_p": 0.999})
         self.assertEqual(carry.marks([page(1, [line])])[0][0], [None])
 
+    def test_a_withheld_clef_is_no_doubt_where_the_reading_starts_with_the_second_models_clef(self):
+        # homr --clef-key-second: the first model reads C3, the second F4, the transformer wrote F4
+        read = {"clef": "C3", "clef_p": 0.999, "key": -3, "key_p": 0.999,
+                "second": {"clef": "F4", "clef_p": 0.998, "key": -3, "key_p": 0.999}}
+        line = dict(printed("C3", -3), state="unsure", against_second=True, read=read, clef="F4")
+        self.assertEqual(carry.marks([page(1, [line])])[0][0], [None])
+        # the second model is not sure of its clef: in doubt as before
+        low = dict(line, read=dict(read, second=dict(read["second"], clef_p=0.97)))
+        self.assertEqual(carry.marks([page(1, [low])])[0][0][0],
+                         {"state": "doubt", "why": "the clef model and the reading differ at the line's start",
+                          "read": "C3", "conf": 0.999, "clef": "F4"})
+        # the transformer wrote neither model's clef: in doubt as before
+        other = dict(line, clef="G2")
+        self.assertEqual(carry.marks([page(1, [other])])[0][0][0]["state"], "doubt")
+        # without the flag the second reading decides nothing
+        plain = {k: v for k, v in line.items() if k != "against_second"}
+        self.assertEqual(carry.marks([page(1, [plain])])[0][0][0]["state"], "doubt")
+        # the check for a repeated clef inside the line stays
+        twice = dict(line, clefs_inside=["F4"])
+        self.assertEqual(carry.marks([page(1, [twice])])[0][0][0]["why"],
+                         "a clef inside the line repeats the one in effect")
+        # and nothing is carried from the line
+        self.assertEqual(carry.marks([page(1, [line], [none()])])[0][1][0],
+                         {"state": "none", "why": "a system whose clef reading is not sure lies in between"})
+
     def test_a_sure_clef_the_reading_does_not_start_with_is_in_doubt(self):
         line = dict(printed("C4"), clef="F4")
         self.assertEqual(carry.marks([page(1, [line])])[0][0][0]["state"], "doubt")

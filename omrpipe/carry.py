@@ -39,7 +39,10 @@ A line that prints a clef is marked "doubt" where its reading does not stand on 
 clef: the model's best reading and the clef the reading starts with differ (the model is
 unsure, says "none" below its threshold, or was overruled by the voice's other lines),
 or the reading has a second clef that repeats the one in effect (a clef change it did
-not get; on that print: an F clef followed by a C clef of the old shape).
+not get; on that print: an F clef followed by a C clef of the old shape).  One exception
+to the first case: a line whose clef homr withheld because its second clef model read
+another one (--clef-key-second, "against_second" in the line start) gets no mark where
+the reading starts with the clef that second model surely read (clef_p >= SURE).
 
 It writes
   out/carry.json   {"version": 1, "pages": [{"page", "take", "image", "carry_in": file |
@@ -125,11 +128,22 @@ def doubt(start):
     model is not sure, says "none", or was overruled), and a second clef inside the line that
     repeats the one in effect - a print does not do that, so there is a clef change the
     reading did not get (an F clef followed by a C clef of the old shape).  Lines whose clef
-    the user gave, grand staffs and lines no model read get no mark."""
+    the user gave, grand staffs and lines no model read get no mark.
+    A line whose clef homr withheld because its second clef model read another one
+    (homr --clef-key-second: "against_second") starts with the transformer's own clef; where
+    that is the clef the second model read and that model is sure of it ("read": "second",
+    clef_p >= SURE), the reading stands on a clef a model surely read at the line's start
+    and the line gets no mark for it (Novello vocal scores, 27 Dec 2026: the first model
+    reads the old English F clef as C3, the second model and the transformer read F4).
+    Nothing is carried from such a line: its state is "unsure"."""
     if start.get("grand") or start.get("state") not in ("printed", "unsure"):
         return None
     read = start.get("read") or {}
     top, used = read.get("clef"), start.get("clef")
+    second = read.get("second") or {}
+    if start.get("against_second") and used is not None and second.get("clef") == used \
+            and second.get("clef_p", 0) >= SURE:
+        top = used
     if top != used:
         return {"state": "doubt", "why": "the clef model and the reading differ at the line's start",
                 "read": top, "conf": read.get("clef_p"), "clef": used}
