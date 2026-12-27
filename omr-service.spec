@@ -19,7 +19,7 @@
 %define verovio_sha256 682b0917fa3b1a4977ed69cc19615816c21a95a71334be261e64d0aa5fa8a584
 
 Name:           omr-service
-Version:        0.1.0+git20261227.1086acf
+Version:        0.1.0+git20261227.e3f69bb
 Release:        0
 Summary:        Web service that reads photos of sheet music into MusicXML and LilyPond
 # omr-service and homr: AGPL-3.0-or-later / AGPL-3.0-only; the Verovio toolkit of the

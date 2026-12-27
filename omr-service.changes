@@ -1,4 +1,14 @@
 -------------------------------------------------------------------
+Sun Dec 27 12:03:50 UTC 2026 - Bernhard AI Wiedemann <obsclaudebmw@lsmod.de>
+
+- Update to omr-service main e3f69bb (0.1.0+git20261227.e3f69bb),
+  homr ours 247996d as before:
+  * review page: the list starts with "Only bars with a sign of
+    doubt" ticked, where a bar carries one
+  * review page: plain words for a bar whose voice does not add up
+    to the metre (bar.length)
+
+-------------------------------------------------------------------
 Sun Dec 27 09:54:20 UTC 2026 - Bernhard AI Wiedemann <obsclaudebmw@lsmod.de>
 
 - Update to omr-service main 1086acf (0.1.0+git20261227.1086acf)
