@@ -372,8 +372,18 @@ def reasons(entries, notes=None, known=()):
             out.append({"code": "reader.short", "detail": "the bar is shorter than the other bars of "
                         "this part" + (f", and {_list(who)} read{'s' if len(who) == 1 else ''} a full "
                                        "bar here" if who else "")})
+        elif why.startswith(("dots:", "dots2:")):
+            out.append({"code": "reader.dots", "detail": "the page shows a dot behind a note that was "
+                                                         "read without it"})
+        elif why.startswith("breve:"):
+            out.append({"code": "reader.breve", "detail": "a note read as a whole note stands between the "
+                                                          "short strokes of a breve"})
         elif why in (NO_START, DOUBT_START):
             out.append(start_reason("none" if why == NO_START else "doubt"))
+        elif not other and len(back) >= 2 and why and not why.startswith("need_"):
+            # a check of a newer vote rule: the readers do agree, so do not say they are too few
+            out.append({"code": "reader.check", "detail": f"{len(back)} readers have the notes of the "
+                                                          f"reading, but a check left the bar open ({why})"})
         elif not other:
             out.append({"code": "reader.too_few", "detail": f"only {len(back)} of {len(READERS)} readers "
                         "could confirm this bar" + ("; " + _silent_text(entry, none) if none else "")})

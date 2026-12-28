@@ -151,6 +151,11 @@ class Reasons(unittest.TestCase):
         self.assertIn("map reader reads a full bar", short[1]["detail"])
         self.assertIn("map reader and map reader v4 read a full bar",
                       support.reasons([entry(head=HOMR, graph=HOMR, why="homr_fill:m9,v4")])[1]["detail"])
+        self.assertEqual(self.codes(entry(**same, why="dots2:missed")), ["reader.dots"])
+        self.assertEqual(self.codes(entry(**same, why="breve:strokes")), ["reader.breve"])
+        unknown = support.reasons([entry(**same, why="new_rule:x")])      # a rule this service does not know
+        self.assertEqual([r["code"] for r in unknown], ["reader.check"])
+        self.assertIn("new_rule:x", unknown[0]["detail"])
         self.assertEqual(self.codes(entry(**same, why=support.NO_START)), ["reader.no_clef"])
         self.assertEqual(self.codes(entry(**same, why=support.DOUBT_START)), ["reader.clef_doubt"])
 
