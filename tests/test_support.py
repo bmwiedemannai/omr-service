@@ -153,6 +153,8 @@ class Reasons(unittest.TestCase):
                       support.reasons([entry(head=HOMR, graph=HOMR, why="homr_fill:m9,v4")])[1]["detail"])
         self.assertEqual(self.codes(entry(**same, why="dots2:missed")), ["reader.dots"])
         self.assertEqual(self.codes(entry(**same, why="breve:strokes")), ["reader.breve"])
+        for why in ("clefin:missed", "clefin:last", "clefin:only_homr"):
+            self.assertEqual(self.codes(entry(**same, why=why)), ["reader.clef_inside"])
         unknown = support.reasons([entry(**same, why="new_rule:x")])      # a rule this service does not know
         self.assertEqual([r["code"] for r in unknown], ["reader.check"])
         self.assertIn("new_rule:x", unknown[0]["detail"])
@@ -347,14 +349,16 @@ class Review(Assemble):
 
     def test_a_line_without_a_trusted_clef_is_marked_whatever_the_readers_agree_on(self):
         upper = "0:65/1 0:69/1 1:67/1 1:71/1"
-        for why, code in ((support.NO_START, "reader.no_clef"), (support.DOUBT_START, "reader.clef_doubt")):
+        for why, code, least in ((support.NO_START, "reader.no_clef", review.CLEF_RISK),
+                                 (support.DOUBT_START, "reader.clef_doubt", review.CLEF_RISK),
+                                 ("clefin:missed", "reader.clef_inside", review.CLEF_INSIDE_RISK)):
             e = entry(upper, upper, upper, upper, why=why)
             for op in e["readers"].values():
                 op["homr"] = True
             item = self.bar(self.reviewed({"P1/s1/b1": e}, onsets=True))
             self.assertIn(code, [r["code"] for r in item["reasons"]])
             self.assertIn("vote.readers_open", [r["code"] for r in item["reasons"]])
-            self.assertGreaterEqual(item["risk"], review.CLEF_RISK)
+            self.assertGreaterEqual(item["risk"], least)
 
     def test_a_line_without_a_trusted_clef_is_marked_where_no_reader_ran_too(self):
         """The mark is in the manifest (carry): a failed reader stage must not hide it."""

@@ -378,6 +378,11 @@ def reasons(entries, notes=None, known=()):
         elif why.startswith("breve:"):
             out.append({"code": "reader.breve", "detail": "a note read as a whole note stands between the "
                                                           "short strokes of a breve"})
+        elif why.startswith("clefin:"):
+            # every reader takes the reading's clef, so their agreement says nothing here
+            out.append({"code": "reader.clef_inside", "detail": "the page and the reading do not have the "
+                        "same clef here, after a clef inside the line: every reader stands on the "
+                        "reading's clef"})
         elif why in (NO_START, DOUBT_START):
             out.append(start_reason("none" if why == NO_START else "doubt"))
         elif not other and len(back) >= 2 and why and not why.startswith("need_"):

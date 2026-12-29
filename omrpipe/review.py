@@ -42,6 +42,8 @@ PAGE_LOST = {"engine.failed", "layout.bars_unknown"}
 STAFF_EXTRA = 0.05                     # a staff of the reading the finder does not see: listed,
                                        # not marked (the finder misses staffs of rests only)
 DISAGREE = 0.5                         # two readers or takes differ and the model has no weight for it
+CLEF_INSIDE_RISK = 0.35                # a clef change inside the line may be missed: 13 of 36 such bars with
+                                       # a truth were wrong, 44 more have none (printed scores, 29 Dec 2026)
 CLEF_RISK = 0.5                        # the clef read is not the clef the manifest gives the part
 # The vote confirms a bar and at least STRONG_VOTE of its four further readers have homr's
 # notes: the bar is not marked on the doubt of homr itself or of one reader alone (OWN_DOUBT, of
@@ -551,6 +553,8 @@ def review(job_dir):
             # every reader stands on the same guessed or doubtful clef: what they agree on
             # confirms nothing, and every note of the line may be on the wrong lines
             risk = max(risk or 0, CLEF_RISK)
+        if any(r["code"] == "reader.clef_inside" for r in reasons):
+            risk = max(risk or 0, CLEF_INSIDE_RISK)
         if risk is not None and risk > VOTE_CAP:
             # a clef sign marks the bar after all: the vote's word is not the last one
             reasons = [r for r in reasons if r["code"] != "vote.strong"]
