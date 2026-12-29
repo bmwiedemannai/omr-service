@@ -87,6 +87,45 @@ class Rule(unittest.TestCase):
         pages = [page(1, [printed(), printed()], grand=(0, 1)), page(2, [none(), none()], grand=(0, 1))]
         self.assertEqual(carry.marks(pages)[1][0][0], {"state": "none", "why": "a grand staff"})
 
+    def test_a_line_that_starts_far_right_continues_nothing(self):
+        # homr found the second staff of page 1 and the first of page 2 only from x = 900 on
+        def layout(*systems):
+            return carry._lines({"systems": [{"staffs": [
+                {"unit": j, "grand": False, "space": 10.0, "start": start,
+                 "lines": [[[x, 10 * k], [2000, 10 * k]] for k in range(5)]}
+                for j, (x, start) in enumerate(row)]} for row in systems]})
+
+        def marks(*pages):
+            return carry.marks([dict(page(n), lines=lines) for n, lines in enumerate(pages, 1)])
+        here = {"state": "none", "why": "the line starts far right of the page's staff edge"}
+        behind = {"state": "none",
+                  "why": "a line that starts far right of the page's staff edge lies in between"}
+        first = [(100, printed("F4", -1)), (100, printed("C3", -1))]
+        both = [(100, none()), (100, none())]
+        # within the page: the line itself, and what would continue the staff through it;
+        # the staff beside it is carried as before
+        one = marks(layout(first, [(100, none()), (900, none("continued"))], both))[0]
+        self.assertEqual([one[1][1], one[2][1]], [here, behind])
+        self.assertEqual([one[1][0]["clef"], one[2][0]["clef"]], ["F4", "F4"])
+        # a key signature of its own does not help: the clef is not known
+        self.assertEqual(marks(layout(first, [(100, none()), (900, none(key=2))]))[0][1][1], here)
+        # across the page break, on both sides of it
+        two = marks(layout(first), layout([(100, none()), (900, none("carried"))], both), layout(both))
+        self.assertEqual([two[1][0][1], two[1][1][1], two[2][0][1]], [here, behind, behind])
+        self.assertEqual(two[2][0][0]["from"]["page"], 1)
+        # up to 8 staff spaces are an indent; a far line that prints its clef stands and is a source
+        self.assertEqual(marks(layout(first, [(100, none()), (180, none())]))[0][1][1]["state"], "carried")
+        coda = marks(layout(first, [(100, none()), (900, printed("G2", 2))], both))[0]
+        self.assertIsNone(coda[1][1])
+        self.assertEqual((coda[2][1]["clef"], coda[2][1]["key"]), ("G2", 2))
+
+    def test_a_far_line_gets_no_carry_in(self):
+        lines = [[dict(none(), grand=False, unit=0, far=False), dict(none(), grand=False, unit=1, far=True)]]
+        out, files = carry.plan([page(1, [printed("F4", 0), printed("C3", 0)]), dict(page(2), lines=lines)])
+        units = files["page/p002.carry.json"]["units"]
+        self.assertEqual((units[0]["clef"], units[1]), ("F4", None))
+        self.assertEqual(out["counts"]["none_why"], {"the line starts far right of the page's staff edge": 1})
+
     def test_an_unsure_line_whose_reading_starts_with_another_clef_is_in_doubt(self):
         mark = carry.marks([page(1, [printed()], [unsure()])])[0][1][0]
         self.assertEqual(mark, {"state": "doubt", "why": "the clef model and the reading differ at the line's start",

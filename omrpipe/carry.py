@@ -31,7 +31,12 @@ is "none", where on the way back
     must be sure of it, and where the key stands against the other staffs of its system
     (a transposing instrument, or a misreading) the reading itself must start with the
     same key,
-  - no clef is found within MAX_BACK systems, or the job begins without one.
+  - no clef is found within MAX_BACK systems, or the job begins without one,
+  - the line, or a line without clef on the way, starts more than FAR staff spaces right of
+    the page's staff edge: homr found the staff only from there on, so its clef stands
+    further left, unseen, and the line above is mostly another instrument (Beethoven 9 in
+    an edition with up to 40 staffs a page: 32 of 60 accepted bars on such lines wrong,
+    29 Dec 2026).
 "carried" has a confidence: the weakest of the model's probabilities on the way (no clef
 on each line passed, clef and key at the source).
 
@@ -77,12 +82,25 @@ Deterministic: the same layouts give the same files.
 """
 import json
 import os
+import statistics
 import sys
 
 SURE = 0.98            # the clef/key model's probability that counts as sure (homr's CLEF_SURE / KEY_SURE)
 MAX_BACK = 60          # systems to go back for a printed clef
 READABLE = ("G2", "F4", "C1", "C3", "C4")   # clefs the map readers write (reader_job CLEF)
+FAR = 8                # staff spaces right of the page's staff edge from which a line is a piece of a staff
 NO_START = "no clef/key at system start"
+
+
+def _far_from(layout):
+    """The x from which a line of the page starts far right: FAR staff spaces (the page's
+    median) right of the page's staff edge (the 10th percentile of the staffs' left ends, so
+    that one staff found too far left does not move it). None: a layout without staff lines."""
+    staffs = [t for system in layout["systems"] for t in system["staffs"] if t.get("lines")]
+    if not staffs:
+        return None
+    left = sorted(t["lines"][0][0][0] for t in staffs)
+    return left[len(left) // 10] + FAR * statistics.median(t["space"] for t in staffs)
 
 
 def _lines(layout):
@@ -90,13 +108,15 @@ def _lines(layout):
     if not layout or not layout.get("systems"):
         return None
     out = []
+    far = _far_from(layout)
     for system in layout["systems"]:
         row = []
         for staff in system["staffs"]:
             start = staff.get("start")
             if start is None:
                 return None
-            row.append(dict(start, grand=bool(staff.get("grand")), unit=staff.get("unit")))
+            row.append(dict(start, grand=bool(staff.get("grand")), unit=staff.get("unit"),
+                            far=bool(staff.get("lines")) and staff["lines"][0][0][0] > far))
         out.append(row)
     return out
 
@@ -170,6 +190,8 @@ def resolve(pages, p, s, j):
 
     if line["grand"]:
         return none("a grand staff")
+    if line.get("far"):
+        return none("the line starts far right of the page's staff edge")
     for back in range(1, MAX_BACK + 1):
         if cs > 0:
             pp, ps = cp, cs - 1
@@ -191,6 +213,8 @@ def resolve(pages, p, s, j):
         if key is None and prev.get("keys_inside"):
             return none("the reading claims a key change inside a system on the way back")
         kind = _kind(prev)
+        if kind == "none" and prev.get("far"):
+            return none("a line that starts far right of the page's staff edge lies in between")
         read = prev.get("read") or {}
         if kind == "printed" and doubt(prev):
             return none("the reading of the system that prints the clef does not stand on that clef")
