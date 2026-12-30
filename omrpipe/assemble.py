@@ -305,6 +305,9 @@ def _no_comment(xml):
     return re.sub(rb"<!--.*?-->|\s+", b"", xml)
 
 
+STATE_TAGS = ("divisions", "staves", "part-symbol", "key", "time", "clef")
+
+
 def _drop_repeated(bar, state):
     """Remove from the head of a bar the attributes that only repeat the current
     state (a later page starts with clef, key and time again)."""
@@ -315,7 +318,7 @@ def _drop_repeated(bar, state):
         for child in list(el):
             key = (child.tag, child.get("number"))
             sig = ET.tostring(child)
-            if child.tag in ("divisions", "staves", "part-symbol", "key", "time", "clef"):
+            if child.tag in STATE_TAGS:
                 # what _carry_state put there is the same also where only the reader's
                 # comment on it (how sure it was of a clef) differs
                 if state.get(key) == sig or (key in state and any(child is c for c in carried)
@@ -325,6 +328,13 @@ def _drop_repeated(bar, state):
                     state[key] = sig
         if not len(el):
             bar.lead.remove(el)
+    # a change inside the bar is what the next line starts from: a clef that goes back
+    # there to the one before the change repeats nothing
+    for ev in sorted(bar.evs, key=lambda e: e.seq):
+        if ev.el.tag == "attributes":
+            for child in ev.el:
+                if child.tag in STATE_TAGS:
+                    state[(child.tag, child.get("number"))] = ET.tostring(child)
 
 
 def _rest_bar(length):

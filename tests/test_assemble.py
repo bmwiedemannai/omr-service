@@ -4,6 +4,7 @@ import os
 import sys
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 from fractions import Fraction as F
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -117,6 +118,22 @@ class Assemble(unittest.TestCase):
         score, _ = self.job([page([BAR1]), page([BAR1], key=1)])
         self.assertEqual([(a.bar, a.value) for a in score.attrs if a.part == 0 and a.kind == "key"],
                          [(0, "-2"), (1, "1")])
+
+    def clefs_after_a_change_in_the_bar(self, next_page):
+        """Upper staff: G2, an F4 inside bar 1, then next_page. The clefs as (bar, sign)."""
+        change = '<attributes><clef number="1"><sign>F</sign><line>4</line></clef></attributes>'
+        inside = note("A", 4, D, 1, 1) + change + note("C", 3, D, 1, 1) + back(2 * D) + note("F", 3, 2 * D, 6, 2)
+        self.job([page([inside]), next_page], layout="asis")
+        part = ET.parse(os.path.join(self.tmp.name, "out", "score.musicxml")).getroot().find("part")
+        return [(n, c.findtext("sign")) for n, m in enumerate(part.findall("measure"), 1)
+                for c in m.iter("clef") if c.get("number") == "1"]
+
+    def test_a_clef_that_goes_back_after_a_change_inside_a_bar_is_kept(self):
+        self.assertEqual(self.clefs_after_a_change_in_the_bar(page([BAR1])), [(1, "G"), (1, "F"), (2, "G")])
+
+    def test_a_clef_that_repeats_a_change_inside_a_bar_is_dropped(self):
+        same = page([BAR1]).replace("<sign>G</sign><line>2</line>", "<sign>F</sign><line>4</line>")
+        self.assertEqual(self.clefs_after_a_change_in_the_bar(same), [(1, "G"), (1, "F")])
 
     def test_a_page_without_a_reading_is_flagged_and_the_rest_assembled(self):
         score, bars = self.job([page([BAR1]), None])
