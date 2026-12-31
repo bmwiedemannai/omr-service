@@ -173,6 +173,7 @@ const WHY = {
   "reader.heads": "The detector counts another number of noteheads in a row of equal notes.",
   "reader.fill": "The readers agree, but the bar does not have the length of the metre.",
   "reader.dots": "The page seems to show a dot behind a note that was read without one: compare the lengths.",
+  "reader.double_dot": "A dotted note and the short note after it leave a gap: a second dot or a rest was not read.",
   "reader.breve": "A note read as a whole note looks like a breve (twice as long) on the page.",
   "reader.check": "The other readers have the same notes, but a check of the page left this bar open.",
   "reader.too_few": "Too few of the other readers could read this bar to confirm it.",
@@ -627,6 +628,7 @@ function rings(i) {
   const box = i.crop_box, heads = i.heads || [], more = (i.suggestion || {}).heads || [];
   if (!i.crop || !box || !(heads.length + more.length)) return ["", ""];
   const w = box[2] - box[0], h = box[3] - box[1], r = (+i.ring || 12) * 0.8, at = {}, out = [], names = [], lost = [];
+  const dots = (i.suggestion || {}).kind === "ddot";      // names above the notes: beside them they would hide the dots
   // the names in the picture's own pixels: as tall as half a staff space, and not tiny where a wide picture is shown narrow
   const f = Math.max(13, (+i.ring || 25) * 0.52, w / 75);
   const all = heads.map(n => ({ ...n, cls: n.voice > 1 ? "v2" : "v1" })).concat(more.map(n => ({ ...n, cls: "sg" })));
@@ -635,7 +637,8 @@ function rings(i) {
     if (!(x >= 0 && x <= w && y >= 0 && y <= h)) { if (n.cls !== "sg") lost.push(n.name); continue; }
     const rr = n.cls === "sg" ? r * 1.25 : r * (1 + 0.3 * (k - 1)), left = x + rr + 3.4 * f > w;
     out.push(`<circle class="${n.cls}" cx="${x}" cy="${y}" r="${rr.toFixed(1)}"/>`);
-    names.push(`<text class="${n.cls}" x="${(left ? x - rr - 0.25 * f : x + rr + 0.25 * f).toFixed(1)}" y="${(y + 0.31 * f + 1.08 * f * (k - 1)).toFixed(1)}"${left ? ' text-anchor="end"' : ""}>${esc(n.name)}</text>`);
+    names.push(dots ? `<text class="${n.cls}" x="${x}" y="${(y - rr - 0.3 * f - 1.08 * f * (k - 1)).toFixed(1)}" text-anchor="middle">${esc(n.name)}</text>`
+      : `<text class="${n.cls}" x="${(left ? x - rr - 0.25 * f : x + rr + 0.25 * f).toFixed(1)}" y="${(y + 0.31 * f + 1.08 * f * (k - 1)).toFixed(1)}"${left ? ' text-anchor="end"' : ""}>${esc(n.name)}</text>`);
   }
   if (!out.length && !lost.length) return ["", ""];
   out.push(...names);          // the names lie on top of every ring
@@ -667,7 +670,7 @@ function fillItems(v) {
       ${!i.winner ? "" : words ? `<p><span class="muted">Read as</span> <q>${esc(i.winner)}</q></p>` + (i.read && i.read !== i.winner ? `<p><span class="muted">Before it was put under the notes</span> <q>${esc(i.read)}</q></p>` : "")
         : `<p><span class="muted">Read as</span> <code>${esc(i.winner)}</code></p>`}
       ${key && i.suggestion ? `<div class="offer"><p><strong>Suggested:</strong> <code>${esc(i.suggestion.fix)}</code></p>
-        <p><small class="muted">${esc(cap(i.suggestion.readers.join(", ")))} read this. ${i.suggestion.voices_guessed ? "Which note is in which voice is a guess: check the line before you save it." : "Compare it with the picture."}</small></p>
+        <p><small class="muted">${i.suggestion.kind === "ddot" ? `The bar as read, with a second dot where a gap is left. Two dots were seen by the ${esc(i.suggestion.readers.join(" and the "))}. A missed rest leaves the same gap, so look for the second dot in the picture.` : `${esc(cap(i.suggestion.readers.join(", ")))} read this.`} ${i.suggestion.voices_guessed ? "Which note is in which voice is a guess: check the line before you save it." : i.suggestion.kind === "ddot" ? "" : "Compare it with the picture."}</small></p>
         <p class="row"><button data-offer="${id}">${i.suggestion.voices_guessed ? "Put it in the line below" : "Use this bar"}</button></p></div>` : ""}
       ${key ? `<details class="fix"><summary>Write this bar out</summary><form data-key="${key}">
         <label for="fx-${id}">${where(i)} of ${esc(name)}, as it is on the page</label>

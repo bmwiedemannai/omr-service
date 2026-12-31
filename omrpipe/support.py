@@ -16,6 +16,11 @@ detector maps and are wrong together: on phone photos (Taize, 23 Dec 2026) most 
 without the shift rule replaced a right bar by one read in a wrong clef, while on the BWV 248
 prints the readers had the clef right. So a shift is a reason to look (reader.shift), no more.
 Nor where the readers only leave out notes the reading has.
+
+The other suggestion is the reading's own bar with a second dot (inkmap-omr reader_job --repair
+ddot, the bar's "repair"): a dotted value and a short note leave a gap, a reader sees two dots
+there, and with the gap filled the bar has the length of the others and the vote's readers. A
+lost rest leaves the same gap, and a print may lack the dot itself: the page has to be looked at.
 """
 import json
 import os
@@ -294,16 +299,40 @@ def _gap(voice, until, evs, first):
     voice["end"] = until
 
 
-def suggestion(entries, notes, names, two_voices=False, length=None):
+def _double_dot(entry, notes, names, two_voices, tied):
+    """The reading's bar with the missing second dots of the entry's "repair", or None: the bar
+    is confirmed, nothing was offered, or the score has no such dotted value there (any more).
+    {"kind": "ddot", "conf"} beside suggestion()'s; "readers": those that see two dots."""
+    rep = entry.get("repair") or {}
+    if entry.get("agrees") or rep.get("kind") != "ddot" or rep.get("refused") or not rep.get("holes"):
+        return None
+    evs = sorted({(Fraction(on), midi, Fraction(dur), (on, midi) in tied) for on, midi, dur in notes})
+    moved = Fraction(0)
+    for on, dur in sorted((Fraction(on), Fraction(dur)) for on, dur in rep["holes"]):
+        on += moved                                 # the holes stand at the onsets as read
+        evs = [(o + dur / 6 if o >= on + dur else o, midi, d + dur / 6 if (o, d) == (on, dur) else d, t)
+               for o, midi, d, t in evs]
+        moved += dur / 6
+    # with the holes filled the bar has to be the one the readers were asked about (the score may
+    # have been corrected since)
+    if {(o, d) for o, _m, d, _t in evs} - {(Fraction(o), Fraction(d)) for o, d in rep["notes"]}:
+        return None
+    text, guess = line(evs, 0, names, two_voices, max(Fraction(o) + Fraction(d) for o, d in rep["notes"]))
+    seen = [NAMES[r] for r in READERS if rep["readers"].get(r)]
+    return {"kind": "ddot", "fix": text, "readers": seen, "conf": rep.get("conf"), "voices_guessed": guess}
+
+
+def suggestion(entries, notes, names, two_voices=False, length=None, tied=()):
     """What the readers have instead of the reading's bar, for review.json: {"fix", "read",
-    "readers", "voices_guessed"}, or None. entries: load()'s of the bar; notes: the sounding
-    notes of the reading [(onset, midi, dur)]; names: {midi: name} as the reading spells them."""
+    "readers", "voices_guessed"}, or the reading with a second dot (_double_dot), or None.
+    entries: load()'s of the bar; notes: the sounding notes of the reading [(onset, midi, dur)];
+    names: {midi: name} as the reading spells them; tied: its (onset, midi) tied to the next."""
     if len(entries) != 1 or entries[0]["staff"] != 1:
         return None
     entry = entries[0]
     found = alternative(entry, notes)
     if not found:
-        return None
+        return _double_dot(entry, notes, names, two_voices, tied)
     reading, who = found
     graph = entry["readers"][SUGGEST_WITH]            # its ties are the print's, M's and v4's are not
     evs = events(graph.get("reading_t") or reading)
@@ -375,6 +404,9 @@ def reasons(entries, notes=None, known=()):
         elif why.startswith(("dots:", "dots2:")):
             out.append({"code": "reader.dots", "detail": "the page shows a dot behind a note that was "
                                                          "read without it"})
+        elif why.startswith("ddot:"):
+            out.append({"code": "reader.double_dot", "detail": "a gap is left behind a dotted value and "
+                        "the short note after it: a second dot or a rest was not read"})
         elif why.startswith("breve:"):
             out.append({"code": "reader.breve", "detail": "a note read as a whole note stands between the "
                                                           "short strokes of a breve"})

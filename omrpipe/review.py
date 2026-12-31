@@ -615,8 +615,12 @@ def review(job_dir):
             metre = risk_model._metre(risk_model._at(score.attrs, "time", *key))
             offer = support.suggestion(
                 votes, [(n.onset, n.midi, n.dur) for n in sounding[key]],
-                known, job.get("layout") == "choir", metre)
-            if offer:
+                known, job.get("layout") == "choir", metre,
+                {(n.onset, n.midi) for n in sounding[key] if n.tie_start})
+            if offer and offer.get("kind") == "ddot":
+                # the bar as read is short: 86 of 87 looked at had the second dot (31 Dec 2026)
+                risk = max(risk or 0, DISAGREE)
+            elif offer:
                 # where its notes would stand on the page (the crop is cut wide enough for them)
                 at = (row.get("page"), row.get("take"))
                 if at not in layouts:

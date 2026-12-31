@@ -214,6 +214,47 @@ class Upbeat(unittest.TestCase):
         self.assertIs(support.upbeat(ledger), ledger)
 
 
+class DoubleDot(unittest.TestCase):
+    """The reading's own bar with a second dot (reader_job --repair ddot)."""
+    READ = [(F(0), 69, F(1)), (F(1), 69, F(3, 4)), (F(7, 4), 66, F(1, 8))]
+    WORD = "0:69/1 1:69/0.75 1.75:66/0.125"
+
+    def bar(self, notes=(("0", "1"), ("1", "7/8"), ("15/8", "1/8")), holes=(("1", "3/4"),), agrees=False, **more):
+        rep = {"kind": "ddot", "holes": holes, "notes": notes, "readers": {"m9": 0, "graph": 1}, "conf": 0.8,
+               "refused": None, **more}
+        e = entry(*[self.WORD] * 4, agrees=agrees, why="ddot:hole")
+        for op in e["readers"].values():
+            op["homr"] = True
+        return dict(e, repair=rep)
+
+    def offer(self, e, notes=READ, **more):
+        return support.suggestion([e], notes, {66: "F#4", 69: "A4"}, **more)
+
+    def test_the_gap_is_filled_and_the_tie_kept(self):
+        self.assertEqual(self.offer(self.bar(), tied={(F(0), 69)}),
+                         {"kind": "ddot", "fix": "A4/1~ A4/7/8 F#4/1/8", "readers": ["graph reader"], "conf": 0.8,
+                          "voices_guessed": False})
+
+    def test_two_gaps_and_a_rest_at_the_end(self):
+        e = self.bar((("0", "7/8"), ("7/8", "1/8"), ("1", "7/8"), ("15/8", "1/8"), ("2", "1")),
+                     (("0", "3/4"), ("7/8", "3/4")))
+        read = [(F(0), 69, F(3, 4)), (F(3, 4), 66, F(1, 8)), (F(7, 8), 69, F(3, 4)), (F(13, 8), 66, F(1, 8))]
+        self.assertEqual(self.offer(e, read)["fix"], "A4/7/8 F#4/1/8 A4/7/8 F#4/1/8 r/1")
+
+    def test_a_double_dotted_rest(self):
+        self.assertEqual(self.offer(self.bar(), [(F(7, 4), 66, F(1, 8))])["fix"], "r/15/8 F#4/1/8")
+
+    def test_nothing_is_offered(self):
+        self.assertIsNone(self.offer(self.bar(refused="no reader sees two dots")))
+        self.assertIsNone(self.offer(self.bar(agrees=True)))
+        self.assertIsNone(self.offer({k: v for k, v in self.bar().items() if k != "repair"}))
+        fixed = [(F(0), 69, F(1)), (F(1), 69, F(7, 8)), (F(15, 8), 66, F(1, 8))]
+        self.assertIsNone(self.offer(self.bar(), fixed))                       # corrected since
+
+    def test_the_reason(self):
+        self.assertEqual([r["code"] for r in support.reasons([self.bar()])], ["reader.double_dot"])
+
+
 class Rings(unittest.TestCase):
     """Where the notes of a suggestion would stand on the page."""
     NOTES = [musicxml.Note(0, 1, "1", 0, F(0), 69, F(1), pos=(100, 62)),
@@ -284,6 +325,21 @@ class Review(Assemble):
         score, _ = self.job([page([BAR1, BAR2])], fixes={"P1:1": item["suggestion"]["fix"]})
         self.assertEqual(sorted((n.voice, n.onset, n.midi) for n in score.notes if (n.part, n.bar) == (0, 0)),
                          [("1", F(0), 69), ("1", F(1), 72), ("2", F(0), 65), ("2", F(1), 67)])
+
+    def test_a_second_dot_is_offered_and_marks_the_bar(self):
+        # bar 2, lower staff: E4 E4, here with a gap that only the entry's "repair" fills
+        same = "0:64/1 1:64/1"
+        rep = {"kind": "ddot", "holes": [["0", "1"]], "notes": [["0", "7/6"], ["7/6", "1"]],
+               "readers": {"m9": 1, "graph": 0}, "conf": 0.7, "refused": None}
+        e = dict(entry(same, same, same, same, why="ddot:hole"), repair=rep)
+        for op in e["readers"].values():
+            op["homr"] = True
+        item = self.bar(self.reviewed({"P2/s1/b2": e}, onsets=True), "P2", 2)
+        self.assertEqual((item["suggestion"]["kind"], item["suggestion"]["readers"]), ("ddot", ["map reader"]))
+        self.assertNotIn("heads", item["suggestion"])
+        self.assertGreaterEqual(item["risk"], review.DISAGREE)
+        plain = self.bar(self.reviewed({"P2/s1/b2": {k: v for k, v in e.items() if k != "repair"}}, onsets=True), "P2", 2)
+        self.assertNotIn("suggestion", plain)
 
     def test_a_reader_job_that_had_the_onsets_is_taken_at_its_word(self):
         # choir, bar 1, upper staff: the score has A4 B4 over F4 G4. A reader job without onsets

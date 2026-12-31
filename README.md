@@ -515,6 +515,11 @@ marked.
   `out/manifest.json` has no onsets: a second voice that enters inside a bar is put on its first beat
   by the reader job (123 of 1,229 photo bars). `support.correct` sets the readers' agreement right
   for the list; the risk signs still take the reader job's word.
+  A second kind (`"kind": "ddot"`) is the reading's own bar with a second dot, where the reader job
+  ran with `--repair ddot` (off by default) and left the bar open for the gap behind a dotted value
+  and its short note. At least one reader sees two dots; the bar is marked (risk 0.5 at least).
+  Looked at on the page: 74 of 74 right in Beethoven 9, 12 of 13 in other prints; the last print
+  lacks the dot itself. No phone photos tested.
 - Per-document adaptation (E15, `omrpipe work adapt WORK.json SOURCE`, and at the end
   of `omrpipe work run WORK.json SOURCE MOVEMENT... | all` unless `--no-adapt`; see
   `omrpipe/adapt.py`): gold bars chosen without a truth (homr and the map reader agree,
