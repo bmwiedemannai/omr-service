@@ -7,7 +7,7 @@
   <service name="tar_scm" mode="manual">
     <param name="scm">git</param>
     <param name="url">https://github.com/bmwiedemannai/omr-service.git</param>
-    <param name="revision">e3f69bb941426fe029a39500f7d90c131ece0152</param>
+    <param name="revision">ff552f3038fe8de41cbae8661c86d3624ec5556f</param>
     <param name="versionformat">0.1.0+git%cd.%h</param>
     <param name="filename">omr-service</param>
   </service>

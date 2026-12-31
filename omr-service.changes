@@ -1,4 +1,19 @@
 -------------------------------------------------------------------
+Thu Dec 31 06:30:10 UTC 2026 - Bernhard AI Wiedemann <obsclaudebmw@lsmod.de>
+
+- Update to omr-service main ff552f3 (0.1.0+git20261231.ff552f3),
+  homr ours 247996d as before:
+  * review page: a bar with a gap behind a dotted note and the
+    short note after it gets the bar with a second dot as a
+    suggestion, where a reader sees two dots; the bar is marked,
+    and the note names stand above the notes there
+  * review page: the vote's dot, breve and clef checks are named in
+    plain words, and a clef change the reading missed marks the bar
+  * a line that starts far right of the staff edge takes over no
+    clef from the line before; a clef change inside a bar counts
+    for what the next line repeats
+
+-------------------------------------------------------------------
 Sun Dec 27 12:03:50 UTC 2026 - Bernhard AI Wiedemann <obsclaudebmw@lsmod.de>
 
 - Update to omr-service main e3f69bb (0.1.0+git20261227.e3f69bb),
